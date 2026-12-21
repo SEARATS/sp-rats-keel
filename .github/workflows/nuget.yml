@@ -1,0 +1,68 @@
+name: NuGet package
+
+# Keel.ModLoader, the package mod authors build against (nuget/, tools/pack-nuget.ps1). Every pull request builds it and a sample
+# mod against it; a published release also puts it on nuget.org. No key is stored: nuget.org trusts this workflow file
+# (Trusted Publishing). Without the repository variable NUGET_USER (the nuget.org account) nothing is published.
+on:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish again (e.g. v0.9.1)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build the package and a sample mod against it
+        shell: pwsh
+        run: ./tools/pack-nuget.ps1
+      - name: The package has the release's version
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}      # through env, never pasted into the script
+        run: |
+          $expected = "Keel.ModLoader.$($env:TAG -replace '^v').nupkg"
+          $built = (Get-ChildItem dist/nuget -Filter *.nupkg).Name
+          if ($built -ne $expected) { throw "Built $built, expected $expected for $env:TAG" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keel-nuget
+          path: dist/nuget/*.nupkg
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: github.event_name != 'pull_request' && vars.NUGET_USER != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write            # proves to nuget.org which workflow asks
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: keel-nuget
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Get a short-lived key from nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

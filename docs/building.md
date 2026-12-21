@@ -15,6 +15,8 @@ dotnet build src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj -c Release
   official `Noesis.GUI` 4.0.1 NuGet package with Sea Power's Unity assembly
   identity. The reference stays under `obj/`. The Options tab uses the game's
   Noesis runtime.
+- `tools/pack-nuget.ps1` builds the NuGet package `Keel.ModLoader` into `dist\nuget` and a sample mod against it; it publishes nothing
+  (`.github/workflows/nuget.yml` does, with each GitHub release).
 - `tools/offline-check` runs Keel's scanner, game-version check and planner over mod folders on disk against a game build's `Managed` folder, without the game:
 
 ```
@@ -42,6 +44,7 @@ dotnet run -c Release --project tools/offline-check -- --inicheck "<Managed>"
 | `src/SeaPowerKeel.Setup/` | `KeelSetup.exe` |
 | `src/SeaPowerKeel.Watcher/` | `KeelWatcher.exe`, the crash window |
 | `anchor-chain/`, `lib/` | Anchor Chain's source and library (MIT) |
+| `nuget/` | The NuGet package for mod authors and its sample mod |
 | `tests/SeaPowerKeel.Tests/` | Unit tests (xUnit) for the pure logic, folders as in `src/SeaPowerKeel/`; `dotnet test tests/SeaPowerKeel.Tests` |
 | `tools/` | Packaging, BepInEx download, offline check, loading-window preview |
 | `docs/` | Test plans and notes, loading window, code signing policy, [for mod authors](for-mod-authors.md) |
