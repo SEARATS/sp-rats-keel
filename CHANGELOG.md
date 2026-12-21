@@ -6,6 +6,16 @@
 
 - KeelSetup supports install, status and restore commands. Install and restore preview changes and ask for confirmation. Use `--yes` or `--force` for unattended setup or `--dry-run` to preview only.
 - Setup preserves existing starter and patcher DLLs for restore. Status reports the takeover patcher and whether installation is complete.
+- **Your mod list stays whole while Steam downloads**: Workshop mods the game cannot see yet keep their place and their tick (new setting `Loading.KeepModList`, default on)
+  - why: the game lists only what Steam has ready at that moment and saves exactly that, so one Reload or Restart during a big download emptied the list
+  - Keel's own Restart button and its switching on of required items saved the short list too
+  - mods you unsubscribed and Steam deleted still leave the list
+- **Keel offers to put a lost mod list back**: when most of your mods are off or gone at a start, a message box asks *Restore* or *Keep this list*
+  - why: a list emptied while Keel did not run was gone for good, order and ticks
+  - Keel keeps a copy of the last whole list next to the game's `usersettings.ini` (`Keel-modlist.ini`)
+- **Keel says which Workshop mods are missing, and why**: Steam still downloading, or no connection to Steam
+  - most of them missing: a message box with what to do; a few: a line in the report
+  - why: the report only said that the game did not list its mod folders
 
 ### For mod authors
 
@@ -13,6 +23,7 @@
 
 - **Release check result stays in the Actions run**: it no longer writes a block into the release notes; a release text says what changed
 - **#releases posts only the notes** (no install steps or checksum table) and can post a release again by hand
+- Self-test `--inicheck` also looks for the game and Steam members the mod list guard uses; 36 new unit tests for its rules
 
 ## 0.9.0 - 2026-12-03 - just Keel, compat packs, startup prep, start early, Options tab
 

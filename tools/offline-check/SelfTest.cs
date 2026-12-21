@@ -369,7 +369,27 @@ internal static partial class SelfTest
         FieldInfo streaming = game.GetType("SeaPower.Globals")?.GetField("_streamingAssetsPath", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
         Console.WriteLine("  Globals._streamingAssetsPath: " + (streaming == null ? "MISSING (Keel falls back to Application.streamingAssetsPath)" : streaming.FieldType.Name));
         Console.WriteLine("  Data return type:    " + (ini.GetProperty("Data")?.PropertyType.ToString() ?? "(none)"));
-        return api.Missing.Any(m => !m.Contains("string overload")) ? 1 : 0;
+        List<string> list = MissingForModList(game, Assembly.LoadFrom(Path.Combine(managed, "com.rlabrecque.steamworks.net.dll")));
+        Console.WriteLine("  mod list guard:      " + (list.Count == 0 ? "every member is there" : "MISSING " + string.Join("; ", list)));
+        return api.Missing.Any(m => !m.Contains("string overload")) || list.Count > 0 ? 1 : 0;
+    }
+
+    // What ModListKeeper, SteamItems and GameState.ListedWorkshopItems look up by name.
+    private static List<string> MissingForModList(Assembly game, Assembly steam)
+    {
+        const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+        Type files = game.GetType("SeaPower.FileManager"), ugc = steam.GetType("Steamworks.SteamUGC");
+        Type[] open = { typeof(string), typeof(string), typeof(bool), typeof(bool) };
+        var needed = new (string Name, bool There)[]
+        {
+            ("FileManager.SaveDirectories", files?.GetMethod("SaveDirectories", any) != null),
+            ("FileManager.directories", files?.GetField("directories", any) != null),
+            ("Utils.openPersistentIniFile", game.GetType("SeaPower.Utils")?.GetMethod("openPersistentIniFile", any, null, open, null) != null),
+            ("SteamManager.Initialized", game.GetType("SteamManager")?.GetProperty("Initialized")?.PropertyType == typeof(bool)),
+            ("SteamUGC.GetItemState", ugc?.GetMethod("GetItemState")?.ReturnType == typeof(uint)),
+            ("SteamUGC.GetNumSubscribedItems", ugc?.GetMethod("GetNumSubscribedItems")?.ReturnType == typeof(uint)),
+        };
+        return needed.Where(n => !n.There).Select(n => n.Name).ToList();
     }
 
     // ---- helpers ----

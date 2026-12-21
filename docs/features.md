@@ -55,6 +55,21 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   - An exception gets a line saying which mod it came from, with its stack trace
   - BepInEx's own log has no times and is overwritten at every start; Keel keeps the last sessions too (`Keel-log.1.txt`, `.2.txt`, ...)
 
+## Your mod list
+
+- **The game lists only what Steam has ready**: an item that is still downloading, or every item when the game has no connection to
+  Steam, is missing from the Mods menu in that start.
+- **The game saves exactly what it lists** (Reload in the Mods menu, *Disable All Mods*, Keel's Restart): Keel puts the missing
+  mods back into the saved list, each below the mod it stood under, with the tick it had.
+  - A mod you unsubscribed and Steam deleted leaves the list.
+  - *Disable All Mods* also switches off the mods that were missing.
+- **A copy of the last whole list** is in `Keel-modlist.ini`, next to the game's `usersettings.ini`.
+  - Three or more mods, and at least half of those that were on, are off or gone at a start: Keel asks *Restore* (puts the list back
+    and restarts the game) or *Keep this list*. Closing the box with X: Keel asks again at the next start.
+- **Mods missing in this start** are named in the report with the reason; when most of them are missing, a message box says so.
+- Not covered: load order profiles you save in the Mods menu while mods are missing.
+- Off: `Loading.KeepModList = false`.
+
 ## In the main menu
 
 - **What's new** splits off the Keel card at the bottom left of the main menu after a start where mods changed.
