@@ -1,7 +1,7 @@
 # Testing Keel - for people and for AI agents (Claude, Codex ...)
 
 How a change to Keel is tested. The test machine, the ground rules, driving the game and the record are the same for every Sea
-Power mod and live in the **R.A.T.S. Test Rig**: [docs/agent-testing.md](https://github.com/SEARATS/SeaPowerTestRig/blob/main/docs/agent-testing.md).
+Power mod and live in the **R.A.T.S. Test Rig**: [docs/agent-testing.md](https://github.com/SEARATS/sp-testrig/blob/main/docs/agent-testing.md).
 Follow that file; this one adds Keel's own part. Build commands and the layout: [building.md](building.md).
 
 ## 1. Set up (once)
@@ -9,11 +9,13 @@ Follow that file; this one adds Keel's own part. Build commands and the layout: 
 | Step | How |
 |---|---|
 | Tools | .NET SDK 8 (`global.json` pins 8.0.4xx), git, PowerShell 5.1+, Python 3 for `tools/release-check.py` |
-| Clone | `git clone https://github.com/SEARATS/RatsSeaPowerKeel`, then `git submodule update --init` (method history) |
+| Clone | `git clone https://github.com/SEARATS/sp-rats-keel`, then `git submodule update --init` (method history) |
 | Game files | Sea Power on the current main (public) branch: its `Sea Power_Data\Managed` folder; BepInEx 5.4.23.2 via `tools/bepinex.ps1` (hash checked) |
-| Test machine | [R.A.T.S. Test Rig](https://github.com/SEARATS/SeaPowerTestRig): Windows VM or `linux/rig.sh` |
+| Test machine | [R.A.T.S. Test Rig](https://github.com/SEARATS/sp-testrig): Windows VM or `linux/rig.sh` |
 
 ## 2. Offline checks (no game, every time, all green before a game start)
+
+For the setup CLI, run `./tools/test-setup-cli.ps1 -SetupExe <packaged-KeelSetup.exe>` on Windows with the game closed. This uses the packaged starter and patcher in a temporary game folder. It checks prompts, dry runs, status, repeat installs and byte-for-byte restore of manual installations.
 
 ```
 dotnet build src/SeaPowerKeel/SeaPowerKeel.csproj -c Release

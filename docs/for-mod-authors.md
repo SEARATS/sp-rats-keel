@@ -127,9 +127,9 @@ file is never changed. (Not to be mixed up with a mod's startup helper, `[Keel] 
 
   | Before the mods start | In the report |
   |---|---|
-  | ![Question box: compat pack not trusted](pictures/compat-packs/question-box.png) | ![Report card: waiting for your OK](pictures/compat-packs/report-card.png) |
+  | ![Question box: compat pack not trusted](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/docs/pictures/compat-packs/question-box.png) | ![Report card: waiting for your OK](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/docs/pictures/compat-packs/report-card.png) |
   | **After the start, mods changed** | **After the start, the pack did not run** |
-  | ![Caution box: modified mods running](pictures/compat-packs/caution-box.png) | ![Held box: a compat pack did not run](pictures/compat-packs/held-box.png) |
+  | ![Caution box: modified mods running](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/docs/pictures/compat-packs/caution-box.png) | ![Held box: a compat pack did not run](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/docs/pictures/compat-packs/held-box.png) |
 - **The contract** (BCL types only, found by reflection):
   ```csharp
   public void BeginPass(IReadOnlyDictionary<string, object> pass);

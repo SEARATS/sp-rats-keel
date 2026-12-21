@@ -46,12 +46,12 @@ git submodule update --init
 ```
 
 - `-ManagedDir`: read an archived game assembly instead
-- `-BinariesRepo`: write into another checkout of SEARATS/binaries
-- Commit `keel/method-history-v1/<version>/<sha256>.kh.gz` in SEARATS/binaries, then move Keel's `external/binaries` pin
+- `-HistoryRepo`: write into another checkout of SEARATS/sp-method-history (`-BinariesRepo` still works)
+- Commit `keel/method-history-v1/<version>/<sha256>.kh.gz` in SEARATS/sp-method-history, then move Keel's `external/sp-method-history` pin
 - The package copies the catalog to `lib/method-history-v1`; a packaged baseline also works against a newer game build
 
 ## What a snapshot holds
 
 - Per method: its signature, a SHA-256 of its normalized IL and metadata, hashes of its callers and callees, its direct call edges
 - Metadata tokens and branch offsets are normalized before hashing; recursive methods are hashed as one group
-- Signatures and hashes only: game assemblies never go into the binaries repo
+- Signatures and hashes only: game assemblies never go into the sp-method-history repo

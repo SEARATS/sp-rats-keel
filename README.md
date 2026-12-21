@@ -16,7 +16,7 @@ Keel (by R.A.T.S.) is the mod loader for Sea Power's code mods and carries on An
 | Video | [Install with KeelSetup](https://youtu.be/2_3t80ni4OE), [by hand](https://youtu.be/zgh4juVfNAw), [on Linux](https://youtu.be/m3LcgFdr7NY) (more: [when a mod breaks](https://youtu.be/JrRR7d8NbhU), [switching loaders](https://youtu.be/vc_UddZHn0g)) |
 | Source | R.A.T.S. Source License, see `LICENSE` |
 
-![Keel's cards in the main menu](workshop/screenshots/01-cards-whats-new.jpg)
+![Keel's cards in the main menu](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/workshop/screenshots/01-cards-whats-new.jpg)
 
 Mods made for [Anchor Chain](https://steamcommunity.com/sharedfiles/filedetails/?id=3380210757) run under Keel as they are: Keel is the one loader a player needs.
 

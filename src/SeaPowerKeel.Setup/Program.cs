@@ -24,13 +24,23 @@ internal static class Program
 {
     [DllImport("user32.dll")] private static extern bool SetProcessDPIAware();
 
+    [DllImport("kernel32.dll")] private static extern bool AttachConsole(uint processId);
+
     [STAThread]
-    private static void Main()
+    private static int Main(string[] args)
     {
+        if (args.Length != 0)
+        {
+            AttachConsole(uint.MaxValue); // Keep double-click startup windowless, but support an invoking terminal.
+            return SetupCommand.Run(args);
+        }
         SetProcessDPIAware();
         Application.EnableVisualStyles();
         Application.Run(new SetupForm());
+        return 0;
     }
+
+    internal static bool GameRunning => Process.GetProcessesByName("Sea Power").Length > 0;
 
     private static string Here => AppDomain.CurrentDomain.BaseDirectory;
     private const string PluginsCopyFolder = "copy-to-BepInEx-plugins";
@@ -190,7 +200,7 @@ internal sealed class SetupForm : Form
     {
         var core = new SetupCore(folder.Text.Trim());
         byte[] zip = new byte[0];
-        if (!GameRunning && core.IsGameFolder && !core.HasBepInEx && Program.PayloadProblem(true) == null)
+        if (!Program.GameRunning && core.IsGameFolder && !core.HasBepInEx && Program.PayloadProblem(true) == null)
         {
             install.Enabled = restore.Enabled = browse.Enabled = folder.Enabled = false;
             status.Text = "Downloading BepInEx " + Program.BepInExVersion + " from its GitHub release...";
@@ -219,11 +229,11 @@ internal sealed class SetupForm : Form
         });
     }
 
-    private static bool GameRunning => Process.GetProcessesByName("Sea Power").Length > 0;
+
 
     private void Do(Func<SetupCore, string> action)
     {
-        if (GameRunning)
+        if (Program.GameRunning)
         {
             status.Text = "Sea Power is running. Close it first.";
             return;

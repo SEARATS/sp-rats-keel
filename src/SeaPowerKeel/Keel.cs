@@ -174,6 +174,7 @@ internal sealed partial class KeelHost : MonoBehaviour
     private KeelLog keelLog;
     private CrashGuard crash;
     private ConfigEntry<bool> holdCrashers;
+    private ConfigEntry<bool> keepModList;
     private string crashNotice;
     private bool heldClicked;
     private float nextFlush;
@@ -211,6 +212,7 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogInfo($"Keel cannot tell mods that wait for the load screen's end: {loadEnd}");
         // Here, in Awake: the game has not read its mod list yet.
         SwitchPackOff();
+        KeepModList();
         StartTimedLog();
         ParseHotkey(hotkey.Value);
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
@@ -253,6 +255,9 @@ internal sealed partial class KeelHost : MonoBehaviour
         holdCrashers = config.Bind(Takeover.ConfigSection, "HoldOutCrashers", true,
             "When the game dies while Keel is loading or starting a mod, or a crash report shows a mod's code on its stack, Keel names that mod at the next start and keeps it out until the mod " +
             @"is updated (the list is BepInEx\Keel-held.txt). Off: Keel only names the mod.");
+        keepModList = config.Bind(Takeover.ConfigSection, "KeepModList", true,
+            "Keep Workshop mods in the game's mod list, with their place and tick, while Steam has not finished downloading them (the game drops them " +
+            "when it saves the list), and offer to put the list back when most of it is gone. Off: Keel leaves the list to the game.");
         disabled = config.Bind(Takeover.ConfigSection, "DisabledPlugins", "",
             "Plugin ids (comma separated) Keel does not start, even though their mod folder is on.");
         trustedCompatPacks = config.Bind(Takeover.ConfigSection, "TrustedCompatPacks", "",
@@ -319,6 +324,13 @@ internal sealed partial class KeelHost : MonoBehaviour
         {
             log.LogWarning($"Could not switch the pack off: {ex.Message}");
         }
+    }
+
+    private void KeepModList()
+    {
+        string why = keepModList.Value ? ModListKeeper.Install() : null;
+        if (why != null)
+            log.LogWarning($"Keel does not look after the mod list this session: {why}");
     }
 
     private void StartTimedLog()

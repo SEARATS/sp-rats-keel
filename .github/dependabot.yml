@@ -1,0 +1,14 @@
+# Keeps the submodule pins under external/ current: once a week Dependabot opens one pull request
+# that moves every submodule with news to its latest release tag (or latest commit when it has none).
+version: 2
+updates:
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      submodules:
+        patterns: ["*"]
+    commit-message:
+      prefix: "deps"

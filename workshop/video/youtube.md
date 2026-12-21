@@ -1,5 +1,7 @@
 # YouTube uploads (channel @SewerRatte)
 
+Thumbnails: [SEARATS/sp-media](https://github.com/SEARATS/sp-media/tree/main/sp-rats-keel/workshop/video)
+
 ## 1. keel-install-clean.mp4
 
 - Private since 2026-11-28 (replaced by 4 and 5) · was https://youtu.be/m66tiCyWSNw · thumbnail `thumb-install.jpg`
@@ -10,7 +12,7 @@
 - R.A.T.S. Keel: the mod loader for Sea Power. Replaces Anchor Chain and Alpine's Mod Loader.
 - Subscribe, run KeelSetup.exe, switch Keel on, restart once.
 - Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3835527459
-- Source and docs: https://github.com/SEARATS/RatsSeaPowerKeel
+- Source and docs: https://github.com/SEARATS/sp-rats-keel
 - Bugs, ideas, questions: https://hub.sewerlabs.dev/s/keel
 
 ## 2. keel-when-a-mod-breaks.mp4

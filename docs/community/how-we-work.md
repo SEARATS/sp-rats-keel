@@ -2,7 +2,7 @@
 
 ## One home for each thing
 
-- **Code, pull requests, issues**: GitHub (`SEARATS/RatsSeaPowerKeel`)
+- **Code, pull requests, issues**: GitHub (`SEARATS/sp-rats-keel`)
 - **Ideas and plans**: Discord `#proposals`, one thread per idea
 - **Releases and news**: Discord `#announcements` + the Workshop change note, the same text; how a release is made: [releases.md](releases.md)
 - **The plan**: [the roadmap](ROADMAP.md) on GitHub (linked from the Workshop page); discussed in Discord `#proposals`, one thread per wave

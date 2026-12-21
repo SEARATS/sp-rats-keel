@@ -42,42 +42,63 @@ Who we start with (partners, wanted modders): [partner-mods.md](partner-mods.md)
   first time. A .NET mod cannot be fully fenced in inside the game: Keel makes this visible, it cannot make it impossible
 - [ ] After each game update a post in `#game-updates`: what changed and when Keel's update is out
 
-## Wave 3: the stable mod API
+## Wave 3: the stable mod API, built from parts
 
-- [ ] Game events from Keel: mission start/end, unit selected, contact detected, time compression 
-- [ ] Version adapters per game build, so a mod built for an older build keeps running; frame time measured from the start 
+Keel itself stays the bare loader: with only Keel, mods load and that's all. Every interface it offers to mods is a **part**:
+its own DLL and its own repository, built into Keel's one Workshop item through a pinned submodule. Players and the installer
+get everything, as today. The plan and its decisions: [#63](https://github.com/SEARATS/sp-rats-keel/issues/63)
+
+**Foundation**, in this order:
+
+- [ ] The part contract, `keel-contract`: the only thing parts build against ([#67](https://github.com/SEARATS/sp-rats-keel/issues/67))
+- [ ] Keel finds and starts parts by manifest, with dependencies between parts, and holds a part whose dependency is missing ([#68](https://github.com/SEARATS/sp-rats-keel/issues/68))
+- [ ] One Workshop item built from the core and every pinned part; "Writing a Keel part" guide ([#69](https://github.com/SEARATS/sp-rats-keel/issues/69))
+
+**Out of the core**:
+
+- [ ] What's new as a part ([#70](https://github.com/SEARATS/sp-rats-keel/issues/70))
+- [ ] Crash catcher split: the hook stays in the core, crash text and reports become a part ([#71](https://github.com/SEARATS/sp-rats-keel/issues/71))
+
+**Interfaces for mods**, one part each:
+
+- [ ] Sound: every sound point and game event, buses, speech net ([#72](https://github.com/SEARATS/sp-rats-keel/issues/72), waits for the in-game test of #57)
+  - Keel Sound ([sound.md](../sound.md)): the same verbs on every sound (observe, replace, mute, shape, layer, take over), for every sound mod
+  - stages 1 to 4 built in #57 (not released; a first round in the game is done, the listening test is open):
+    - stage 1: the names, the services (buses with their own sliders, game state, clips, playing) and observe on every sound
+    - stage 2: voice lines and radio sequences on one speech net; R.A.T.S. Radio Net runs on it
+    - stage 3: units, weapons, effects, environment; for sound overhauls such as VOPSound
+    - stage 4: music, interface, video
+  - Keel extras a player switches on: music from mod folders, an own sonar slider
+- [ ] UI: one shared settings page for all mods in the game's Options, and a shared UI bar with an icon per mod. sp-controls
+  by agm-114 becomes this part in its own repository ([sp-controls#9](https://github.com/SEARATS/sp-controls/issues/9))
+- [ ] Game events: mission start/end, unit selected, contact detected, time compression ([#73](https://github.com/SEARATS/sp-rats-keel/issues/73))
+- [ ] Hotkey manager: a page where players set every mod's keys; mods join on their own, but it may have to cover every mod
+  that reads keys, since clashing keys cause too much odd behaviour ([#74](https://github.com/SEARATS/sp-rats-keel/issues/74))
+- [ ] Shared timestamped logging, for mods that build on the API (only those can be told apart) ([#75](https://github.com/SEARATS/sp-rats-keel/issues/75))
+- [ ] Visuals: effects and map overlays; first use case SeaPowerTopo ([#79](https://github.com/SEARATS/sp-rats-keel/issues/79))
+- [ ] Crash hunting mode, off by default: a memory monitor and debug harness for access-violation crashes, because a mod
+  named in `Keel-crash.txt` is not always the one at fault ([#78](https://github.com/SEARATS/sp-rats-keel/issues/78))
+
+**Part or core, still open**:
+
+- [ ] Version adapters per game build, so a mod built for an older build keeps running; frame time measured from the start ([#76](https://github.com/SEARATS/sp-rats-keel/issues/76))
   - how adapters work (pass-through, permanent, timed with retirement, Keel extras): [diagrams](diagrams.md)
 - [ ] Compat packs, next to the adapters: a pack (first: Modern Naval Operations) keeps mods that do not use the Keel API
   running on a new build with modified copies of their DLLs; only with the player's Trust, every copy checked by Keel, a caution
-  box while modified copies run, authors can opt out (`Keel.NoCompatPack`). In review: PR #35 by SEST-DEV; how it fits: [diagrams](diagrams.md)
+  box while modified copies run, authors can opt out (`Keel.NoCompatPack`). In review: PR #35 by SEST-DEV; how it fits: [diagrams](diagrams.md) ([#77](https://github.com/SEARATS/sp-rats-keel/issues/77))
 
-  ![Keel as the interface: adapters at every call, the compat pack slot before loading](pictures/keel-interface.png)
+  ![Keel as the interface: adapters at every call, the compat pack slot before loading](https://raw.githubusercontent.com/SEARATS/sp-media/main/sp-rats-keel/docs/community/pictures/keel-interface.png)
 
-- [ ] Keel Sound: the game's whole sound behind one interface, for every sound mod ([Keel Sound](../sound.md))
-  - every sound by name (units, weapons, effects, environment, voice, music, interface), the same verbs on each: observe,
-    replace, mute, shape, layer, take over
-  - services: buses with their own sliders, the game's state, clips, playing, one speech net, game events
-  - stages 1 to 4 built on branch `keel-sound-stage1` (not released, not run in the game yet):
-    - stage 1: the names, the services and observe on every sound
-    - stage 2: voice lines and radio sequences (speech net, take over, replace); R.A.T.S. Radio Net moves onto it
-    - stage 3: units, weapons, effects, environment (replace, mute, shape, layer, take over); sound overhauls such as VOPSound
-    - stage 4: music, interface, video
-  - later: Keel extras a player switches on (music from mod folders)
-- [ ] One shared settings page for all mods in the game's Options ; agm-114's settings and UI prototypes from his own mod are the starting point
-- [ ] Shared UI bar and hotkey manager 
-  - one small toolbar with an icon per mod (set by the mod) that opens that mod's window
-  - a hotkey page where players set every mod's keys; mods join on their own, but it may have to cover every mod that reads keys, since clashing keys cause too much odd behaviour
-- [ ] API promise: a versioned API; a part marked old keeps working for at least two game updates, announced ahead 
-- [ ] "Build on Keel" guide and one example mod; a porting checklist for moving a mod from game internals onto Keel's events 
-- [ ] Shared timestamped logging, and crash reports routed to the author, for mods that build on the API (only those can be told apart) 
+**For mod authors**:
 
-- [ ] Crash hunting mode, off by default: a memory monitor and debug harness for access-violation crashes, because a mod
-  named in `Keel-crash.txt` is not always the one at fault
+- [ ] API promise: a versioned API; a part marked old keeps working for at least two game updates, announced ahead
+- [ ] "Build on Keel" guide and one example mod; a porting checklist for moving a mod from game internals onto Keel's events
+- [ ] Crash reports routed to the author, for mods that build on the API
 
 After Wave 3 a game update only needs a Keel update; the mods on its API keep running. The model is
 [KSP Realism Overhaul](https://github.com/KSP-RO), which has given Kerbal Space Program a stable shared base for twelve years.
 
-## On the horizon
+
 
 - A code signing certificate for KeelSetup.exe
 

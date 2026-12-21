@@ -63,7 +63,7 @@ One folder per topic, its namespace named after it (`SeaPowerKeel.Crash` ...). `
 |---|---|
 | *(root)* | `Keel.cs` (public API, KeelHost's fields, Awake, Update), `KeelHost.<Topic>.cs` (its parts), `MenuCards.cs`, log, names, model, game state |
 | `Startup/` | Early start, load-screen gate and end, takeover, Mods menu restart |
-| `Discovery/` | Mod folders, the scan, manifests, versions, required items, pack check |
+| `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, pack check |
 | `Checks/` | Each DLL against the game build: preflight, method history, preparations |
 | `Running/` | Start order (planner, sequencer) and the runner |
 | `AcBridge/` | Anchor Chain mods: entry, configs, loader shim |

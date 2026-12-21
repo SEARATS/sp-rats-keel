@@ -10,6 +10,7 @@
 | `Loading.VersionQuestion` | `Auto` | The game's start-up question about mods made for another game version. `Auto`: Keel answers Ignore when every listed mod is a code mod (Keel checks those DLLs next); with a data mod on the list the game asks. `Skip`: always Ignore, the mods are listed in Keel's report. `Ask`: the game always asks |
 | `Loading.RemoveBrokenPatches` | `true` | For missing methods, fields or types, remove the mod's patches from the innermost failing method when the preflight findings and stack identify one owner and target; `false`: only name the mod. Other patches stay installed. |
 | `Loading.HoldOutCrashers` | `true` | Keep out a mod that took the game down, until it is updated; `false`: Keel only names it |
+| `Loading.KeepModList` | `true` | Workshop mods Steam has not finished downloading keep their place and tick in the game's mod list, and Keel offers to put the list back when most of it is gone ([Your mod list](features.md#your-mod-list)); `false`: Keel leaves the list to the game |
 | `Loading.DisabledPlugins` | empty | Plugin ids Keel does not start although their folder is on |
 | `Loading.TrustedCompatPacks` | empty | `CompatPackId=SHA-256` pairs of the [compat packs](for-mod-authors.md#compat-packs) Keel runs; one runs only while its file has that hash. Filled by **Trust** in the report |
 | `Loading.DisabledCompatPacks` | empty | Compat pack ids Keel does not run; a FailClosed one then holds the mods until it runs |

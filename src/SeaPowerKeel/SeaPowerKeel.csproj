@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <ModFiles Include="mod\**\*.*" />
-    <HistoryFiles Include="..\..\external\binaries\keel\method-history-v1\**\*.kh.gz" />
+    <HistoryFiles Include="..\..\external\sp-method-history\keel\method-history-v1\**\*.kh.gz" />
   </ItemGroup>
 
   <!--Only with -p:Deploy=true: the game is his, and a DLL dropped into its mod folders starts with his next game.-->
