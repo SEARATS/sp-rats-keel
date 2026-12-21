@@ -92,10 +92,7 @@ internal static class GameState
     /// </summary>
     public static List<ModFolder> GameModList()
     {
-        UnityEngine.Object fileManager = Find(T("SeaPower.FileManager"));
-        if (fileManager == null)
-            return null;
-        if (fileManager.GetType().GetField("directories", Any)?.GetValue(fileManager) is not IEnumerable dirs)
+        if (GameEntries() is not { } dirs)
             return null;
         var list = new List<ModFolder>();
         string streaming = Path.GetFullPath(Application.streamingAssetsPath).TrimEnd('\\', '/');
@@ -108,6 +105,16 @@ internal static class GameState
             list.Add(folder);
         }
         return list.Count > 0 ? list : null;
+    }
+
+    /// <summary>The Workshop items the game lists in this start (none is an answer too); null while it has made no list.</summary>
+    public static HashSet<ulong> ListedWorkshopItems() =>
+        GameEntries() == null ? null : new HashSet<ulong>((GameModList() ?? new()).Where(f => f.SteamId != 0).Select(f => f.SteamId));
+
+    private static IEnumerable GameEntries()
+    {
+        UnityEngine.Object fileManager = Find(T("SeaPower.FileManager"));
+        return fileManager == null ? null : fileManager.GetType().GetField("directories", Any)?.GetValue(fileManager) as IEnumerable;
     }
 
     // One entry of the game's list as a mod folder; null for the game's own folders.

@@ -225,7 +225,7 @@ internal sealed partial class KeelHost
         }
         listed = ModFolders.FromDisk();
         if (startUp)
-            notes.Add($"The game did not list its mod folders within {ModListSeconds:0} s; Keel used usersettings.ini instead.");
+            notes.Add(noListNote = $"The game did not list its mod folders within {ModListSeconds:0} s; Keel used usersettings.ini instead.");
     }
 
     /// <summary>Waits (up to <see cref="LoadScreenSeconds"/>) until the game's start-up load screen is done.</summary>
@@ -675,6 +675,8 @@ internal sealed partial class KeelHost
             Loading.LoadingWindow.Alert ??= "Keel set up its takeover: restart once, then Keel runs every mod";
         wantNotice = notice.Value && !Loading.LoadingWindow.Shown && (crashNotice != null || restartForTakeover || Keel.Plugins.Any(Report.IsProblem));
         // Errors that come later show up in the window; the file is rewritten when the window opens and at quit.
+        if (keepModList.Value)
+            StartCoroutine(LookAfterModList());
     }
 
     private HashSet<string> DisabledIds() => new(disabled.Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
