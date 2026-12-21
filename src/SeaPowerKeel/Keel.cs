@@ -67,7 +67,31 @@ public static class Keel
     /// <summary>Keel's one log source; every part of Keel writes through it.</summary>
     internal static ManualLogSource Log => log ??= BepInEx.Logging.Logger.CreateLogSource(Name);
 
-    /// <summary>For other mods: is this plugin id running under Keel?</summary>
+    /// <summary>
+    /// For a mod that runs but does nothing for now (another mod does the same job, a part it needs is missing): Keel shows it as
+    /// STANDING DOWN with this reason in its report, its log and on the main menu card. One plain sentence that also says what the
+    /// player can do. Call it on the game's main thread, during the start or any time later; <see cref="Resume"/> takes it back.
+    /// </summary>
+    public static void StandDown(string guid, string reason) =>
+        SetStandDown(guid, string.IsNullOrWhiteSpace(reason) ? "The mod gave no reason." : reason.Trim());
+
+    /// <summary>The mod works again after <see cref="StandDown"/>.</summary>
+    public static void Resume(string guid) => SetStandDown(guid, null);
+
+    private static void SetStandDown(string guid, string reason)
+    {
+        // A skipped second copy has the same id: only the one that runs or is being started can speak.
+        PluginEntry p = Plugins.FirstOrDefault(e => e.Guid == guid && (e.State == PluginState.Pending || ReportFormat.IsRunning(e.State)));
+        if (p == null)
+            Log.LogWarning($"A mod says it {(reason != null ? "stands down" : "goes on")}, but Keel runs no plugin with the id '{guid}'.");
+        else if (p.StandDownReason != reason)
+        {
+            p.SetStandDown(reason);
+            KeelHost.Current?.StandDownChanged(p);
+        }
+    }
+
+    /// <summary>For other mods: is this plugin id running under Keel? False while it stands down.</summary>
     public static bool IsRunning(string guid) =>
         Plugins.Any(p => p.Guid == guid && p.State is PluginState.Running or PluginState.RunningWithErrors);
 

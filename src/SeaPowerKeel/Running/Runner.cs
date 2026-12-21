@@ -429,7 +429,7 @@ internal sealed class Runner
             else if (p.FirstStartupError != null)
                 p.Stop(PluginState.RunningWithErrors, "Logged an error during startup: " + p.FirstStartupError);
             else
-                p.State = PluginState.Running;
+                p.Started();
         }
         catch (Exception ex)
         {
@@ -507,7 +507,7 @@ internal sealed class Runner
             return;
         plugin.LaterErrors++;
         plugin.FirstLaterError ??= FirstLine(message);
-        if (plugin.State == PluginState.Running)
+        if (plugin.State is PluginState.Running or PluginState.StandingDown)
             plugin.State = PluginState.RunningWithErrors;
         ModError?.Invoke(plugin, message, stackTrace);
     }

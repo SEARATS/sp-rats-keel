@@ -4,12 +4,16 @@
 
 ### For players
 
+- **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
 - **Keel's Options tab shows a Sound section** with one slider per sound bus a mod adds, and two extras, off until switched on:
   - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
   - an own slider for sonar and sea life (the game ties them to its Environment slider)
 
 ### For mod authors
 
+- **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
+  - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
+  - works with any mod, also without a reference to Keel
 - **Keel Sound, level 4** (`SeaPowerKeel.Sound.dll` next to Keel, [docs/sound.md](docs/sound.md)): the game's whole sound by name
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)
