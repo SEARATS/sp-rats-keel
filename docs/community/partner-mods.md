@@ -2,14 +2,14 @@
 
 The partners' needs set the order of the [roadmap](ROADMAP.md)'s Wave 2 and 3.
 
-## I start with my own: Keel Sound and R.A.T.S. Radio Net
+## I start with my own: Keel Audio and R.A.T.S. Radio Net
 
 My R.A.T.S. mods already run on Keel. The first real change is sound:
 
-- Keel gets **Keel Sound**: the game's whole sound behind one interface ([Keel Sound](../sound.md), [roadmap](ROADMAP.md) Wave 3).
+- Keel gets **Keel Audio**: the game's whole sound behind one interface ([Keel Audio](../audio.md), [roadmap](ROADMAP.md) Wave 3).
   - every sound of the game by name, the same verbs on each (observe, replace, mute, shape, layer, take over)
   - buses with their own sliders, the game's state, clips, playing, one speech net, game events
-- R.A.T.S. Radio becomes **R.A.T.S. Radio Net**: the radio logic (who speaks, callsigns, moods, packs), playing through Keel Sound.
+- R.A.T.S. Radio becomes **R.A.T.S. Radio Net**: the radio logic (who speaks, callsigns, moods, packs), playing through Keel Audio.
 - The voices become packs, each its own item: first **R.A.T.S. Radio English**, more languages later.
 - Every sound mod can build on it: VOPSound, alarms, music, other authors' mods.
 

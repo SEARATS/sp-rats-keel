@@ -5,7 +5,7 @@
 ### For players
 
 - **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
-- **Keel's Options tab shows a Sound section** with one slider per sound bus a mod adds, and two extras, off until switched on:
+- **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
   - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
   - an own slider for sonar and sea life (the game ties them to its Environment slider)
 - KeelSetup supports install, status and restore commands. Install and restore preview changes and ask for confirmation. Use `--yes` or `--force` for unattended setup or `--dry-run` to preview only.
@@ -27,7 +27,7 @@
 - **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
   - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
   - works with any mod, also without a reference to Keel
-- **Keel Sound, level 4** (`SeaPowerKeel.Sound.dll` next to Keel, [docs/sound.md](docs/sound.md)): the game's whole sound by name
+- **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)
   - buses with their own slider, the game's sound state, one shared clip cache, playing a clip at a place or on a unit
@@ -46,9 +46,9 @@
 
 - **Release check result stays in the Actions run**: it no longer writes a block into the release notes; a release text says what changed
 - **#releases posts only the notes** (no install steps or checksum table) and can post a release again by hand
-- **Keel parts**: Keel loads DLLs next to it (Keel Sound first) before any mod; a missing or failing part is a note in the report, Keel runs on
-- **Offline check `--soundcheck`**: every game part Keel Sound hooks or reads, looked up in a game build's `Managed` folder
-- **Unity references** for builds and CI include the audio and web request modules (Keel Sound needs them)
+- **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
+- **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
+- **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
 - Self-test `--inicheck` also looks for the game and Steam members the mod list guard uses; 47 new unit tests for its rules
 
 ## 0.9.0 - 2026-12-03 - just Keel, compat packs, startup prep, start early, Options tab

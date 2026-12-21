@@ -3,7 +3,7 @@
 
 $UnityVersion = '6000.0.84'
 $UnitySha256 = '25c5a5009b775e727729acc28e0d9d910735ec4f4a2312d49a1c9235ccb152c6'
-# Keel Sound (src\SeaPowerKeel.Sound) also needs the audio and web request modules: it plays clips and loads sound files.
+# Keel Audio (src\SeaPowerKeel.Audio) also needs the audio and web request modules: it plays clips and loads sound files.
 $UnityRefs = 'UnityEngine.dll', 'UnityEngine.CoreModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.TextRenderingModule.dll',
     'UnityEngine.AudioModule.dll', 'UnityEngine.UnityWebRequestModule.dll', 'UnityEngine.UnityWebRequestAudioModule.dll'
 $NoesisVersion = '4.0.1'

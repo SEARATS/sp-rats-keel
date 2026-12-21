@@ -7,7 +7,7 @@ using SeaPowerKeel.UI;
 namespace SeaPowerKeel;
 
 /// <summary>
-/// Keel's parts: DLLs next to SeaPowerKeel.dll that plug into the loader (Keel Sound, docs/sound.md). Each one starts before any
+/// Keel's parts: DLLs next to SeaPowerKeel.dll that plug into the loader (Keel Audio, docs/audio.md). Each one starts before any
 /// mod; one that is missing or fails leaves Keel and the other parts running, and the report says so. A part adds its own
 /// section to the report and its own rows to Keel's Options tab.
 /// </summary>

@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Release builds of the loader and the stub, then dist\SeaPowerKeel\ with exactly what players get:
-    SeaPowerKeel.dll, SeaPowerKeel.Sound.dll, SeaPowerKeel.Patcher.dll, _info.ini, LICENSE.txt, CHANGELOG.md, preview.jpg (workshop\preview.jpg) and copy-to-BepInEx-plugins\SeaPowerKeel.Stub.dll,
+    SeaPowerKeel.dll, SeaPowerKeel.Audio.dll, SeaPowerKeel.Patcher.dll, _info.ini, LICENSE.txt, CHANGELOG.md, preview.jpg (workshop\preview.jpg) and copy-to-BepInEx-plugins\SeaPowerKeel.Stub.dll,
     the one file players copy into Sea Power\BepInEx\plugins once (Keel never loads it from the mod folder).
     With -Install the staged folder also replaces <GameDir>\Sea Power_Data\StreamingAssets\SeaPowerKeel\. Sea Power must be closed.
 
@@ -26,7 +26,7 @@ $dist = Join-Path $root 'dist\SeaPowerKeel'
 $refs = Get-PublicRefs $root -IncludeNoesis
 $refArgs = "-p:ManagedDir=$($refs.ManagedDir)", "-p:BepInExCore=$($refs.BepInExCore)"
 
-foreach ($p in 'src\SeaPowerKeel\SeaPowerKeel.csproj', 'src\SeaPowerKeel.Sound\SeaPowerKeel.Sound.csproj', 'src\SeaPowerKeel.Stub\SeaPowerKeel.Stub.csproj', 'src\SeaPowerKeel.Patcher\SeaPowerKeel.Patcher.csproj', 'src\SeaPowerKeel.Watcher\SeaPowerKeel.Watcher.csproj') {
+foreach ($p in 'src\SeaPowerKeel\SeaPowerKeel.csproj', 'src\SeaPowerKeel.Audio\SeaPowerKeel.Audio.csproj', 'src\SeaPowerKeel.Stub\SeaPowerKeel.Stub.csproj', 'src\SeaPowerKeel.Patcher\SeaPowerKeel.Patcher.csproj', 'src\SeaPowerKeel.Watcher\SeaPowerKeel.Watcher.csproj') {
     dotnet build (Join-Path $root $p) -c Release -p:Deploy=false @refArgs
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $p" }
 }
@@ -34,8 +34,8 @@ foreach ($p in 'src\SeaPowerKeel\SeaPowerKeel.csproj', 'src\SeaPowerKeel.Sound\S
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory -Force (Join-Path $dist 'copy-to-BepInEx-plugins') | Out-Null
 Copy-Item (Join-Path $root 'src\SeaPowerKeel\bin\Release\netstandard2.1\SeaPowerKeel.dll') $dist
-# Keel Sound: Keel loads it from its own folder before any mod (docs\sound.md).
-Copy-Item (Join-Path $root 'src\SeaPowerKeel.Sound\bin\Release\netstandard2.1\SeaPowerKeel.Sound.dll') $dist
+# Keel Audio: Keel loads it from its own folder before any mod (docs\audio.md).
+Copy-Item (Join-Path $root 'src\SeaPowerKeel.Audio\bin\Release\netstandard2.1\SeaPowerKeel.Audio.dll') $dist
 Copy-Item (Join-Path $root 'src\SeaPowerKeel.Stub\bin\Release\netstandard2.1\SeaPowerKeel.Stub.dll') (Join-Path $dist 'copy-to-BepInEx-plugins')
 Copy-Item (Join-Path $root 'src\SeaPowerKeel.Watcher\bin\Release\net48\KeelWatcher.exe') $dist
 # The takeover patcher: Keel copies it into BepInEx\patchers itself and keeps it current (players never handle it).

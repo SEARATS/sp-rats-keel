@@ -200,10 +200,10 @@ internal sealed partial class KeelHost : MonoBehaviour
         InstallTakeover();
         // As early as possible: a crash in the game's own start-up load is caught too, and the files it opens are on the list.
         InstallCrashCatchers();
-        // Before any mod starts: mods reference Keel Sound and use it from their first line.
-        string sound = Parts.Start(KeelNames.SoundFile, "SeaPowerKeel.Sound.Game.SoundBoot", "Start");
-        if (sound != null)
-            notes.Add(sound);
+        // Before any mod starts: mods reference Keel Audio and use it from their first line.
+        string audio = Parts.Start(KeelNames.AudioFile, "SeaPowerKeel.Audio.Game.AudioBoot", "Start");
+        if (audio != null)
+            notes.Add(audio);
         string compat = CompatDialog.Install(versionQuestion.Value);
         if (compat != null)
             log.LogInfo($"Game version dialog stays the game's own: {compat}");

@@ -29,8 +29,8 @@ internal static class Program
             return SelfTest.Run(args.Skip(1).ToArray());
         if (args.Length > 0 && args[0] == "--inicheck")
             return SelfTest.IniCheck(args.Skip(1).ToArray());
-        if (args.Length > 0 && args[0] == "--soundcheck")
-            return SoundCheck.Run(args.Skip(1).ToArray());
+        if (args.Length > 0 && args[0] == "--audiocheck")
+            return AudioCheck.Run(args.Skip(1).ToArray());
         string version = null;
         if (args.Length >= 2 && args[0] == "--game-version")
         {
@@ -42,7 +42,7 @@ internal static class Program
             Console.WriteLine("usage: SeaPowerKeel.OfflineCheck [--game-version <version>] <Managed> <BepInEx core> <mod folder | folder of mod folders> ...");
             Console.WriteLine("       SeaPowerKeel.OfflineCheck --selftest <Managed> <BepInEx core>      (Keel's own tests; exit code 1 when one fails)");
             Console.WriteLine("       SeaPowerKeel.OfflineCheck --inicheck <Managed> [<Managed> ...]     (do the game's IniHandler members [ACConfig] needs exist?)");
-            Console.WriteLine("       SeaPowerKeel.OfflineCheck --soundcheck <Managed>                   (does this build have every game part Keel Sound hooks or reads?)");
+            Console.WriteLine("       SeaPowerKeel.OfflineCheck --audiocheck <Managed>                   (does this build have every game part Keel Audio hooks or reads?)");
             Console.WriteLine("       SeaPowerKeel.OfflineCheck --snapshot-methods <game build version> <Managed> <history directory>");
             return 2;
         }

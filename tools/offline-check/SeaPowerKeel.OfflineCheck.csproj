@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SeaPowerKeel\SeaPowerKeel.csproj" />
-    <ProjectReference Include="..\..\src\SeaPowerKeel.Sound\SeaPowerKeel.Sound.csproj" />
+    <ProjectReference Include="..\..\src\SeaPowerKeel.Audio\SeaPowerKeel.Audio.csproj" />
     <Compile Include="..\..\src\SeaPowerKeel.Setup\SetupCore.cs" Link="SetupCore.cs" />
     <Reference Include="Mono.Cecil"><HintPath>$(BepInExCore)\Mono.Cecil.dll</HintPath></Reference>
     <Reference Include="BepInEx"><HintPath>$(BepInExCore)\BepInEx.dll</HintPath></Reference>
