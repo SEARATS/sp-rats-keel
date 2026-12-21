@@ -56,12 +56,33 @@ public class ModListGuardTests
     }
 
     [Fact]
-    public void Disable_all_mods_also_switches_off_the_ones_that_were_not_listed() =>
+    public void Unticking_every_listed_mod_also_switches_off_the_ones_that_were_not_listed() =>
         Assert.Equal("11- 22- 33-", Merge("11 22 33", "11- 33-"));
 
     [Fact]
-    public void Switching_off_the_only_listed_mod_is_not_disable_all() =>
+    public void Unticking_the_only_listed_mod_leaves_the_others_on() =>
         Assert.Equal("11- 22 33 44", Merge("11 22 33 44", "11-"));
+
+    [Theory]
+    [InlineData("11 22 33 44", "11-", "11- 22- 33- 44-")]            // one of four was there
+    [InlineData("11 22 33", "", "11- 22- 33-")]                      // none was
+    [InlineData("11 22- 33", "33-", "11- 22- 33-")]
+    public void Disable_all_mods_switches_off_every_mod_however_few_were_listed(string saved, string written, string whole) =>
+        Assert.Equal(whole, Text(ModListGuard.Merge(Mods(saved), Mods(written), _ => false, disableAll: true)));
+
+    // Steam's item states: 0 = none, 1 = subscribed, 4 = installed. The account's list is null when it could not be read.
+    [Theory]
+    [InlineData(0u, "22 33", true)]                                  // both answers say so
+    [InlineData(4u, "22 33", true)]                                  // unsubscribed, still on disk
+    [InlineData(null, "22 33", false)]                               // the state lookup failed
+    [InlineData(0u, null, false)]                                    // the list could not be read
+    [InlineData(0u, "", false)]                                      // Steam lists nothing at all
+    [InlineData(0u, "11 22", false)]                                 // the answers disagree
+    [InlineData(1u, "22 33", false)]
+    [InlineData(null, null, false)]
+    public void Only_a_clear_answer_from_steam_makes_an_item_unsubscribed(uint? state, string subscriptions, bool unsubscribed) =>
+        Assert.Equal(unsubscribed, SteamItems.NotSubscribed(11, state,
+            () => subscriptions?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(ulong.Parse).ToList()));
 
     [Theory]
     [InlineData("11 22 33 44 55", "11", true)]                       // four of five gone

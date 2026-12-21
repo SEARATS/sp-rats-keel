@@ -20,12 +20,13 @@ internal static class ModListGuard
     /// <summary>
     /// What the game wrote, with the mods of <paramref name="saved"/> it did not know put back: each below the mod that stood above it,
     /// with the tick it had. <paramref name="gone"/> names the mods that are really gone (unsubscribed and deleted), which stay out.
+    /// After the game's "Disable All Mods" (<paramref name="disableAll"/>) they come back switched off, however few the game knew.
     /// </summary>
     internal static List<(string Dir, bool On, ulong Id)> Merge(IList<(string Dir, bool On, ulong Id)> saved,
-        IList<(string Dir, bool On, ulong Id)> written, Func<(string Dir, bool On, ulong Id), bool> gone)
+        IList<(string Dir, bool On, ulong Id)> written, Func<(string Dir, bool On, ulong Id), bool> gone, bool disableAll = false)
     {
         List<(string Dir, bool On, ulong Id)> merged = written.ToList();
-        bool allOff = SwitchedAllOff(saved, written);
+        bool allOff = disableAll || SwitchedAllOff(saved, written);
         for (int i = 0; i < saved.Count; i++)
         {
             (string Dir, bool On, ulong Id) mod = saved[i];
@@ -40,8 +41,8 @@ internal static class ModListGuard
     }
 
     /// <summary>
-    /// The player (or the game's "Disable All Mods") switched everything off: then a mod that was not listed goes off too, or it would
-    /// come back on by itself later. Only believed when at least half of the mods that were on were there to be switched off.
+    /// The player unticked every mod in the Mods menu: then a mod that was not listed goes off too, or it would come back on by itself
+    /// later. Ticks alone do not say so, therefore only when at least half of the mods that were on were there to be unticked.
     /// </summary>
     private static bool SwitchedAllOff(IList<(string Dir, bool On, ulong Id)> saved, IList<(string Dir, bool On, ulong Id)> written)
     {

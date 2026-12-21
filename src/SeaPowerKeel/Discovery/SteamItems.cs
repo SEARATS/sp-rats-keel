@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using HarmonyLib;
 
@@ -6,7 +8,7 @@ namespace SeaPowerKeel.Discovery;
 
 /// <summary>
 /// What the running game's Steam connection says about Workshop items, asked by name (Keel references no game or Steam DLL). Every
-/// question answers "no" when there is no connection or this build lacks the call.
+/// question answers "no" when there is no connection, this build lacks the call or the lookup failed: no answer is never taken for one.
 /// </summary>
 internal static class SteamItems
 {
@@ -24,40 +26,53 @@ internal static class SteamItems
         }
     }
 
-    /// <summary>
-    /// Steam knows the player's subscriptions and this item is not among them. A client that lists none at all may have lost them, so
-    /// then nothing counts as unsubscribed.
-    /// </summary>
-    public static bool Unsubscribed(ulong id) => Connected && AnySubscription() && (State(id) & Subscribed) == 0;
+    /// <summary>The player is certainly not subscribed to the item.</summary>
+    public static bool Unsubscribed(ulong id) => Connected && NotSubscribed(id, State(id), Subscriptions);
 
     /// <summary>The player switched the item off in Steam itself: the game is right not to list it.</summary>
-    public static bool SwitchedOffInSteam(ulong id) => Connected && (State(id) & DisabledLocally) != 0;
+    public static bool SwitchedOffInSteam(ulong id) => Connected && State(id) is uint state && (state & DisabledLocally) != 0;
 
     /// <summary>On disk and up to date, the only items the game lists.</summary>
-    public static bool Ready(ulong id) => Connected && (State(id) & (Installed | NeedsUpdate | Downloading | DownloadPending)) == Installed;
+    public static bool Ready(ulong id) =>
+        Connected && State(id) is uint state && (state & (Installed | NeedsUpdate | Downloading | DownloadPending)) == Installed;
 
-    private static bool AnySubscription()
+    /// <summary>
+    /// Only when Steam answered twice: the item's state (null = the lookup failed) is without a subscription, and the account's list
+    /// (null = could not be read) does not have it either. A client that lists nothing at all may have lost its list, so then nothing
+    /// counts as unsubscribed. The two can disagree, and a mod taken for unsubscribed leaves the player's mod list for good.
+    /// </summary>
+    internal static bool NotSubscribed(ulong id, uint? state, Func<ICollection<ulong>> subscriptions) =>
+        state is uint known && (known & Subscribed) == 0 && subscriptions() is { Count: > 0 } all && !all.Contains(id);
+
+    private static ICollection<ulong> Subscriptions()
     {
         try
         {
-            // A newer Steamworks.NET has an optional argument here.
-            MethodInfo count = Ugc?.GetMethod("GetNumSubscribedItems", Static);
-            object[] args = count == null ? null : Array.ConvertAll(count.GetParameters(), p => p.DefaultValue);
-            return count?.Invoke(null, args) is uint n && n > 0;
+            MethodInfo count = Ugc?.GetMethod("GetNumSubscribedItems", Static), list = Ugc?.GetMethod("GetSubscribedItems", Static);
+            if (list == null || Call(count) is not uint size)
+                return null;
+            Type item = list.GetParameters()[0].ParameterType.GetElementType();
+            Array items = Array.CreateInstance(item, size);
+            FieldInfo id = item.GetField("m_PublishedFileId");
+            // Steam fills in how many it really had.
+            return Call(list, items, size) is uint filled && filled == size ? items.Cast<object>().Select(i => (ulong)id.GetValue(i)).ToList() : null;
         }
-        catch (Exception) { return false; }
+        catch (Exception) { return null; }
     }
 
-    private static uint State(ulong id)
+    private static uint? State(ulong id)
     {
         try
         {
             MethodInfo state = Ugc?.GetMethod("GetItemState", Static);
-            object item = state == null ? null : Activator.CreateInstance(state.GetParameters()[0].ParameterType, id);
-            return state?.Invoke(null, new[] { item }) is uint s ? s : 0;
+            return state == null ? null : Call(state, Activator.CreateInstance(state.GetParameters()[0].ParameterType, id)) as uint?;
         }
-        catch (Exception) { return 0; }
+        catch (Exception) { return null; }
     }
+
+    // A newer Steamworks.NET has optional arguments at the end of some calls.
+    private static object Call(MethodInfo method, params object[] args) =>
+        method?.Invoke(null, args.Concat(method.GetParameters().Skip(args.Length).Select(p => p.DefaultValue)).ToArray());
 
     // Kept: a lookup by name walks every loaded DLL, and these are asked once per mod.
     private static Type manager, ugc;

@@ -388,6 +388,9 @@ internal static partial class SelfTest
             ("SteamManager.Initialized", game.GetType("SteamManager")?.GetProperty("Initialized")?.PropertyType == typeof(bool)),
             ("SteamUGC.GetItemState", ugc?.GetMethod("GetItemState")?.ReturnType == typeof(uint)),
             ("SteamUGC.GetNumSubscribedItems", ugc?.GetMethod("GetNumSubscribedItems")?.ReturnType == typeof(uint)),
+            ("SteamUGC.GetSubscribedItems", ugc?.GetMethod("GetSubscribedItems")?.ReturnType == typeof(uint)),
+            ("PublishedFileId_t.m_PublishedFileId", steam.GetType("Steamworks.PublishedFileId_t")?.GetField("m_PublishedFileId")?.FieldType == typeof(ulong)),
+            ("FileManager.CheckSafeMode (its answers)", files?.GetNestedTypes(any).Append(files).Any(t => t.GetMethods(any).Any(m => m.Name.Contains("<CheckSafeMode>"))) == true),
         };
         return needed.Where(n => !n.There).Select(n => n.Name).ToList();
     }

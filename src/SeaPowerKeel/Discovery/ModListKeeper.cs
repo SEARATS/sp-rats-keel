@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -19,7 +20,7 @@ internal static class ModListKeeper
     private const string Settings = "usersettings.ini";
 
     private static List<(string Dir, bool On, ulong Id)> copy, beforeSave;
-    private static bool installed;
+    private static bool installed, disableAll;
 
     // The list looked lost at Keel's start: the copy is the only whole one, so it stays untouched until the player has answered.
     private static bool holdCopy;
@@ -49,7 +50,16 @@ internal static class ModListKeeper
         }
     }
 
-    private static void BeforeSave() => beforeSave = Read(ModFolders.UserSettings);
+    private static void BeforeSave()
+    {
+        beforeSave = Read(ModFolders.UserSettings);
+        disableAll = InDisableAll();
+    }
+
+    // The game's question after a start that did not finish, answered with "Disable All Mods": it unticks what it lists and saves, from
+    // inside that question. Told from the caller, because the written list looks the same as one unticked by hand.
+    private static bool InDisableAll() =>
+        (new StackTrace(false).GetFrames() ?? Array.Empty<StackFrame>()).Any(f => f.GetMethod()?.Name.Contains("<CheckSafeMode>") == true);
 
     private static void AfterSave()
     {
@@ -58,12 +68,12 @@ internal static class ModListKeeper
             List<(string Dir, bool On, ulong Id)> written = Read(ModFolders.UserSettings);
             if (written == null || beforeSave == null)
                 return;
-            List<(string Dir, bool On, ulong Id)> merged = ModListGuard.Merge(beforeSave, written, Gone);
+            List<(string Dir, bool On, ulong Id)> merged = ModListGuard.Merge(beforeSave, written, Gone, disableAll);
             int kept = merged.Count - written.Count;
             if (kept > 0)
             {
                 Write(merged);
-                Keel.Log.LogInfo($"Mod list: the game saved {written.Count} mod(s); Keel kept {kept} more that Steam had not ready.");
+                Keel.Log.LogInfo($"Mod list: the game saved {written.Count} mod(s); Keel kept {kept} more that the game did not list.");
             }
             if (!holdCopy)
                 SaveCopy(merged);

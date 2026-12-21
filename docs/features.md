@@ -61,8 +61,9 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   Steam, is missing from the Mods menu in that start.
 - **The game saves exactly what it lists** (Reload in the Mods menu, *Disable All Mods*, Keel's Restart): Keel puts the missing
   mods back into the saved list, each below the mod it stood under, with the tick it had.
-  - A mod you unsubscribed and Steam deleted leaves the list.
-  - *Disable All Mods* also switches off the mods that were missing.
+  - A mod you unsubscribed leaves the list once Steam deleted it, which Steam does after the game is closed. When Steam gives no
+    clear answer, the mod stays in the list.
+  - *Disable All Mods* (the game's question after a start that did not finish) also switches off the mods that were missing.
 - **A copy of the last whole list** is in `Keel-modlist.ini`, next to the game's `usersettings.ini`.
   - Three or more mods, and at least half of those that were on, are off or gone at a start: Keel asks *Restore* (puts the list back
     and restarts the game) or *Keep this list*. Closing the box with X: Keel asks again at the next start.
