@@ -72,8 +72,12 @@ internal sealed class SpeechQueue<T> where T : class
         return best.Value;
     }
 
-    /// <summary>True when a waiting line of those <paramref name="mine"/> picks (one channel) may cut in: it says so and is more urgent.</summary>
-    public bool Cuts(int onAirPriority, Func<T, bool> mine) => items.Any(i => i.CutIn && i.Priority < onAirPriority && mine(i.Value));
+    /// <summary>
+    /// The least urgent line of <paramref name="onAir"/> that a more urgent waiting cut-in line stops, or null.
+    /// <paramref name="holds"/> (on air, waiting): does this line keep that one from going on air?
+    /// </summary>
+    public T ToCut(IEnumerable<T> onAir, Func<T, int> priority, Func<T, T, bool> holds) =>
+        onAir.OrderByDescending(priority).FirstOrDefault(on => items.Any(i => i.CutIn && i.Priority < priority(on) && holds(on, i.Value)));
 
     public bool Remove(T value) => items.RemoveAll(i => i.Value == value) > 0;
 }

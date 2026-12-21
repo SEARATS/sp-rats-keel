@@ -136,7 +136,7 @@ public sealed class SpeechHandle
 
 /// <summary>
 /// A channel of the speech net: its own side in the stereo picture and its own number of lines on air at once (a radio net on
-/// the left, the intercom on the right). A cut-in line cuts only on its own channel.
+/// the left, the intercom on the right). A cut-in line cuts only on its own channel, or its own speaker's line wherever that is.
 /// </summary>
 public sealed class SpeechChannel
 {
@@ -268,22 +268,22 @@ public sealed class SpeechNet
         foreach (SpeechHandle stale in queue.DropStale(now))
             stale.Close(SpeechState.Dropped);
         gameSpeaking = ReadGame();
-        foreach (SpeechChannel c in channels.Values)
-            CutFor(c);
+        SpeechHandle cut = queue.ToCut(onAir.Where(h => !h.Line.Shielded), h => h.Line.Priority, Holds);
+        if (cut != null)
+            Finish(cut, SpeechState.Cut);
         while (Start(now))
         {
         }
     }
 
-    // A full channel with a more urgent cut-in line waiting: its least urgent line on air makes room.
-    private void CutFor(SpeechChannel c)
+    // Does a line on air keep a waiting one off the air? While its speaker talks only that line does (stopping others would not
+    // help, and a channel with room does not either: a speaker is never on air twice); else every line of its full channel.
+    private bool Holds(SpeechHandle on, SpeechHandle waiting)
     {
-        List<SpeechHandle> on = onAir.Where(h => ChannelOf(h) == c).ToList();
-        if (on.Count < c.Lines)
-            return;
-        SpeechHandle least = on.Where(h => !h.Line.Shielded).OrderByDescending(h => h.Line.Priority).FirstOrDefault();
-        if (least != null && queue.Cuts(least.Line.Priority, h => ChannelOf(h) == c))
-            Finish(least, SpeechState.Cut);
+        if (OnAirNow(waiting.Line.Speaker))
+            return on.Line.Speaker == waiting.Line.Speaker;
+        SpeechChannel c = ChannelOf(waiting);
+        return ChannelOf(on) == c && onAir.Count(h => ChannelOf(h) == c) >= c.Lines;
     }
 
     // One waiting line on air, if one may go: room on its channel, the game quiet (or it does not wait), its speaker not on air.

@@ -332,11 +332,12 @@ public class SpeechQueueTests
     {
         var q = new SpeechQueue<string>();
         q.Add("urgent but polite", 1, 0f, 0f, null, false);
-        Assert.False(q.Cuts(5, _ => true));
+        var onAir = new[] { "on air" };
+        Assert.Null(q.ToCut(onAir, _ => 5, (_, _) => true));
         q.Add("missile", 1, 0f, 0f, null, true);
-        Assert.True(q.Cuts(5, _ => true));
-        Assert.False(q.Cuts(1, _ => true));
-        Assert.False(q.Cuts(5, v => v != "missile"));   // another channel's line cuts nothing here
+        Assert.Equal("on air", q.ToCut(onAir, _ => 5, (_, _) => true));
+        Assert.Null(q.ToCut(onAir, _ => 1, (_, _) => true));
+        Assert.Null(q.ToCut(onAir, _ => 5, (_, waiting) => waiting != "missile"));   // another channel's line cuts nothing here
     }
 
     [Fact]

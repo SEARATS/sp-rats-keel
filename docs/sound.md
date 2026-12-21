@@ -135,7 +135,7 @@ to leave a sound alone. The first mod with an answer wins. Dispose the result to
 - **Channels**: `KeelSound.Speech.Channel("radionet.left", pan: -0.8f, lines: 2)` makes or sets a channel: its side (left -1 to
   right 1), how many lines are on air on it at once, `spread` (lines on air together move apart left and right) and `stagger`
   (seconds before a line may join one on air); `main` (middle, one line) takes lines that name none. A cut-in line
-  cuts only on its own channel; one speaker is never on air twice.
+  cuts only on its own channel, or its own speaker's line; one speaker is never on air twice.
 - `SpeechHandle` tells its state (Waiting, Speaking, Spoken, Dropped, Cut, Cancelled), `OnAir`, `OnDone`; `Volume` changes it
   also while on air.
 - A mod bus with `Duck` below 1 gets quieter while a line is on air.

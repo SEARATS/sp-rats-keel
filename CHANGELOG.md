@@ -36,6 +36,7 @@
   - replace, mute, shape, layer and take over the game's sounds, per point as far as the game lets Keel reach them
   - one speech net for every spoken line: priority, cut-in, stale lines, repeats, ducking of mod buses
   - speech channels, each with its own side (left, right, middle) and its own number of voices at once
+  - a warning also cuts a less urgent line of its own speaker, not only one on a full channel
   - weapon sounds (booster, sustainer, exhaust, far, propeller) are found: the game's fields were read under wrong names
   - `weapon.booster` is the drop weapons' own source (sonobuoys); a missile's booster is an effect, `effect.<booster effect>`
   - decoded clips that stay loaded while a mod builds a sound, sounds that play through pause, lines a cut-in never cuts
