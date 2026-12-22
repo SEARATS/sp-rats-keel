@@ -13,6 +13,7 @@
   - brings Anchor Chain's library, Keel's public API and the HarmonyX version players run; compile-only
   - the game's DLLs come from Triassic Games' `SeaPower.GameLibs`
   - the license allows mods to reference it; guide: `docs/for-mod-authors.md`, "Build your mod in CI"
+  - the guide's project file gives reproducible builds: same source, same DLL
 
 ### Under the hood
 

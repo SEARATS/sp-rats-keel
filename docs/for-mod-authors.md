@@ -60,6 +60,11 @@ A DLL that has both an `[ACPlugin]` and a `[BepInPlugin]` entry runs through its
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <!--Same source, same DLL in every folder and at every commit-->
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Keel.ModLoader" Version="0.9.1" />
@@ -79,7 +84,12 @@ A DLL that has both an `[ACPlugin]` and a `[BepInPlugin]` entry runs through its
     </packageSources>
   </configuration>
   ```
-  and `<PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />` in the project
+  and both of these in the project (`BepInEx.Core` alone brings the older `BepInEx.dll` 5.4.20; 5.4.21 has the same public API as
+  the 5.4.23.2 Keel installs):
+  ```xml
+  <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />
+  <PackageReference Include="BepInEx.BaseLib" Version="5.4.21" ExcludeAssets="runtime" />
+  ```
 
 The GitHub workflow, `.github/workflows/build.yml`:
 
@@ -93,7 +103,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          global-json-file: global.json
       - run: dotnet build -c Release
       - uses: actions/upload-artifact@v4
         with:
@@ -102,6 +112,20 @@ jobs:
 ```
 
 A small working mod: [nuget/sample](../nuget/sample).
+
+### Reproducible builds
+
+With the project file above, anyone can rebuild your mod from its source and compare the SHA-256 with your DLL. By default they
+cannot: the compiler writes the project's folder and the Git commit into the DLL.
+
+- **Same SDK everywhere**: another SDK can bring another compiler, and so other bytes. `global.json` next to your project (the workflow
+  above reads it) names one:
+  ```json
+  { "sdk": { "version": "8.0.423", "rollForward": "disable" } }
+  ```
+- **Exact package versions**, no `*` or ranges
+- **Release has no PDB** (`DebugType` none): the DLL would carry the PDB's hash. Debug builds keep theirs
+- **Check it**: clone your repo into two folders, run `dotnet build -c Release` in each and compare the hashes (`Get-FileHash` or `sha256sum`)
 
 ## Select DLLs by game build
 

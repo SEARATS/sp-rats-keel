@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--A mod as its author would write it. tools\pack-nuget.ps1 builds it against the fresh package; it is never shipped.-->
+  <!--A mod as its author would write it, with the settings of docs\for-mod-authors.md: change both together. tools\pack-nuget.ps1 builds it against the fresh package; it is never shipped.-->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <LangVersion>latest</LangVersion>
+    <LangVersion>10.0</LangVersion>
+    <!--Same source, same DLL in every folder and at every commit-->
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
