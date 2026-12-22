@@ -20,8 +20,15 @@
 
 ### For mod authors
 
+- **Build your mod with one NuGet package, `Keel.ModLoader`**: no copied DLLs, on any PC and in GitHub CI
+  - brings Anchor Chain's library, Keel's public API and the HarmonyX version players run; compile-only
+  - the game's DLLs come from Triassic Games' `SeaPower.GameLibs`
+  - the license allows mods to reference it; guide: `docs/for-mod-authors.md`, "Build your mod in CI"
+  - the guide's project file gives reproducible builds: same source, same DLL
+
 ### Under the hood
 
+- **NuGet workflow**: every pull request builds the package and a sample mod against it; a published release puts it on nuget.org
 - **Release check result stays in the Actions run**: it no longer writes a block into the release notes; a release text says what changed
 - **#releases posts only the notes** (no install steps or checksum table) and can post a release again by hand
 - Self-test `--inicheck` also looks for the game and Steam members the mod list guard uses; 47 new unit tests for its rules

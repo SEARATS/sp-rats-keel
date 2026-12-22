@@ -1,7 +1,7 @@
 # Writing a mod for Keel
 
 Keel runs two kinds of plugins from the game's mod folders (Workshop items and `Sea Power_Data\StreamingAssets\<folder>`).
-You do not need to reference Keel.
+You do not need to reference Keel; to build without copied DLLs, on any PC and in GitHub CI, there is a [NuGet package](#build-your-mod-in-ci).
 
 **Your mod loads as built.** Nothing to recompile, nothing to add.
 
@@ -46,6 +46,88 @@ declares one, even when none is installed: an upstream bug); only mod folders th
 lists every DLL it left out on purpose (Keel's own and Anchor Chain's `AnchorChain.dll` / `AnchorChain.Preloader.dll`).
 
 A DLL that has both an `[ACPlugin]` and a `[BepInPlugin]` entry runs through its Anchor Chain entry only.
+
+## Build your mod in CI
+
+`Keel.ModLoader` on nuget.org brings what a mod compiles against (from Keel's next release on):
+
+| Package | Brings |
+|---|---|
+| `Keel.ModLoader` | Anchor Chain's library (`[ACPlugin]`, `IAnchorChainMod`), Keel's public API, HarmonyX 2.9.0 (the version players run) |
+| [`SeaPower.GameLibs`](https://www.nuget.org/packages/SeaPower.GameLibs) | the game's DLLs with Unity and Noesis, by Triassic Games; its version is the game's |
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <!--Same source, same DLL in every folder and at every commit-->
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Keel.ModLoader" Version="0.9.1" />
+    <PackageReference Include="SeaPower.GameLibs" Version="0.9.3" />
+  </ItemGroup>
+</Project>
+```
+
+- **Compile-only**: your build output holds your own DLL, nothing else
+- Remove the old `<Reference>` lines with a `HintPath` to these DLLs
+- **A plain BepInEx plugin** (`[BepInPlugin]`) also needs BepInEx, which lives on its own feed: `nuget.config` next to your project
+  ```xml
+  <configuration>
+    <packageSources>
+      <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+      <add key="BepInEx" value="https://nuget.bepinex.dev/v3/index.json" />
+    </packageSources>
+  </configuration>
+  ```
+  and both of these in the project (`BepInEx.Core` alone brings the older `BepInEx.dll` 5.4.20; 5.4.21 has the same public API as
+  the 5.4.23.2 Keel installs):
+  ```xml
+  <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />
+  <PackageReference Include="BepInEx.BaseLib" Version="5.4.21" ExcludeAssets="runtime" />
+  ```
+
+The GitHub workflow, `.github/workflows/build.yml`:
+
+```yaml
+name: Build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod
+          path: "**/bin/Release/netstandard2.1/*.dll"
+```
+
+A small working mod: [nuget/sample](../nuget/sample).
+
+### Reproducible builds
+
+With the project file above, anyone can rebuild your mod from its source and compare the SHA-256 with your DLL. By default they
+cannot: even a Release DLL holds the full path of its PDB on the PC that built it, and the Git commit.
+
+- **Same SDK everywhere**: another SDK can bring another compiler, and so other bytes. `global.json` next to your project (the workflow
+  above reads it) names one:
+  ```json
+  { "sdk": { "version": "8.0.423", "rollForward": "disable" } }
+  ```
+- **Exact package versions**, no `*` or ranges
+- **Release has no PDB** (`DebugType` none): no path and no PDB hash in the DLL. Debug builds keep theirs
+- **No Git commit in the DLL** (`IncludeSourceRevisionInInformationalVersion` false): else a build from a source zip or another commit differs
+- **Upload the DLL GitHub built**: put the file from the workflow run's `mod` artifact on the Workshop, not one you built again on your PC
+- **Check it**: clone your repo into two folders, run `dotnet build -c Release` in each and compare the hashes (`Get-FileHash` or `sha256sum`)
 
 ## Select DLLs by game build
 
