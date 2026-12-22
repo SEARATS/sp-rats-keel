@@ -116,7 +116,7 @@ A small working mod: [nuget/sample](../nuget/sample).
 ### Reproducible builds
 
 With the project file above, anyone can rebuild your mod from its source and compare the SHA-256 with your DLL. By default they
-cannot: the compiler writes the project's folder and the Git commit into the DLL.
+cannot: even a Release DLL holds the full path of its PDB on the PC that built it, and the Git commit.
 
 - **Same SDK everywhere**: another SDK can bring another compiler, and so other bytes. `global.json` next to your project (the workflow
   above reads it) names one:
@@ -124,7 +124,9 @@ cannot: the compiler writes the project's folder and the Git commit into the DLL
   { "sdk": { "version": "8.0.423", "rollForward": "disable" } }
   ```
 - **Exact package versions**, no `*` or ranges
-- **Release has no PDB** (`DebugType` none): the DLL would carry the PDB's hash. Debug builds keep theirs
+- **Release has no PDB** (`DebugType` none): no path and no PDB hash in the DLL. Debug builds keep theirs
+- **No Git commit in the DLL** (`IncludeSourceRevisionInInformationalVersion` false): else a build from a source zip or another commit differs
+- **Upload the DLL GitHub built**: put the file from the workflow run's `mod` artifact on the Workshop, not one you built again on your PC
 - **Check it**: clone your repo into two folders, run `dotnet build -c Release` in each and compare the hashes (`Get-FileHash` or `sha256sum`)
 
 ## Select DLLs by game build
