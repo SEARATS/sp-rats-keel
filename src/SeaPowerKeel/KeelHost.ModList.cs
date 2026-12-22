@@ -13,6 +13,7 @@ namespace SeaPowerKeel;
 internal sealed partial class KeelHost
 {
     private string noListNote;      // "the game did not list its mod folders": replaced by the reason when Keel finds it
+    private List<ModFolder> justSwitchedOff = [];      // by the player, in one of the game's questions of this start (What's new)
 
     // The game's questions during its load screen can switch mods off ("Disable All Mods" after a start that did not finish, the version
     // question). It then loads again without them, but Keel's list is from before: this gives the folders that are still on.
@@ -23,6 +24,7 @@ internal sealed partial class KeelHost
             return enabled;
         log.LogInfo($"Switched off while the game was loading: {off.Count} of {enabled.Count} mod folder(s).");
         off.ForEach(f => f.Enabled = false);
+        justSwitchedOff = off;
         List<PluginEntry> mods = Keel.Plugins.Where(p => off.Any(f => SameFolder(f, p.Folder))).ToList();
         // A compat pack is done before the first mod starts: with early mods its changed copies are in use by now.
         IEnumerable<string> packs = compatPacks.Where(d => off.Any(f => SameFolder(f, d.Folder)) && Keel.Plugins.Any(p => p.PreparedBy == d.Label))

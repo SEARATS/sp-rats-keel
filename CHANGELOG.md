@@ -8,6 +8,7 @@
   - why: Keel read the mod list before the game asked, so the mod that broke the last start ran once more
   - the same for mods you disable in the game's version question
   - the card counts them as skipped, the report names them
+  - What's new does not call them gone, and still names an update that may have broken the last start
   - a mod that was already running at your answer is named too: it is fully gone only after a restart
   - Keel no longer starts the mods behind an open question of the game (it did after 3 minutes)
 
