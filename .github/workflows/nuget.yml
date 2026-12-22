@@ -2,7 +2,7 @@ name: NuGet package
 
 # Keel.ModLoader, the package mod authors build against (nuget/, tools/pack-nuget.ps1). Every pull request builds it and a sample
 # mod against it; a published release also puts it on nuget.org. No key is stored: nuget.org trusts this workflow file
-# (Trusted Publishing). Without the repository variable NUGET_USER (the nuget.org account) nothing is published.
+# (Trusted Publishing). Publishing needs the repository variable NUGET_USER (the nuget.org account) and fails without it.
 on:
   pull_request:
   release:
@@ -22,7 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
+          # refs/tags/: a branch with the same name as the tag must not be built instead
+          ref: ${{ github.event_name == 'pull_request' && github.sha || format('refs/tags/{0}', github.event.release.tag_name || inputs.tag) }}
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -46,11 +47,19 @@ jobs:
 
   publish:
     needs: pack
-    if: github.event_name != 'pull_request' && vars.NUGET_USER != ''
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       id-token: write            # proves to nuget.org which workflow asks
     steps:
+      - name: NUGET_USER is set
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::error::The repository variable NUGET_USER (the nuget.org account) is not set, nothing was published."
+            exit 1
+          fi
       - uses: actions/download-artifact@v4
         with:
           name: keel-nuget
