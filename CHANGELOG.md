@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### For players
+
+- **Disable All Mods works in the same start**: after a start that did not finish, Keel starts none of the mods you just switched off
+  - why: Keel read the mod list before the game asked, so the mod that broke the last start ran once more
+  - the same for mods you disable in the game's version question
+  - the card counts them as skipped, the report names them
+  - a mod that was already running at your answer is named too: it is fully gone only after a restart
+  - Keel no longer starts the mods behind an open question of the game (it did after 3 minutes)
+
+### For mod authors
+
+- **After a start that did not finish, no mod code runs before the player has answered** the game's question whether to disable all mods
+  - `StartEarly` and `BlockingStart` mods start with the others in that one start, `Prepare` helpers and compat packs run after the answer
+
 ## 0.9.1 - 2026-12-22 - the mod list stays whole
 
 ### For players

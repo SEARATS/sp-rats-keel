@@ -3,7 +3,7 @@
 ## How it works
 
 1. The **stub** (`BepInEx\plugins\SeaPowerKeel.Stub.dll`) reads the game's mod list from `usersettings.ini`, finds `SeaPowerKeel.dll` in an enabled mod folder (newest version wins) and starts it.
-2. Keel waits for the game's own mod list (on the globe build also for the end of the start-up load screen, as mods started during it can keep the unit data from loading).
+2. Keel waits for the game's own mod list (on the globe build also for the end of the start-up load screen, as mods started during it can keep the unit data from loading). Mods the player switches off in one of the game's questions meanwhile (*Disable All Mods*, the version question) do not start.
 3. It reads the plugin attributes of every DLL in the enabled folders without loading them (Mono.Cecil, which BepInEx ships), and checks each DLL against the game's `Managed` assemblies.
 4. Duplicates, plugins already running from `BepInEx\plugins`, switched-off ids, dependencies and conflicts are worked out until nothing changes.
 5. Every DLL is loaded and every Anchor Chain mod created. A mod that cannot be loaded, or has no `IAnchorChainMod.TriggerEntryPoint`, is FAILED and takes the mods that need it with it.

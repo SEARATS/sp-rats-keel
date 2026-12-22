@@ -162,6 +162,27 @@ internal static class GameState
         }
     }
 
+    /// <summary>
+    /// The last start did not finish: the game asks in this one whether to disable all mods (<c>FileManager.CheckSafeMode</c>). It goes by
+    /// this file, which it writes anew in its first scene, so only Keel's first step still sees what the last start left.
+    /// </summary>
+    public static bool LastStartUnfinished() => File.Exists(Path.Combine(Application.persistentDataPath, "launch_incomplete.marker"));
+
+    /// <summary>
+    /// The load screen shows a box (a question to the player, the progress of a Workshop update): the game goes on only after it. Read from
+    /// the field, because the property would look for the box's place on a load screen that has none yet.
+    /// </summary>
+    public static bool LoadScreenHasBox()
+    {
+        try
+        {
+            object screen = Find(T("SeaPower.LoadScreen"));
+            object host = screen?.GetType().GetField("windowHost", Any)?.GetValue(screen);
+            return host?.GetType().GetProperty("Windows")?.GetValue(host) is ICollection { Count: > 0 };
+        }
+        catch (Exception) { return false; }
+    }
+
     private static System.Reflection.FieldInfo playerTaskforce;
     /// <summary>A mission is running: the player's taskforce exists (<c>Globals._playerTaskforce</c>).</summary>
     public static bool InMission()

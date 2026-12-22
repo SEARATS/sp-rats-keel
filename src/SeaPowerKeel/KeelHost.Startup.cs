@@ -101,7 +101,9 @@ internal sealed partial class KeelHost
         // Before the game's first frame: the mod list from disk and its plugins, so a mod that asks to start early, in its
         // _info.ini or in its DLL, is known before the game shows its first load screen (rgreat's PR #9 review: a DLL-only
         // BlockingStart was found only after the game's own list, ~8 s later, when the load screen was already up).
-        listed = EarlyModList(out EarlyScan scan);
+        // Not when the game is going to ask whether to disable all mods: until the player has answered, no mod's code runs.
+        bool gameAsks = GameState.LastStartUnfinished();
+        listed = EarlyModList(gameAsks, out EarlyScan scan);
         if (listed != null && scan.Plugins.Any(p => p.BlockingStart && p.State == PluginState.Pending))
             HoldFirstLoadScreen();
         // One frame first: every plugin in BepInEx\plugins (Anchor Chain's preloader too) has had its Awake by then.
@@ -130,11 +132,14 @@ internal sealed partial class KeelHost
         // 3. After the start-up load screen: mods started during it can keep the unit data from loading.
         // A mod that asked to start early (EarlyStart) changes that: Keel then prepares everything now, starts the early mods,
         // and waits for the load screen right before the others.
-        bool early = Keel.Plugins.Any(p => p.StartEarly && p.State == PluginState.Pending);
+        bool early = !gameAsks && Keel.Plugins.Any(p => p.StartEarly && p.State == PluginState.Pending);
         if (!early)
         {
             blockingDone = true;
             yield return WaitForLoadScreen(say: true);
+            enabled = DropSwitchedOff(enabled);
+            if (gameAsks)
+                StartPreparations(enabled);
         }
 
         Say($"{enabled.Count} of {folders.Count} mod folders are on.", (w, l) => w.FoldersOn(l));
@@ -158,8 +163,9 @@ internal sealed partial class KeelHost
     // A mod that asked to start early (rgreat 2026-11-12: "could be a bit earlier", he replaces the load-screen pictures) does not
     // wait for the game's own list, which comes about 8 s after Keel: Keel reads the same list from usersettings.ini at once and
     // looks at its plugins, so early mods start before the first load-screen picture. Everything else still waits for the load
-    // screen. Null: no mod asked (the scan is kept in <paramref name="scan"/> for step 2); scan is null when there is no list.
-    private List<ModFolder> EarlyModList(out EarlyScan scan)
+    // screen. Null: no mod asked, or none may (<paramref name="gameAsks"/>); the scan is kept in <paramref name="scan"/> for step 2 and is
+    // null when there is no list.
+    private List<ModFolder> EarlyModList(bool gameAsks, out EarlyScan scan)
     {
         scan = null;
         List<ModFolder> disk;
@@ -167,7 +173,8 @@ internal sealed partial class KeelHost
         {
             disk = ModFolders.FromDisk();
             List<ModFolder> enabled = disk.Where(f => f.Enabled).ToList();
-            StartPreparations(enabled);
+            if (!gameAsks)
+                StartPreparations(enabled);
             scan = EarlyScan.Of(enabled, gameBuild, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
         }
         catch (Exception ex)
@@ -179,6 +186,13 @@ internal sealed partial class KeelHost
         PrepareChecks(scan.Plugins);
         if (!scan.Plugins.Any(p => p.StartEarly && p.State == PluginState.Pending))
             return null;
+        if (gameAsks)
+        {
+            const string why = "The last start did not finish, so the game asks first whether to disable all mods: no mod starts early this time.";
+            notes.Add(why);
+            log.LogInfo(why);
+            return null;
+        }
         log.LogInfo("A mod asked to start early: Keel takes the mod list from usersettings.ini now instead of waiting for the game's.");
         return disk;
     }
@@ -228,12 +242,21 @@ internal sealed partial class KeelHost
             notes.Add(noListNote = $"The game did not list its mod folders within {ModListSeconds:0} s; Keel used usersettings.ini instead.");
     }
 
-    /// <summary>Waits (up to <see cref="LoadScreenSeconds"/>) until the game's start-up load screen is done.</summary>
+    /// <summary>
+    /// Waits (up to <see cref="LoadScreenSeconds"/>) until the game's start-up load screen is done. While the game shows a box there, time
+    /// does not count: Keel must not start the mods behind the question whether to disable them.
+    /// </summary>
     private IEnumerator WaitForLoadScreen(bool say)
     {
-        var wait = Stopwatch.StartNew();
-        while (!GameState.StartupDone() && wait.Elapsed.TotalSeconds < LoadScreenSeconds)
+        Stopwatch wait = Stopwatch.StartNew(), loading = Stopwatch.StartNew();
+        while (!GameState.StartupDone() && loading.Elapsed.TotalSeconds < LoadScreenSeconds)
+        {
             yield return new WaitForSecondsRealtime(PollSeconds);
+            if (GameState.LoadScreenHasBox())
+                loading.Stop();
+            else
+                loading.Start();
+        }
         if (say)
             Say($"Start-up load screen done (waited {wait.Elapsed.TotalSeconds:0.0} s).", (w, l) => w.LoadScreenDone(l));
     }
@@ -653,6 +676,7 @@ internal sealed partial class KeelHost
         LookBeforeStartLate(pass.Enabled);
         yield return Check(p => !earlySet.Contains(p));
         yield return WaitForLoadScreen(say: true);
+        liveFolders = pass.Enabled = DropSwitchedOff(pass.Enabled);
         sequence.Replan = () => replanAll().Where(p => !earlySet.Contains(p)).ToList();
     }
 
@@ -698,9 +722,10 @@ internal sealed partial class KeelHost
         hotLoading = true;
         yield return null;
         yield return null;
+        // The list after the load screen: the game asks its questions there again, and an answer can switch mods off.
+        yield return WaitForLoadScreen(say: false);
         yield return WaitForModList(startUp: false);
         List<ModFolder> folders = listed;
-        yield return WaitForLoadScreen(say: false);
         List<ModFolder> now = folders.Where(f => f.Enabled).ToList();
         List<ModFolder> added = now.Where(f => !liveFolders.Any(o => SameFolder(o, f))).ToList();
         List<ModFolder> removed = liveFolders.Where(o => !now.Any(f => SameFolder(o, f))).ToList();
@@ -735,7 +760,7 @@ internal sealed partial class KeelHost
         hotLoading = false;
     }
 
-    // Folders switched off in the Mods menu: their mods out as far as possible. Returns how many running mods were turned off.
+    // Folders switched off in this game: their mods out as far as possible. Returns how many running mods were turned off.
     private int TurnOff(List<ModFolder> removed)
     {
         int turnedOff = 0;
@@ -749,10 +774,16 @@ internal sealed partial class KeelHost
                 p.Stop(PluginState.Skipped, $"Switched off in the running game: Keel took {patches} patch(es) off{(p.Kind == PluginKind.BepInEx ? " and stopped the plugin" : "")}. What the mod set up itself stays until the game restarts.");
                 log.LogInfo($"TURNED OFF: {p.Display} {p.Version} ({p.Folder.Label}) - {patches} patch(es) removed");
             }
-            else if (p.State == PluginState.Pending)
+            else if (p.State is PluginState.Pending or PluginState.NotStarted)
             {
-                p.Stop(PluginState.Skipped, "Its folder was switched off in the Mods menu.");
+                p.Stop(PluginState.Skipped, "Its folder was switched off before Keel started it.");
+                log.LogInfo(Report.ResultLine(p));
             }
+            else
+            {
+                continue;
+            }
+            Window?.SwitchedOff($"{p.Display} {p.Version}");
         }
         return turnedOff;
     }

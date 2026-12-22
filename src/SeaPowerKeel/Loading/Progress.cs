@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SeaPowerKeel.Reporting;
 
 namespace SeaPowerKeel.Loading;
@@ -30,7 +31,7 @@ internal sealed class Progress
     private string lastEventText = "";
     private bool done;
     private string keelVersion = "";
-    private int running, withErrors, skipped, notStarted, orderWarnings;
+    private int orderWarnings;
     private double keelMs, doneElapsed, slowestSeconds;
     private string slowestName = "";
     private int startIndex;                       // the step Keel is in (Starting)
@@ -82,11 +83,14 @@ internal sealed class Progress
         lock (gate)
         {
             double now = clock();
+            int running = mods.Count(m => ReportFormat.IsRunning(m.State));
+            int skipped = mods.Count(m => m.State is PluginState.Skipped or PluginState.LeftToAnchorChain);
             var s = new Snapshot
             {
                 Phase = phase, Total = total, Handled = handled, Elapsed = now, Idle = now - lastEvent,
                 LastEvent = lastEventText, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
-                Running = running, WithErrors = withErrors, Skipped = skipped, NotStarted = notStarted, OrderWarnings = orderWarnings,
+                Running = running, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
+                NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings,
                 KeelSeconds = keelMs / 1000.0, DoneElapsed = doneElapsed, SlowestSeconds = slowestSeconds, Current = current,
                 CurrentFor = current != null ? now - currentSince : 0, CurrentIndex = startIndex, SinceDone = done ? now - doneAt : 0,
             };
@@ -130,15 +134,28 @@ internal sealed class Progress
     {
         double now = clock();
         double took = current != null ? now - currentSince : now - lastEvent;
+        // Switched off earlier in this game and started now, after a reload: it counts once.
+        mods.RemoveAll(m => m.Name == name && m.State == PluginState.Skipped);
         mods.Add(new ModLine { Name = name, State = state, TookSeconds = took });
         handled = startIndex > 0 ? startIndex : handled + 1;
         current = null;
-        Count(state);
         if (took > slowestSeconds)
         {
             slowestSeconds = took;
             slowestName = name;
         }
+    });
+
+    /// <summary>A mod the player switched off in this game: not started, or no longer counted as running.</summary>
+    public void SwitchedOff(string name) => Step(null, name + " is switched off", () =>
+    {
+        ModLine line = mods.FindLast(m => m.Name == name);
+        if (line == null)
+        {
+            mods.Add(line = new ModLine { Name = name });
+            handled++;
+        }
+        line.State = PluginState.Skipped;
     });
 
     public void StartedIn(double ms) { lock (gate) keelMs = ms; }
@@ -150,14 +167,6 @@ internal sealed class Progress
         doneAt = clock();
         doneElapsed = doneAt;
     });
-
-    private void Count(PluginState state)
-    {
-        if (ReportFormat.IsRunning(state)) running++;
-        if (state == PluginState.RunningWithErrors) withErrors++;
-        else if (state is PluginState.Skipped or PluginState.LeftToAnchorChain) skipped++;
-        else if (state != PluginState.Running) notStarted++;
-    }
 
     // newPhase null: the phase stays.
     private void Step(string newPhase, string eventText, Action change = null)

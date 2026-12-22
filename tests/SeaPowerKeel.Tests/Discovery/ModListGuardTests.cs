@@ -70,6 +70,22 @@ public class ModListGuardTests
     public void Disable_all_mods_switches_off_every_mod_however_few_were_listed(string saved, string written, string whole) =>
         Assert.Equal(whole, Text(ModListGuard.Merge(Mods(saved), Mods(written), _ => false, disableAll: true)));
 
+    // "Keel had these on" against the list the game saved since, and the ones that must not start.
+    [Theory]
+    [InlineData("11 22 L", "11- 22- L-", "11 22 L")]                 // Disable All Mods
+    [InlineData("11 22 L", "11- 22 L", "11")]                        // the version question switches off one
+    [InlineData("11 22 L", "L- 22 11", "L")]                         // another order is no switching off
+    [InlineData("11 22 L", "11 22 L", "")]
+    [InlineData("11 22 L", "22-", "22")]                             // one the list does not name stays on
+    [InlineData("11 22 L", "", "")]                                  // a list that could not be read changes nothing
+    [InlineData("11", "11 11-", "")]                                 // named twice: the first line counts, as in the game
+    public void What_is_switched_off_while_the_game_loads_is_known(string on, string saved, string off)
+    {
+        List<ModFolder> folders = Mods(on).Select(m => new ModFolder { Name = m.Dir, SteamId = m.Id, Enabled = true }).ToList();
+
+        Assert.Equal(off, string.Join(" ", ModListGuard.SwitchedOff(folders, Mods(saved)).Select(f => f.Name)));
+    }
+
     // Steam's item states: 0 = none, 1 = subscribed, 4 = installed. The account's list is null when it could not be read.
     [Theory]
     [InlineData(0u, "22 33", true)]                                  // both answers say so
@@ -152,6 +168,18 @@ public class ModListGuardTests
         string note = ModListText.MissingNote(new[] { "A", "B", "C", "D", "E", "F", "G" }, 21, 7, steam: true);
 
         Assert.StartsWith("7 of 21 Workshop mods that are on are missing in this start: A, B, C, D, E and 2 more. Steam has not finished", note);
+    }
+
+    [Fact]
+    public void The_switched_off_note_tells_what_did_not_start_from_what_was_running_already()
+    {
+        Assert.Equal("Switched off while the game was loading, so Keel did not start: A, B.",
+                     ModListText.SwitchedOffNote(new[] { "A", "B" }, Array.Empty<string>()));
+        Assert.Equal("Switched off while the game was loading, but at work before that: C. Fully gone only after a restart.",
+                     ModListText.SwitchedOffNote(Array.Empty<string>(), new[] { "C" }));
+        Assert.Contains("did not start: A. Switched off while the game was loading, but at work before that: C.",
+                        ModListText.SwitchedOffNote(new[] { "A" }, new[] { "C" }));
+        Assert.Equal("", ModListText.SwitchedOffNote(Array.Empty<string>(), Array.Empty<string>()));
     }
 
     [Theory]
