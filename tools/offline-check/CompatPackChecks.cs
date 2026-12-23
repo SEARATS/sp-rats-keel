@@ -27,6 +27,7 @@ internal static class CompatPackChecks
         public Dictionary<string, string> Index = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Loaded = new();
         public Dictionary<string, string> Pins = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> Replaced = new();
         public List<SkippedDll> Skipped = new();
         public CrashGuard Crash;
         public PluginEntry A => Plugins.Single(p => p.Guid == "a");
@@ -71,6 +72,7 @@ internal static class CompatPackChecks
                 ManagedPath = managed, BepInExCore = core, GameVersion = "0.9.3-test", NativeSha256 = f.Native, CacheRoot = f.Cache,
                 Load = _ => typeof(KeelTestCompatPack).Assembly, IndexedPath = n => f.Index.TryGetValue(n, out string p) ? p : null,
                 SetIndex = (n, p) => { if (p == null) f.Index.Remove(n); else f.Index[n] = p; },
+                Replaced = (published, image) => f.Replaced[published] = image,
                 LoadedFrom = n => f.Loaded.TryGetValue(n, out string at) ? at : null, Skipped = f.Skipped, Crash = f.Crash,
                 Pin = (path, sha) => f.Pins[Path.GetFullPath(path)] = sha, ModsRunning = () => modsRunning,
             };
@@ -115,6 +117,7 @@ internal static class CompatPackChecks
         check(use.A.PreparedDll == Path.GetFullPath(use.Image("A.dll")) && use.A.LoadPath == use.A.PreparedDll && use.A.Dll == original && use.A.Sha256 == originalSha
               && use.A.PreparedSha256 == FileHash.Sha256(use.Image("A.dll")) && use.A.State == PluginState.Pending,
             "Use on a claimed DLL: Keel loads the image, while Dll and its SHA-256 stay the published file's");
+        check(use.Replaced.Count == 1 && use.Replaced[use.A.Dll] == use.A.PreparedDll, "the library index is told which image stands for the published file");
         check(use.Index["A"] == use.A.PreparedDll && CompatPackPass.SourceOf(use.A.PreparedDll) == original, "the library index hands out the image, and Keel.SourceOf names the published file");
         check(run.Notes.Any(n => n.Contains("trusted") && n.Contains("1 claimed, 1 changed")), "the compat pack's summary note counts what it did");
         string report = Report.Text(use.Plugins, "test", run.Notes);

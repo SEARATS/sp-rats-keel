@@ -22,6 +22,7 @@ internal sealed partial class KeelHost
     private HistoryPreflight keptHistory;
     private readonly Dictionary<string, Preflight.Result> keptResults = new(StringComparer.OrdinalIgnoreCase);
     private PreparedPreflight preparedChecks;
+    private readonly HashSet<PluginEntry> judged = new();     // checked once: a plan made again does not repeat the warnings
     private readonly List<(string Dll, string State)> splashChecks = new();     // per Check step: what each DLL's splash check gave
 
     private void PrepareChecks(IEnumerable<PluginEntry> plugins)
@@ -63,7 +64,7 @@ internal sealed partial class KeelHost
         keptHistory = keep ? history : null;
         try
         {
-            List<IGrouping<string, PluginEntry>> dlls = Keel.Plugins.Where(p => p.State == PluginState.Pending && (only == null || only(p))).GroupBy(p => p.Dll).ToList();
+            List<IGrouping<string, PluginEntry>> dlls = Keel.Plugins.Where(p => p.State == PluginState.Pending && !judged.Contains(p) && (only == null || only(p))).GroupBy(p => p.Dll).ToList();
             var checks = new Dictionary<string, (string Declared, string[] Warnings)>(StringComparer.OrdinalIgnoreCase);
             splashChecks.Clear();
             foreach (IGrouping<string, PluginEntry> dll in dlls)
@@ -78,6 +79,7 @@ internal sealed partial class KeelHost
                 {
                     Preflight.Judge(p, r, matching, mode == "Strict", check.Declared);
                     p.Warnings.AddRange(check.Warnings);
+                    judged.Add(p);
                 }
             }
         }
@@ -173,8 +175,10 @@ internal sealed partial class KeelHost
     private void LogResult(PluginEntry p)
     {
         log.Log(p.State == PluginState.Running ? LogLevel.Info : p.State == PluginState.NotStarted ? LogLevel.Warning : LogLevel.Error, Report.ResultLine(p));
-        Window?.Result($"{p.Display} {p.Version}", p.State);
+        Window?.Result(CardId(p), $"{p.Display} {p.Version}", p.State);
     }
+
+    private static string CardId(PluginEntry p) => $"{p.Guid}\n{Path.GetFullPath(p.Dll)}";
 
     private void Warn(string message)
     {

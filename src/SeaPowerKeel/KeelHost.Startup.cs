@@ -248,15 +248,10 @@ internal sealed partial class KeelHost
     /// </summary>
     private IEnumerator WaitForLoadScreen(bool say)
     {
-        Stopwatch wait = Stopwatch.StartNew(), loading = Stopwatch.StartNew();
-        while (!GameState.StartupDone() && loading.Elapsed.TotalSeconds < LoadScreenSeconds)
-        {
+        var wait = Stopwatch.StartNew();
+        var loading = new Loading.LoadScreenWait(LoadScreenSeconds);
+        while (!loading.Over(wait.Elapsed.TotalSeconds, GameState.StartupDone(), GameState.LoadScreenHasBox()))
             yield return new WaitForSecondsRealtime(PollSeconds);
-            if (GameState.LoadScreenHasBox())
-                loading.Stop();
-            else
-                loading.Start();
-        }
         if (say)
             Say($"Start-up load screen done (waited {wait.Elapsed.TotalSeconds:0.0} s).", (w, l) => w.LoadScreenDone(l));
     }
@@ -324,6 +319,7 @@ internal sealed partial class KeelHost
         public HashSet<string> Running;         // ids already running in this game (a reload): never started twice
         public bool Early;                      // start-up with mods that asked to start early
         public bool Reload;
+        public bool AnsweredOff;                // the player switched mods off after the early ones had started
         public int Started;
         public long Ms;
         public HashSet<string> LoadScreenHooks = new();
@@ -376,6 +372,8 @@ internal sealed partial class KeelHost
         if (pass.Early)
         {
             yield return StartEarlyMods(sequence, order, blockSet, earlySet, pass);
+            if (pass.AnsweredOff)
+                yield return PlanAgain(pass, elsewhere);
             order = sequence.Replan();
         }
         // Taken after the early mods: their load-screen hooks see the real end and are not called again.
@@ -384,6 +382,19 @@ internal sealed partial class KeelHost
             yield return null;
         pass.Started += sequence.StartedCount;
         pass.Ms = watch.ElapsedMilliseconds;
+    }
+
+    // The plan was made before the player's answer: what it kept out because of a mod that is off now (another copy of the same library,
+    // a conflict) goes through the steps it missed, and everything still waiting is planned as if those mods had been off all along.
+    private IEnumerator PlanAgain(Pass pass, HashSet<string> elsewhere)
+    {
+        List<PluginEntry> again = Planner.Reconsider(Keel.Plugins, p => pass.Enabled.Any(f => SameFolder(f, p.Folder)), liveRunner.HasLoaded);
+        if (again.Count == 0)
+            yield break;
+        log.LogInfo($"Planned again without the mods you switched off: {string.Join(", ", again.Select(p => $"{p.Display} {p.Version} ({p.Folder.Label})"))}.");
+        yield return Check(again.Contains);
+        List<PluginEntry> order = Planner.Plan(Keel.Plugins, elsewhere, DisabledIds(), Process.GetCurrentProcess().ProcessName);
+        PrepareAcConfigs(pass.Enabled, pass.All, order.Where(again.Contains).ToList());
     }
 
     private readonly List<CompatPackDecl> compatPacks = new();
@@ -397,19 +408,23 @@ internal sealed partial class KeelHost
         List<CompatPackDecl> declared = compatPacks.Where(d => pass.Enabled.Any(f => SameFolder(f, d.Folder))).ToList();
         if (declared.Count == 0)
             yield break;
+        // The scan can be from before the player's answer: a compat pack never sees what is in a folder that is off now.
+        List<PluginEntry> plugins = pass.Fresh.Where(p => pass.Enabled.Any(f => SameFolder(f, p.Folder))).ToList();
+        List<LibraryDll> libraries = pass.Found.Libraries.Where(l => pass.Enabled.Any(f => SameFolder(f, l.Folder))).ToList();
         var watch = Stopwatch.StartNew();
         var without = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        yield return AskAboutCompatPacks(declared, pass, without);
+        yield return AskAboutCompatPacks(declared, plugins, libraries, without);
         declared.RemoveAll(d => without.Contains(d.Id));
         var run = new CompatPackPass
         {
-            Declared = declared, Plugins = pass.Fresh, Libraries = pass.Found.Libraries, Reload = pass.Reload,
+            Declared = declared, Plugins = plugins, Libraries = libraries, Reload = pass.Reload,
             ManagedPath = Paths.ManagedPath, BepInExCore = Paths.BepInExAssemblyDirectory, GameVersion = Application.version,
             NativeSha256 = FileHash.Sha256(Path.Combine(Paths.ManagedPath, MethodSnapshot.AssemblyFile)),
             CacheRoot = Path.Combine(Paths.BepInExRootPath, "cache", "Keel-compat"),
             Trusted = TrustedCompatPacks(), Disabled = new(Ids(disabledCompatPacks.Value), StringComparer.OrdinalIgnoreCase),
             Crash = crash, HoldCrashers = holdCrashers.Value, Skipped = skippedDlls, Log = log.LogInfo,
             Load = liveRunner.LoadCompatPack, IndexedPath = liveRunner.IndexedPath, SetIndex = liveRunner.SetIndex,
+            Replaced = liveRunner.Replace,
             Blocking = () => blockingNow, Pin = liveRunner.Pin,
             ModsRunning = () => Keel.Plugins.Any(p => ReportFormat.IsRunning(p.State)),
         };
@@ -426,13 +441,13 @@ internal sealed partial class KeelHost
         if (!pass.Reload)
             crash?.HoldPrepared(pass.Fresh, holdCrashers.Value);
         log.LogInfo($"Compat packs done ({watch.ElapsedMilliseconds} ms, frames included).");
-        StartCoroutine(TellAboutCompatPacks(run, pass.Fresh));
+        StartCoroutine(TellAboutCompatPacks(run, plugins));
     }
 
     // Before the pass: a compat pack this file of which the player has not said yes to is asked about in a game message box (never a
     // silent hold, his rule 2026-11-30). Trust writes the trust, Play without leaves it out of this pass, Later and X run nothing of
     // it. While the game waits for a blocking start it cannot draw the box: the pass then holds as usual and the box after it says so.
-    private IEnumerator AskAboutCompatPacks(List<CompatPackDecl> declared, Pass pass, HashSet<string> without)
+    private IEnumerator AskAboutCompatPacks(List<CompatPackDecl> declared, List<PluginEntry> plugins, List<LibraryDll> libraries, HashSet<string> without)
     {
         Dictionary<string, string> trusted = TrustedCompatPacks();
         var disabled = new HashSet<string>(Ids(disabledCompatPacks.Value), StringComparer.OrdinalIgnoreCase);
@@ -455,11 +470,11 @@ internal sealed partial class KeelHost
             && !(trusted.TryGetValue(d.Id, out string sha) && sha.Equals(d.Sha256, StringComparison.OrdinalIgnoreCase))).ToList();
         if (asking.Count == 0 || blockingNow)
             yield break;
-        int held = pass.Fresh.Where(p => p.State == PluginState.Pending).Select(p => p.Folder?.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        int held = plugins.Where(p => p.State == PluginState.Pending).Select(p => p.Folder?.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         List<CompatPackText.Ask> asks = asking.Select(d => new CompatPackText.Ask
         {
             Label = d.Label, Sha256 = d.Sha256, TrustedSha256 = trusted.TryGetValue(d.Id, out string old) ? old : null,
-            Claimed = CompatPackPass.ClaimedIn(d, pass.Fresh, pass.Found.Libraries), Held = Math.Max(0, held - 1), FailClosed = d.FailClosed,
+            Claimed = CompatPackPass.ClaimedIn(d, plugins, libraries), Held = Math.Max(0, held - 1), FailClosed = d.FailClosed,
         }).ToList();
         GameMessage box = GameMessage.Open(CompatPackText.Question(asks), "Trust", "Play without", "Later");
         // The loading window says Keel waits for a click, not "still loading" (seen in the VM 2026-11-30).
@@ -676,8 +691,11 @@ internal sealed partial class KeelHost
         LookBeforeStartLate(pass.Enabled);
         yield return Check(p => !earlySet.Contains(p));
         yield return WaitForLoadScreen(say: true);
-        liveFolders = pass.Enabled = DropSwitchedOff(pass.Enabled);
-        sequence.Replan = () => replanAll().Where(p => !earlySet.Contains(p)).ToList();
+        liveFolders = DropSwitchedOff(pass.Enabled);
+        pass.AnsweredOff = liveFolders.Count < pass.Enabled.Count;
+        pass.Enabled = liveFolders;
+        // Every early mod still waiting is one the new plan let in again (PlanAgain).
+        sequence.Replan = replanAll;
     }
 
     private void FinishStartUp(Pass pass)
@@ -732,6 +750,7 @@ internal sealed partial class KeelHost
         log.LogInfo($"Reload from the Mods menu: {added.Count} mod folder(s) switched on, {removed.Count} switched off.");
 
         int turnedOff = TurnOff(removed);
+        liveRunner.DropFolders(removed, now.Except(added), skippedDlls);
         liveFolders = now;
         UpdateLoadOrderWarnings();
 
@@ -774,7 +793,7 @@ internal sealed partial class KeelHost
                 p.Stop(PluginState.Skipped, $"Switched off in the running game: Keel took {patches} patch(es) off{(p.Kind == PluginKind.BepInEx ? " and stopped the plugin" : "")}. What the mod set up itself stays until the game restarts.");
                 log.LogInfo($"TURNED OFF: {p.Display} {p.Version} ({p.Folder.Label}) - {patches} patch(es) removed");
             }
-            else if (p.State is PluginState.Pending or PluginState.NotStarted)
+            else if (p.State is PluginState.Pending or PluginState.NotStarted || p.DuplicateOf != null)
             {
                 p.Stop(PluginState.Skipped, "Its folder was switched off before Keel started it.");
                 log.LogInfo(Report.ResultLine(p));
@@ -783,7 +802,7 @@ internal sealed partial class KeelHost
             {
                 continue;
             }
-            Window?.SwitchedOff($"{p.Display} {p.Version}");
+            Window?.SwitchedOff(CardId(p), $"{p.Display} {p.Version}");
         }
         return turnedOff;
     }

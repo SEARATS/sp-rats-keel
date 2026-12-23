@@ -33,12 +33,14 @@ internal sealed partial class KeelHost
             mods.Where(p => p.State is PluginState.Pending or PluginState.NotStarted).Select(p => p.Display).Distinct().ToList(),
             mods.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Display).Concat(packs).Distinct().ToList());
         TurnOff(off);
+        List<ModFolder> still = enabled.Except(off).ToList();
+        liveRunner?.DropFolders(off, still, skippedDlls);      // null: no mod has started yet, the index is made later
         if (note.Length > 0)
         {
             notes.Add(note);
             log.LogInfo(note);
         }
-        return enabled.Except(off).ToList();
+        return still;
     }
 
     // Once per game, when the main menu is up: only then does Steam answer for every item and can the game show a box.

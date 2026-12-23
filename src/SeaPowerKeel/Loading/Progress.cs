@@ -7,6 +7,7 @@ namespace SeaPowerKeel.Loading;
 
 internal sealed class ModLine
 {
+    public string Id;              // which plugin: two copies of one mod have the same name
     public string Name;
     public PluginState State;
     public double TookSeconds;     // time since the event before it: roughly how long this mod held the game up
@@ -130,13 +131,14 @@ internal sealed class Progress
         currentSince = clock();
     });
 
-    public void Result(string name, PluginState state) => Step("Starting mods", name, () =>
+    /// <summary><paramref name="id"/> tells apart plugins of the same name and version, <paramref name="name"/> is what the card shows.</summary>
+    public void Result(string id, string name, PluginState state) => Step("Starting mods", name, () =>
     {
         double now = clock();
         double took = current != null ? now - currentSince : now - lastEvent;
         // Switched off earlier in this game and started now, after a reload: it counts once.
-        mods.RemoveAll(m => m.Name == name && m.State == PluginState.Skipped);
-        mods.Add(new ModLine { Name = name, State = state, TookSeconds = took });
+        mods.RemoveAll(m => m.Id == id && m.State == PluginState.Skipped);
+        mods.Add(new ModLine { Id = id, Name = name, State = state, TookSeconds = took });
         handled = startIndex > 0 ? startIndex : handled + 1;
         current = null;
         if (took > slowestSeconds)
@@ -147,12 +149,12 @@ internal sealed class Progress
     });
 
     /// <summary>A mod the player switched off in this game: not started, or no longer counted as running.</summary>
-    public void SwitchedOff(string name) => Step(null, name + " is switched off", () =>
+    public void SwitchedOff(string id, string name) => Step(null, name + " is switched off", () =>
     {
-        ModLine line = mods.FindLast(m => m.Name == name);
+        ModLine line = mods.FindLast(m => m.Id == id);
         if (line == null)
         {
-            mods.Add(line = new ModLine { Name = name });
+            mods.Add(line = new ModLine { Id = id, Name = name });
             handled++;
         }
         line.State = PluginState.Skipped;

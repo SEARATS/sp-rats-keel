@@ -10,7 +10,10 @@
   - the card counts them as skipped, the report names them
   - What's new does not call them gone, and still names an update that may have broken the last start
   - a mod that was already running at your answer is named too: it is fully gone only after a restart
-  - Keel no longer starts the mods behind an open question of the game (it did after 3 minutes)
+  - Keel no longer starts the mods behind an open question of the game (it did after 3 minutes), also when the game froze for minutes before it asked
+  - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
+  - no library is taken from a mod folder that is off, compat packs do not see it either
+  - the card counts two copies of one mod as two, and an error of one stays when the other goes off
 
 ### For mod authors
 

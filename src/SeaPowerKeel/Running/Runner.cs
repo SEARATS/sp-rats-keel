@@ -26,7 +26,7 @@ internal sealed class Runner
     private readonly ManualLogSource log;
     private readonly GameObject host;
     private readonly Dictionary<string, Assembly> loaded = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> libraryIndex = new(StringComparer.OrdinalIgnoreCase);  // assembly name -> path
+    private readonly LibraryIndex libraries = new();
     // A compat pack's worker can make the runtime ask Resolve for an assembly while the main thread loads: the collections above and
     // keelLoaded are only touched under this lock.
     private readonly object loadLock = new();
@@ -101,26 +101,28 @@ internal sealed class Runner
     {
         // A compat pack's worker may ask Resolve for a library meanwhile: the index is only touched under the lock.
         lock (loadLock)
-        {
-            var versionFiltered = new HashSet<string>(skipped.Where(d => d.VersionFiltered).Select(d => d.Path), StringComparer.OrdinalIgnoreCase);
-            foreach (string name in libraryIndex.Where(entry => versionFiltered.Contains(entry.Value)).Select(entry => entry.Key).ToArray())
-                libraryIndex.Remove(name);
-            foreach (ModFolder f in folders)
-            {
-                try
-                {
-                    foreach (string dll in Directory.GetFiles(f.Path, "*.dll", SearchOption.AllDirectories))
-                    {
-                        if (!versionFiltered.Contains(dll))
-                            libraryIndex.TryAdd(Path.GetFileNameWithoutExtension(dll), dll);
-                    }
-                }
-                catch (Exception)
-                {
-                    // unreadable folder: the scanner already said so
-                }
-            }
-        }
+            libraries.Add(folders, skipped);
+    }
+
+    /// <summary>Folders the player switched off: their libraries are no longer handed out, the next folder's copy is.</summary>
+    public void DropFolders(IReadOnlyCollection<ModFolder> off, IEnumerable<ModFolder> remaining, IEnumerable<SkippedDll> skipped)
+    {
+        lock (loadLock)
+            libraries.Drop(off, remaining, skipped);
+    }
+
+    /// <summary>A compat pack changed a published file (the image to use) or kept it out (null).</summary>
+    public void Replace(string published, string image)
+    {
+        lock (loadLock)
+            libraries.Replace(published, image);
+    }
+
+    /// <summary>Is this plugin's DLL in the game already? Mono cannot unload it.</summary>
+    public bool HasLoaded(PluginEntry p)
+    {
+        lock (loadLock)
+            return loaded.ContainsKey(Path.GetFullPath(p.LoadPath));
     }
 
     /// <summary>
@@ -253,19 +255,14 @@ internal sealed class Runner
     public string IndexedPath(string name)
     {
         lock (loadLock)
-            return libraryIndex.TryGetValue(name, out string p) ? p : null;
+            return libraries.Find(name);
     }
 
     /// <summary>A compat pack's image in place of a published library (or plugin DLL), so mods asking for it by name get the image; null takes the name out.</summary>
     public void SetIndex(string name, string path)
     {
         lock (loadLock)
-        {
-            if (path == null)
-                libraryIndex.Remove(name);
-            else
-                libraryIndex[name] = path;
-        }
+            libraries.Set(name, path);
     }
 
     // Images a compat pack made, with the SHA-256 Keel validated: loaded only while the file still has it (CompatPackPass).
