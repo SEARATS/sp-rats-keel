@@ -34,7 +34,7 @@ internal sealed partial class KeelHost
             mods.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Display).Concat(packs).Distinct().ToList());
         TurnOff(off);
         List<ModFolder> still = enabled.Except(off).ToList();
-        liveRunner?.DropFolders(off, still, skippedDlls);      // null: no mod has started yet, the index is made later
+        liveRunner?.ChangeFolders(off, [], still, skippedDlls);      // null: no mod has started yet, the index is made later
         if (note.Length > 0)
         {
             notes.Add(note);

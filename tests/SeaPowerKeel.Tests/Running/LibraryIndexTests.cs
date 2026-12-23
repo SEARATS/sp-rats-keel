@@ -27,9 +27,9 @@ public sealed class LibraryIndexTests : IDisposable
     public void A_library_only_a_switched_off_folder_has_is_no_longer_found()
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("AB", "Other.dll");
-        index.Add([a, b], []);
+        index.Change([], [a, b], [a, b], []);
 
-        index.Drop([a], [b], []);
+        index.Change([a], [], [b], []);
 
         Assert.Null(index.Find("Lib"));
         Assert.Equal(In("AB", "Other.dll"), index.Find("Other"));
@@ -39,9 +39,9 @@ public sealed class LibraryIndexTests : IDisposable
     public void The_next_folder_in_the_list_that_has_the_library_takes_over()
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll"), c = Mod("C", "Lib.dll");
-        index.Add([a, b, c], []);
+        index.Change([], [a, b, c], [a, b, c], []);
 
-        index.Drop([a], [b, c], []);
+        index.Change([a], [], [b, c], []);
 
         Assert.Equal(In("B", "Lib.dll"), index.Find("Lib"));
     }
@@ -51,9 +51,9 @@ public sealed class LibraryIndexTests : IDisposable
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll"), c = Mod("C", "Lib.dll");
         SkippedDll[] skipped = [new() { Path = Path.Combine(temp.Path, "B", ".", "Lib.dll"), Folder = b, VersionFiltered = true }];
-        index.Add([a, b, c], skipped);
+        index.Change([], [a, b, c], [a, b, c], skipped);
 
-        index.Drop([a], [b, c], skipped);
+        index.Change([a], [], [b, c], skipped);
 
         Assert.Equal(In("C", "Lib.dll"), index.Find("Lib"));
     }
@@ -62,10 +62,10 @@ public sealed class LibraryIndexTests : IDisposable
     public void A_copy_a_compat_pack_kept_out_never_takes_over()
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll");
-        index.Add([a, b], []);
+        index.Change([], [a, b], [a, b], []);
         index.Replace(In("B", "Lib.dll"), null);
 
-        index.Drop([a], [b], []);
+        index.Change([a], [], [b], []);
 
         Assert.Null(index.Find("Lib"));
     }
@@ -74,11 +74,11 @@ public sealed class LibraryIndexTests : IDisposable
     public void A_name_a_compat_pack_took_out_stays_out()
     {
         ModFolder a = Mod("A", "Held.dll", "Lib.dll"), b = Mod("B", "Held.dll");
-        index.Add([a, b], []);
+        index.Change([], [a, b], [a, b], []);
         index.Replace(In("A", "Held.dll"), null);
         index.Set("Held", null);
 
-        index.Drop([a], [b], []);
+        index.Change([a], [], [b], []);
 
         Assert.Null(index.Find("Held"));
     }
@@ -88,12 +88,12 @@ public sealed class LibraryIndexTests : IDisposable
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll");
         string imageA = temp.Write(Path.Combine("cache", "a", "Lib.dll"), ""), imageB = temp.Write(Path.Combine("cache", "b", "Lib.dll"), "");
-        index.Add([a, b], []);
+        index.Change([], [a, b], [a, b], []);
         index.Replace(In("A", "Lib.dll"), imageA);
         index.Replace(In("B", "Lib.dll"), imageB);
         index.Set("Lib", imageA);
 
-        index.Drop([a], [b], []);
+        index.Change([a], [], [b], []);
 
         Assert.Equal(imageB, index.Find("Lib"));
     }
@@ -103,12 +103,12 @@ public sealed class LibraryIndexTests : IDisposable
     {
         ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll");
         string image = temp.Write(Path.Combine("cache", "Lib.dll"), "");
-        index.Add([a, b], []);
+        index.Change([], [a, b], [a, b], []);
         index.Replace(In("A", "Lib.dll"), image);
         index.Replace(In("B", "Lib.dll"), image);
         index.Set("Lib", image);
 
-        index.Drop([a], [b], []);
+        index.Change([a], [], [b], []);
 
         Assert.Equal(image, index.Find("Lib"));
     }
@@ -117,11 +117,71 @@ public sealed class LibraryIndexTests : IDisposable
     public void A_folder_switched_on_again_gives_its_libraries_again()
     {
         ModFolder a = Mod("A", "Lib.dll");
-        index.Add([a], []);
-        index.Drop([a], [], []);
+        index.Change([], [a], [a], []);
+        index.Change([a], [], [], []);
 
-        index.Add([a], []);
+        index.Change([], [a], [a], []);
 
         Assert.Equal(In("A", "Lib.dll"), index.Find("Lib"));
+    }
+
+    [Fact]
+    public void A_shared_image_goes_when_the_last_of_its_folders_is_switched_off_later()
+    {
+        ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll");
+        string image = temp.Write(Path.Combine("cache", "Lib.dll"), "");
+        index.Change([], [a, b], [a, b], []);
+        index.Replace(In("A", "Lib.dll"), image);
+        index.Replace(In("B", "Lib.dll"), image);
+        index.Set("Lib", image);
+
+        index.Change([a], [], [b], []);
+        Assert.Equal(image, index.Find("Lib"));
+        index.Change([b], [], [], []);
+
+        Assert.Null(index.Find("Lib"));
+        Assert.False(index.HasSource(image, []));
+    }
+
+    [Fact]
+    public void An_image_of_a_file_the_pack_also_kept_out_goes_with_its_folder()
+    {
+        ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Other.dll");
+        string image = temp.Write(Path.Combine("cache", "Lib.dll"), "");
+        index.Change([], [a, b], [a, b], []);
+        index.Replace(In("A", "Lib.dll"), image);
+        index.Set("Lib", image);
+        index.Replace(In("A", "Lib.dll"), null);
+
+        index.Change([b], [], [a], []);
+        Assert.True(index.HasSource(image, [b]));
+        Assert.Equal(image, index.Find("Lib"));
+        index.Change([a], [], [], []);
+
+        Assert.False(index.HasSource(image, [a]));
+        Assert.Null(index.Find("Lib"));
+    }
+
+    [Fact]
+    public void A_file_beside_a_compat_pack_goes_with_the_packs_folder()
+    {
+        ModFolder pack = Mod("Pack", "Helper.dll"), b = Mod("B", "Lib.dll");
+
+        Assert.False(index.HasSource(In("Pack", "Helper.dll"), [pack]));
+        Assert.True(index.HasSource(In("Pack", "Helper.dll"), [b]));
+    }
+
+    [Theory]
+    [InlineData(false, "B")]
+    [InlineData(true, "C")]
+    public void Off_and_on_in_one_reload_gives_the_copy_a_fresh_start_would_take(bool cAboveB, string expected)
+    {
+        ModFolder a = Mod("A", "Lib.dll"), b = Mod("B", "Lib.dll"), c = Mod("C", "Lib.dll");
+        ModFolder[] now = cAboveB ? [c, b] : [b, c];
+        index.Change([], [a, c], [a, c], []);
+
+        index.Change([a], [b], now, []);
+
+        Assert.Equal(In(expected, "Lib.dll"), index.Find("Lib"));
     }
 }

@@ -83,32 +83,32 @@ internal sealed class Runner
         return best;
     }
 
-    public Runner(ManualLogSource log, GameObject host, IEnumerable<ModFolder> folders, IEnumerable<SkippedDll> skipped)
+    public Runner(ManualLogSource log, GameObject host, IReadOnlyCollection<ModFolder> folders, IEnumerable<SkippedDll> skipped)
     {
         this.log = log;
         this.host = host;
-        AddFolders(folders, skipped);
+        ChangeFolders([], folders, folders, skipped);
         AppDomain.CurrentDomain.AssemblyResolve += Resolve;
         AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
         Application.logMessageReceived += OnLog;
     }
 
     /// <summary>
-    /// Libraries a mod ships (and Anchor Chain's DLL, for Anchor Chain mods): found by assembly name when a mod asks for one,
-    /// first in mod-list order. Called again for folders switched on in the running game.
+    /// Libraries mods ship (and Anchor Chain's DLL, for Anchor Chain mods): found by assembly name when a mod asks for one, first in mod-list
+    /// order. Called again for folders switched off or on in the running game.
     /// </summary>
-    public void AddFolders(IEnumerable<ModFolder> folders, IEnumerable<SkippedDll> skipped)
+    public void ChangeFolders(IReadOnlyCollection<ModFolder> off, IReadOnlyCollection<ModFolder> added, IEnumerable<ModFolder> on, IEnumerable<SkippedDll> skipped)
     {
         // A compat pack's worker may ask Resolve for a library meanwhile: the index is only touched under the lock.
         lock (loadLock)
-            libraries.Add(folders, skipped);
+            libraries.Change(off, added, on, skipped);
     }
 
-    /// <summary>Folders the player switched off: their libraries are no longer handed out, the next folder's copy is.</summary>
-    public void DropFolders(IReadOnlyCollection<ModFolder> off, IEnumerable<ModFolder> remaining, IEnumerable<SkippedDll> skipped)
+    /// <summary>The first file a compat pack wants loaded before this plugin that comes from a folder that is off now, or null.</summary>
+    public string LostCompanion(PluginEntry p, IReadOnlyCollection<ModFolder> off)
     {
         lock (loadLock)
-            libraries.Drop(off, remaining, skipped);
+            return p.LoadFirst.FirstOrDefault(first => !loaded.ContainsKey(Path.GetFullPath(first)) && !libraries.HasSource(first, off));
     }
 
     /// <summary>A compat pack changed a published file (the image to use) or kept it out (null).</summary>

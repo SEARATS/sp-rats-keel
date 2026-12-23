@@ -623,7 +623,9 @@ internal sealed class CompatPackPass
         if (!o.FirstSources.TryGetValue(first, out Dll source))
             return;
         AddSource(first, source.Path);
-        Replaced(source.Path, first);
+        // Another folder with the same file: the image stands for that one too, also when this folder is switched off.
+        foreach (Dll same in dlls.Where(x => x.Sha256 == source.Sha256 && !x.NoCompatPack))
+            Replaced(same.Path, first);
         // As for Use: a mod that asks for the companion by name gets the image, never a published copy of it (the companion's own
         // entry may be kept out, and the index may point at another copy of the same file).
         string companion = System.IO.Path.GetFileNameWithoutExtension(source.Path), at = IndexedPath(companion);

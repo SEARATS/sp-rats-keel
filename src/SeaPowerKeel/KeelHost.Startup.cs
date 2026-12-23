@@ -319,7 +319,7 @@ internal sealed partial class KeelHost
         public HashSet<string> Running;         // ids already running in this game (a reload): never started twice
         public bool Early;                      // start-up with mods that asked to start early
         public bool Reload;
-        public bool AnsweredOff;                // the player switched mods off after the early ones had started
+        public List<ModFolder> AnsweredOff = new();     // folders the player switched off after the early mods had started
         public int Started;
         public long Ms;
         public HashSet<string> LoadScreenHooks = new();
@@ -372,7 +372,7 @@ internal sealed partial class KeelHost
         if (pass.Early)
         {
             yield return StartEarlyMods(sequence, order, blockSet, earlySet, pass);
-            if (pass.AnsweredOff)
+            if (pass.AnsweredOff.Count > 0)
                 yield return PlanAgain(pass, elsewhere);
             order = sequence.Replan();
         }
@@ -389,6 +389,11 @@ internal sealed partial class KeelHost
     private IEnumerator PlanAgain(Pass pass, HashSet<string> elsewhere)
     {
         List<PluginEntry> again = Planner.Reconsider(Keel.Plugins, p => pass.Enabled.Any(f => SameFolder(f, p.Folder)), liveRunner.HasLoaded);
+        // A compat pack already chose the files it loads before these plugins, and it runs once per start.
+        foreach (PluginEntry p in Keel.Plugins.Where(p => p.State == PluginState.Pending))
+            if (liveRunner.LostCompanion(p, pass.AnsweredOff) is { } lost)
+                p.Stop(PluginState.NotStarted, $"Needs {Path.GetFileName(lost)} from a mod folder you switched off: {p.Display} gets a new check at the next start of the game.");
+        again.RemoveAll(p => p.State != PluginState.Pending);
         if (again.Count == 0)
             yield break;
         log.LogInfo($"Planned again without the mods you switched off: {string.Join(", ", again.Select(p => $"{p.Display} {p.Version} ({p.Folder.Label})"))}.");
@@ -692,7 +697,7 @@ internal sealed partial class KeelHost
         yield return Check(p => !earlySet.Contains(p));
         yield return WaitForLoadScreen(say: true);
         liveFolders = DropSwitchedOff(pass.Enabled);
-        pass.AnsweredOff = liveFolders.Count < pass.Enabled.Count;
+        pass.AnsweredOff = pass.Enabled.Except(liveFolders).ToList();
         pass.Enabled = liveFolders;
         // Every early mod still waiting is one the new plan let in again (PlanAgain).
         sequence.Replan = replanAll;
@@ -750,7 +755,8 @@ internal sealed partial class KeelHost
         log.LogInfo($"Reload from the Mods menu: {added.Count} mod folder(s) switched on, {removed.Count} switched off.");
 
         int turnedOff = TurnOff(removed);
-        liveRunner.DropFolders(removed, now.Except(added), skippedDlls);
+        if (added.Count == 0)
+            liveRunner.ChangeFolders(removed, [], now, skippedDlls);
         liveFolders = now;
         UpdateLoadOrderWarnings();
 
@@ -759,7 +765,7 @@ internal sealed partial class KeelHost
         if (added.Count > 0)
         {
             pass.Running = new HashSet<string>(Keel.Plugins.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Guid));
-            fresh = ScanAdded(added, pass.Running, pass.Found);
+            fresh = ScanAdded(added, removed, now, pass.Running, pass.Found);
             pass.Fresh = fresh;
             RuleAnchorChain(now, liveRunner);
             yield return StartPlugins(pass);
@@ -808,13 +814,13 @@ internal sealed partial class KeelHost
     }
 
     // Folders switched on in the Mods menu: their plugins, minus those already running and those switched off earlier in this game.
-    private List<PluginEntry> ScanAdded(List<ModFolder> added, HashSet<string> running, ScanFindings found)
+    private List<PluginEntry> ScanAdded(List<ModFolder> added, List<ModFolder> removed, List<ModFolder> now, HashSet<string> running, ScanFindings found)
     {
         var scanSkipped = new List<SkippedDll>();
         List<PluginEntry> fresh = Scanner.Scan(added, gameBuild, Warn, scanSkipped, found, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
         skippedDlls.RemoveAll(old => added.Any(folder => SameFolder(folder, old.Folder)));
         skippedDlls.AddRange(scanSkipped);
-        liveRunner.AddFolders(added, scanSkipped);
+        liveRunner.ChangeFolders(removed, added, now, skippedDlls);
         foreach (PluginEntry p in fresh)
         {
             if (running.Contains(p.Guid))

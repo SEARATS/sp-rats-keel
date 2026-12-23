@@ -15,6 +15,8 @@ internal sealed class LibraryIndex
 {
     private readonly Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> replaced = new(StringComparer.OrdinalIgnoreCase);     // published file -> its image; null: kept out
+    // An image lies in Keel's cache: the published files it stands for whose folders are on. None left: it is not used any more.
+    private readonly Dictionary<string, HashSet<string>> sources = new(StringComparer.OrdinalIgnoreCase);
 
     public string Find(string name) => files.TryGetValue(name, out string path) ? path : null;
 
@@ -27,46 +29,57 @@ internal sealed class LibraryIndex
             files[name] = path;
     }
 
-    /// <summary>A compat pack's answer for a published file: the image to use for it, or null to keep it out.</summary>
-    public void Replace(string published, string image) => replaced[Path.GetFullPath(published)] = image == null ? null : Path.GetFullPath(image);
-
-    public void Add(IEnumerable<ModFolder> folders, IEnumerable<SkippedDll> skipped)
+    /// <summary>
+    /// A compat pack's answer for a published file: the image to use for it, or null to keep it out. A file that is kept out but has an
+    /// image (a companion the pack loads itself) stays with the image.
+    /// </summary>
+    public void Replace(string published, string image)
     {
-        List<ModFolder> added = folders.ToList();
-        HashSet<string> filtered = VersionFiltered(skipped);
-        foreach (string name in files.Where(e => filtered.Contains(Path.GetFullPath(e.Value))).Select(e => e.Key).ToArray())
-            files.Remove(name);
-        // Scanned anew, so the compat packs decide about these files anew.
-        foreach (string old in replaced.Keys.Where(file => added.Any(f => IsIn(file, f))).ToArray())
-            replaced.Remove(old);
-        foreach (string dll in Dlls(added, filtered))
-            files.TryAdd(Path.GetFileNameWithoutExtension(dll), dll);
+        string file = Path.GetFullPath(published);
+        if (image == null)
+        {
+            replaced.TryAdd(file, null);
+            return;
+        }
+        string full = Path.GetFullPath(image);
+        replaced[file] = full;
+        if (!sources.TryGetValue(full, out HashSet<string> from))
+            sources[full] = from = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        from.Add(file);
     }
 
-    /// <summary>Folders switched off: only their names move on to the <paramref name="remaining"/> folders. A name that was out stays out.</summary>
-    public void Drop(IReadOnlyCollection<ModFolder> off, IEnumerable<ModFolder> remaining, IEnumerable<SkippedDll> skipped)
+    /// <summary>
+    /// Folders switched off and on, in one step: a name that lost its file, and every name in an added folder, gets the first copy among the
+    /// folders that are <paramref name="on"/> now, in mod-list order. A name that has its file keeps it, one that was taken out stays out.
+    /// </summary>
+    public void Change(IReadOnlyCollection<ModFolder> off, IReadOnlyCollection<ModFolder> added, IEnumerable<ModFolder> on, IEnumerable<SkippedDll> skipped)
     {
-        var lost = new HashSet<string>(files.Where(e => ComesFrom(e.Value, off)).Select(e => e.Key), StringComparer.OrdinalIgnoreCase);
-        foreach (string name in lost)
+        HashSet<string> filtered = VersionFiltered(skipped);
+        foreach (HashSet<string> from in sources.Values)
+            from.RemoveWhere(file => IsInAny(file, off) || IsInAny(file, added));
+        // Scanned anew, so the compat packs decide about these files anew.
+        foreach (string old in replaced.Keys.Where(file => IsInAny(file, added)).ToArray())
+            replaced.Remove(old);
+        var open = new HashSet<string>(files.Where(e => filtered.Contains(Path.GetFullPath(e.Value)) || !HasSource(e.Value, off)).Select(e => e.Key),
+                                       StringComparer.OrdinalIgnoreCase);
+        foreach (string name in open)
             files.Remove(name);
-        if (lost.Count == 0)
-            return;
-        foreach (string dll in Dlls(remaining, VersionFiltered(skipped)))
+        foreach (string dll in on.SelectMany(Dlls))
         {
-            string name = Path.GetFileNameWithoutExtension(dll);
-            string use = replaced.TryGetValue(Path.GetFullPath(dll), out string image) ? image : dll;
-            if (use != null && lost.Contains(name))
+            string full = Path.GetFullPath(dll), name = Path.GetFileNameWithoutExtension(dll);
+            if (filtered.Contains(full) || !(open.Contains(name) || IsInAny(full, added)))
+                continue;
+            string use = replaced.TryGetValue(full, out string image) ? image : dll;
+            if (use != null)
                 files.TryAdd(name, use);
         }
     }
 
-    // An image lies in Keel's cache: it comes from the folders of the published files it stands for, and goes when all of them are off.
-    private bool ComesFrom(string file, IReadOnlyCollection<ModFolder> off)
-    {
-        string full = Path.GetFullPath(file);
-        List<string> published = replaced.Where(r => full.Equals(r.Value, StringComparison.OrdinalIgnoreCase)).Select(r => r.Key).ToList();
-        return (published.Count > 0 ? published : [full]).All(p => off.Any(f => IsIn(p, f)));
-    }
+    /// <summary>False when a file comes only from folders that are <paramref name="off"/>, an image also when it was made from such a file.</summary>
+    public bool HasSource(string file, IReadOnlyCollection<ModFolder> off) =>
+        sources.TryGetValue(Path.GetFullPath(file), out HashSet<string> from) ? from.Count > 0 : !IsInAny(file, off);
+
+    private static bool IsInAny(string file, IReadOnlyCollection<ModFolder> folders) => folders.Any(f => IsIn(file, f));
 
     private static bool IsIn(string file, ModFolder folder) =>
         Path.GetFullPath(file).StartsWith(Path.GetFullPath(folder.Path).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
@@ -74,21 +87,15 @@ internal sealed class LibraryIndex
     private static HashSet<string> VersionFiltered(IEnumerable<SkippedDll> skipped) =>
         new(skipped.Where(d => d.VersionFiltered).Select(d => Path.GetFullPath(d.Path)), StringComparer.OrdinalIgnoreCase);
 
-    private static IEnumerable<string> Dlls(IEnumerable<ModFolder> folders, HashSet<string> filtered)
+    private static string[] Dlls(ModFolder folder)
     {
-        foreach (ModFolder f in folders)
+        try
         {
-            string[] dlls;
-            try
-            {
-                dlls = Directory.GetFiles(f.Path, "*.dll", SearchOption.AllDirectories);
-            }
-            catch (Exception)
-            {
-                continue;   // unreadable folder: the scanner already said so
-            }
-            foreach (string dll in dlls.Where(d => !filtered.Contains(Path.GetFullPath(d))))
-                yield return dll;
+            return Directory.GetFiles(folder.Path, "*.dll", SearchOption.AllDirectories);
+        }
+        catch (Exception)
+        {
+            return [];      // unreadable folder: the scanner already said so
         }
     }
 }
