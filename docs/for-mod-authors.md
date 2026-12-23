@@ -34,22 +34,37 @@ the plugin to `Chainloader.PluginInfos`, so other plugins find it the BepInEx wa
 
 ## 2. An Anchor Chain mod
 
-`[ACPlugin]` on an `IAnchorChainMod`, with `[ACDependency]` / `[ACIncompatibility]`, as Anchor Chain describes. Keel
-starts them itself (Anchor Chain's own loader does not start while Keel is on): it takes the types from Anchor Chain's DLL (a subscribed copy, else the
-one Keel ships) and calls `TriggerEntryPoint` through the `IAnchorChainMod` interface (an explicit implementation works). Like Anchor
-Chain it loads every DLL and creates every mod before the first one starts, only looks at public plugin classes, and handles
-`[ACConfig]` (default `<id>.ini` in your mod folder, the player's copy `<id>_user.ini` in `StreamingAssets/ACConfigs`, new keys
-merged in, `[AnchorChain.ResetValues]` applied once; a missing default file keeps the mod from starting). `AnchorChainLoader.FindFile`
-works too. Differences: `before`/`after` only order the start (an absent plugin named there does not keep yours from
-starting); `[ACIncompatibility]` only keeps your mod out when a named mod is really installed (Anchor Chain drops every mod that
-declares one, even when none is installed: an upstream bug); only mod folders that are switched on are loaded. The Keel report
-lists every DLL it left out on purpose (Keel's own and Anchor Chain's `AnchorChain.dll` / `AnchorChain.Preloader.dll`).
+Write it as Anchor Chain describes: `[ACPlugin]` on an `IAnchorChainMod`, with `[ACDependency]` / `[ACIncompatibility]`. Keel starts it.
 
-A DLL that has both an `[ACPlugin]` and a `[BepInPlugin]` entry runs through its Anchor Chain entry only.
+**Same as under Anchor Chain**
+
+- Every DLL is loaded and every mod created before the first one starts
+- Only public plugin classes count
+- `TriggerEntryPoint` is called through the interface, so an explicit implementation works
+- `AnchorChainLoader.FindFile` works
+- `[ACConfig]` works:
+  - your defaults: `<id>.ini` in your mod folder; without that file the mod does not start
+  - the player's copy: `<id>_user.ini` in `StreamingAssets/ACConfigs`; new keys are merged in
+  - `[AnchorChain.ResetValues]` is applied once
+
+**Different under Keel**
+
+| | Keel | Anchor Chain |
+|---|---|---|
+| `before` / `after` names a plugin that is not there | your mod still starts, they only set the order | your mod does not start |
+| `[ACIncompatibility]` | keeps your mod out only when the named mod is installed | drops every mod that declares one (a bug there) |
+
+- Only mod folders that are switched on are loaded
+
+**Good to know**
+
+- Players need no Anchor Chain item: Keel ships its library, and uses a subscribed copy when there is one
+- A DLL with both `[ACPlugin]` and `[BepInPlugin]` runs through its Anchor Chain entry only
+- The report lists the DLLs Keel left out on purpose (its own and Anchor Chain's `AnchorChain.dll` / `AnchorChain.Preloader.dll`)
 
 ## Build your mod in CI
 
-`Keel.ModLoader` on nuget.org brings what a mod compiles against (from Keel's next release on):
+[`Keel.ModLoader`](https://www.nuget.org/packages/Keel.ModLoader) on nuget.org brings what a mod compiles against (since Keel 0.9.1):
 
 | Package | Brings |
 |---|---|
