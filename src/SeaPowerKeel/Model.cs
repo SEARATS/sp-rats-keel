@@ -54,6 +54,10 @@ internal sealed class PluginEntry
 
     public PluginState State = PluginState.Pending;
     public string Reason = "";
+    /// <summary>The copy of the same plugin that runs instead of this one, or null (Planner).</summary>
+    public PluginEntry DuplicateOf;
+    /// <summary>Kept out because of another mod (a dependency, a conflict): decided anew when the player switches mods off (Planner).</summary>
+    public bool StoppedByPlan;
     public readonly List<string> Warnings = new();
     public string LoadOrderWarning;
     /// <summary>Every game method/field/type the DLL uses that this build lacks, as <c>Namespace.Type::Member(args)</c> (the preflight check).</summary>
@@ -93,6 +97,8 @@ internal sealed class PluginEntry
     {
         State = state;
         Reason = reason;
+        DuplicateOf = null;
+        StoppedByPlan = false;
     }
 }
 

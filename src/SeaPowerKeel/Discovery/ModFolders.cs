@@ -164,7 +164,7 @@ internal static class ModFolders
     }
 
     /// <summary><c>[LoadOrder]</c> of usersettings.ini: <c>ModNDirectory=folder,enabled,steamId</c>.</summary>
-    private static IEnumerable<(string, bool, ulong)> ReadLoadOrder()
+    internal static IList<(string Dir, bool On, ulong Id)> ReadLoadOrder()
     {
         try
         {

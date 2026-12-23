@@ -189,6 +189,8 @@ from loading or crash in Noesis). If your mod is safe there and needs to run whi
   the moment the game calls `LoadScreen.ExecuteLoadScreen` for the first time, and **the game waits until it is done**: ask for it
   only when you need it, and keep its start short. (Unity's API belongs to the main thread, so the wait cannot be moved elsewhere.)
 - **Dependencies:** a mod that needs (or must load after) a mod that waits starts with the others; the report says why.
+- **After a start that did not finish** the game asks whether to disable all mods. No mod starts early then: it starts with the
+  others after the load screen, or not at all when the player disables it. The report says so.
 - **Seen in the report and log:** "Started before the load screen ended (the mod asked for it): ...".
 - **Load-screen hooks:** an early mod sees the real end of the load screen (Keel does not call its postfix again).
 
@@ -287,6 +289,8 @@ public static void Prepare(string streamingAssets, string[] enabledModFolders, A
 ```
 
 Keel runs helpers one at a time during the splash. Use the worker for file I/O and parsing. Keep Unity, game APIs, and Harmony in the plugin. `report` sets the splash status line. Pass `null` to clear it.
+
+After a start that did not finish, the helpers run only once the player has answered whether to disable all mods: right before the plugins start, not during the splash.
 
 If your plugin needs the result, yield from a Unity coroutine until `Keel.WhenPrepared(modFolder).IsCompleted`, then fall back if the helper produced no data. With `HoldOutCrashers` enabled, a helper that crashes the game stays out until its DLL changes or you clear `BepInEx/Keel-prepare.txt`.
 

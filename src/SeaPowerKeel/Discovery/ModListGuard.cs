@@ -51,6 +51,13 @@ internal static class ModListGuard
         return listed > 0 && listed * 2 >= wereOn.Count && !written.Any(w => w.On);
     }
 
+    /// <summary>
+    /// The folders of <paramref name="on"/> that the saved list has switched off by now. One it does not name stays on: a list that could
+    /// not be read, or a mod Steam did not hand over, is no answer from the player.
+    /// </summary>
+    internal static List<ModFolder> SwitchedOff(IEnumerable<ModFolder> on, IList<(string Dir, bool On, ulong Id)> saved) =>
+        on.Where(f => !saved.Where(s => Same(s, (f.Name, true, f.SteamId))).Select(s => s.On).DefaultIfEmpty(true).First()).ToList();
+
     /// <summary>How many mods that are on in <paramref name="copy"/> are now off or missing.</summary>
     internal static int Lost(IList<(string Dir, bool On, ulong Id)> copy, IList<(string Dir, bool On, ulong Id)> now) =>
         copy.Count(c => c.On && !now.Any(n => n.On && Same(n, c)));

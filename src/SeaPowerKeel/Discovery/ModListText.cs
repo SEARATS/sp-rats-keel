@@ -35,10 +35,26 @@ internal static class ModListText
 
     public static string MissingNote(IList<string> names, int on, int notReady, bool steam)
     {
-        string more = names.Count > NamesInNote ? $" and {names.Count - NamesInNote} more" : "";
-        return $"{names.Count} of {on} Workshop mods that are on are missing in this start: {string.Join(", ", names.Take(NamesInNote))}{more}. " +
+        return $"{names.Count} of {on} Workshop mods that are on are missing in this start: {Names(names)}. " +
                $"{Capital(Reason(notReady, steam))}. They keep their place and tick in your mod list. {Do(notReady, steam)}";
     }
+
+    /// <summary>
+    /// Mods switched off by an answer to one of the game's questions while it loaded. <paramref name="tooLate"/>: what was at work before
+    /// that answer (mods that asked to start early, compat packs) and cannot be taken back in this game.
+    /// </summary>
+    public static string SwitchedOffNote(IList<string> notStarted, IList<string> tooLate)
+    {
+        var parts = new List<string>();
+        if (notStarted.Count > 0)
+            parts.Add($"Switched off while the game was loading, so Keel did not start: {Names(notStarted)}.");
+        if (tooLate.Count > 0)
+            parts.Add($"Switched off while the game was loading, but at work before that: {Names(tooLate)}. Fully gone only after a restart.");
+        return string.Join(" ", parts);
+    }
+
+    private static string Names(IList<string> names) =>
+        string.Join(", ", names.Take(NamesInNote)) + (names.Count > NamesInNote ? $" and {names.Count - NamesInNote} more" : "");
 
     private static string Reason(int notReady, bool steam) =>
         !steam ? "the game has no connection to Steam"

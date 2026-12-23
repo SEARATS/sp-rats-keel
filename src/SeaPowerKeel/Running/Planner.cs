@@ -28,7 +28,10 @@ internal static class Planner
         {
             PluginEntry keep = g.OrderByDescending(p => p.Version).ThenBy(p => p.Order).First();
             foreach (PluginEntry other in g.Where(p => p != keep))
+            {
                 other.Stop(PluginState.Skipped, $"Another copy runs: {keep.Version} from {keep.Folder.Label}.");
+                other.DuplicateOf = keep;
+            }
         }
 
         foreach (PluginEntry p in live())
@@ -57,6 +60,31 @@ internal static class Planner
         return Order(all.Where(p => p.State == PluginState.Pending).ToList());
     }
 
+    /// <summary>
+    /// After the player switched folders off while mods were waiting to start: the plugins that an earlier plan kept out because of a mod
+    /// in such a folder wait again, and <see cref="Plan"/> then decides as if those folders had been off from the start. A copy
+    /// whose other copy is already in the game stays out: its code cannot be unloaded.
+    /// </summary>
+    public static List<PluginEntry> Reconsider(List<PluginEntry> all, Func<PluginEntry, bool> isOn, Func<PluginEntry, bool> isLoaded)
+    {
+        var again = new List<PluginEntry>();
+        foreach (PluginEntry p in all.Where(isOn).ToList())
+        {
+            PluginEntry other = p.DuplicateOf;
+            if (other != null && !isOn(other) && isLoaded(other))
+            {
+                p.Stop(PluginState.NotStarted, $"The copy from {other.Folder.Label} was already loaded when you switched it off: this one starts after a restart.");
+                continue;
+            }
+            if (other != null ? isOn(other) : !p.StoppedByPlan || isLoaded(p))
+                continue;
+            p.Stop(PluginState.Pending, "");
+            p.MissingItem = null;
+            again.Add(p);
+        }
+        return again;
+    }
+
     // Dependencies and conflicts; a plugin that cannot start can take others with it, so repeat until stable.
     private static void Resolve(List<PluginEntry> all, ISet<string> runningElsewhere)
     {
@@ -76,7 +104,8 @@ internal static class Planner
                     RequiredItem item = p.RequiredItems.FirstOrDefault(r => r.PluginId == d.Guid);
                     if (!starting.TryGetValue(d.Guid, out PluginEntry dep))
                     {
-                        PluginEntry known = all.FirstOrDefault(x => x.Guid == d.Guid);
+                        // Of several copies, one that was to start says more than one that was skipped or switched off.
+                        PluginEntry known = all.Where(x => x.Guid == d.Guid).OrderBy(x => x.State == PluginState.Skipped).FirstOrDefault();
                         why = known == null
                             ? $"Needs {(item == null ? d.Guid : $"{item.Name} ({d.Guid})")}{d.Range}, which is not installed or switched off in the mod list."
                             : $"Needs {known.Display}{d.Range}, which does not start: {known.Reason}";
@@ -99,6 +128,7 @@ internal static class Planner
                 if (why != null)
                 {
                     p.Stop(PluginState.NotStarted, why);
+                    p.StoppedByPlan = true;
                     changed = true;
                 }
             }
@@ -115,8 +145,12 @@ internal static class Planner
     private static void NoteAcIncompatibilities(IEnumerable<PluginEntry> starting)
     {
         foreach (PluginEntry p in starting.Where(p => p.Kind == PluginKind.AnchorChain && p.Incompatible.Count > 0))
-            p.Warnings.Add($"Declares [ACIncompatibility] ({string.Join(", ", p.Incompatible)}), but none of those mods is installed, so Keel starts it. " +
-                           "Anchor Chain's loader would not: it drops every mod with an [ACIncompatibility], named mod present or not (an upstream bug).");
+        {
+            string note = $"Declares [ACIncompatibility] ({string.Join(", ", p.Incompatible)}), but none of those mods is installed, so Keel starts it. " +
+                          "Anchor Chain's loader would not: it drops every mod with an [ACIncompatibility], named mod present or not (an upstream bug).";
+            if (!p.Warnings.Contains(note))
+                p.Warnings.Add(note);
+        }
     }
 
     // Every plugin by its id and by the ids of its backup entries (AlsoKnownAs), unless a plugin of that id is there itself.
