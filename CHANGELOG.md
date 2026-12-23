@@ -20,6 +20,10 @@
 - **After a start that did not finish, no mod code runs before the player has answered** the game's question whether to disable all mods
   - `StartEarly` and `BlockingStart` mods start with the others in that one start, `Prepare` helpers and compat packs run after the answer
 
+### Under the hood
+
+- **No release without a clean virus scan**: GitHub checks every file of a release on VirusTotal; if one is flagged or has no result, the release becomes a draft again and nothing goes to nuget.org
+
 ## 0.9.1 - 2026-12-22 - the mod list stays whole
 
 ### For players
