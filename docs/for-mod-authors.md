@@ -340,7 +340,7 @@ Players can switch to `Strict` (any missing use or patch target keeps the DLL ou
 
 ## Errors
 
-Keel's next release adds optional runtime diagnostic scopes (on `main` now):
+Optional runtime diagnostic scopes (since Keel 0.9.0):
 
 ```csharp
 var plugin = Keel.ForPlugin(new PluginId("your.plugin.guid"));

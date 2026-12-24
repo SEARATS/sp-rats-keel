@@ -1,16 +1,15 @@
 # Sea Power: Keel
 
-Keel (by R.A.T.S.) is the mod loader for Sea Power's code mods and carries on Anchor Chain: it finds the mod DLLs, checks them against your game version, starts them and tells you what happened.
+Keel (by R.A.T.S.) is the mod loader and interface for Sea Power: it starts mods that contain their own code (DLL files), which the game cannot do by itself, and checks each one against your game version first.
 
 | | |
 | --- | --- |
-| Questions | [R.A.T.S. Discord](https://discord.gg/CzuHd4f8Yf): help, ideas, talk; the first place to ask |
+| Questions | [R.A.T.S. Discord](https://discord.gg/CzuHd4f8Yf): help, bug reports, ideas; the first place to ask. Or the [Steam threads](https://steamcommunity.com/sharedfiles/filedetails/discussions/3835527459) |
 | Version | `0.9.1` |
 | Game | Sea Power 0.9.3 (public and beta) tested in the game with 0.6.0 (2026-11-18); `_info.ini` declares 0.9.0 up to, not including, 0.10.0 |
 | Needs | [BepInEx 5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2) (KeelSetup adds it); Keel is the loader itself and needs no other one |
 | Get it | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3835527459) |
 | Settings | `BepInEx\config\dev.sewerlabs.seapowerkeel.cfg`, see [docs/settings.md](docs/settings.md) |
-| Bug reports | [R.A.T.S. feedback board](https://hub.sewerlabs.dev/s/keel) |
 | Roadmap | [docs/community/ROADMAP.md](docs/community/ROADMAP.md): where Keel goes next, also in Discord #roadmap |
 | Community | [docs/community](docs/community/README.md): how we work, partner mods, open topics |
 | Video | [Install with KeelSetup](https://youtu.be/2_3t80ni4OE), [by hand](https://youtu.be/zgh4juVfNAw), [on Linux](https://youtu.be/m3LcgFdr7NY) (more: [when a mod breaks](https://youtu.be/JrRR7d8NbhU), [switching loaders](https://youtu.be/vc_UddZHn0g)) |
@@ -59,7 +58,12 @@ Full detail: [docs/features.md](docs/features.md). How it works and where it dif
 
 ## For mod authors
 
-- Your mod loads as built; list Keel as the required item (3835527459). Guide: [docs/for-mod-authors.md](docs/for-mod-authors.md).
+- Your mod loads as built; list Keel as the required item (3835527459).
+- **Interface**: your mod can talk to Keel directly; optional, but recommended.
+  - Now: check whether another mod runs, name your mod's work in crash reports, prepare data while the game loads, read Keel's report and state.
+  - Planned: sound, settings pages, game events, hotkeys, map overlays and adapters per game version ([roadmap](docs/community/ROADMAP.md), [diagrams](docs/community/diagrams.md)).
+- What does your mod need from it? Say so in [issue 63](https://github.com/SEARATS/sp-rats-keel/issues/63).
+- Guide with code examples: [docs/for-mod-authors.md](docs/for-mod-authors.md); a small project that builds: [nuget/sample](nuget/sample).
 
 ## Building
 
