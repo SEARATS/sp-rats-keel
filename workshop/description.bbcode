@@ -1,61 +1,83 @@
 [h1]Keel – Sea Power Mod Loader[/h1]
-[i]by R.A.T.S. – Reconnaissance, Acoustics, Terrain & Signals[/i]
+[i]by R.A.T.S.[/i]
 
-[b]Starts your code mods, checks each one against your game version first and tells you what happened.[/b]
-[list]
-[*][b]Carries on Anchor Chain[/b]: Anchor Chain mods and BepInEx plugins run as they are
-[*][b]Can replace Alpine's Mod Loader[/b]: not every Alpine mod may work
-[/list]
+[b]Keel starts Sea Power mods that contain their own code (DLL files). The game cannot do that by itself.[/b]
+If a mod lists Keel as a required item, install Keel once. Keel adds no units, missions or gameplay changes.
 
-[quote]💬 [b]Help, questions, ideas[/b]: [url=https://discord.gg/CzuHd4f8Yf]join the R.A.T.S. Discord[/url], the first place to ask
-▶ [b]Watch[/b]: [url=https://youtu.be/2_3t80ni4OE]Install[/url] · [url=https://youtu.be/zgh4juVfNAw]By hand[/url] · [url=https://youtu.be/m3LcgFdr7NY]On Linux[/url] · [url=https://youtu.be/JrRR7d8NbhU]When a mod breaks[/url]
-✉ Bug reports: [url=https://hub.sewerlabs.dev/s/keel]R.A.T.S. feedback board[/url][/quote]
+[quote]💬 [b]Help, questions, bug reports[/b]: [url=https://discord.gg/CzuHd4f8Yf]R.A.T.S. Discord[/url]
+✉ [b]Or here on Steam[/b]: https://steamcommunity.com/sharedfiles/filedetails/discussions/3835527459
+▶ [b]Videos[/b]: [url=https://youtu.be/2_3t80ni4OE]Install[/url] · [url=https://youtu.be/zgh4juVfNAw]By hand[/url] · [url=https://youtu.be/m3LcgFdr7NY]On Linux[/url] · [url=https://youtu.be/JrRR7d8NbhU]When a mod breaks[/url][/quote]
 
-[h2]▶ Quick start[/h2]
+[h2]▶ Install[/h2]
 [olist]
 [*]Subscribe
 [*]Run [b]KeelSetup.exe[/b] from Keel's Workshop folder (Steam, right-click Sea Power, Manage, Browse local files, then up to [i]steamapps\workshop\content\1286220\3835527459[/i]) and click Install. It adds BepInEx if needed; [b]Restore[/b] undoes everything
 [*]Start the game, switch Keel on in Mods, restart once
 [/olist]
 [list]
-[*][b]Loaded?[/b] The Keel card sits at the bottom left of the main menu; a click opens the report
-[*][b]Rather no .exe, or on Linux?[/b] BepInEx zip plus one file to copy: [url=https://youtu.be/zgh4juVfNAw]by hand[/url] · [url=https://youtu.be/m3LcgFdr7NY]on Linux[/url] · [url=https://github.com/SEARATS/sp-rats-keel#by-hand-no-setup-program]steps in the README[/url]
+[*][b]Check[/b]: the Keel card is at the bottom left of the main menu
+[*][b]Without the .exe, or on Linux[/b]: BepInEx zip plus one file to copy, [url=https://youtu.be/zgh4juVfNAw]by hand[/url] · [url=https://youtu.be/m3LcgFdr7NY]on Linux[/url]
 [/list]
 
-[h2]✦ What it does[/h2]
+[h2]⚙ For players[/h2]
 [list]
-[*][b]Checked before they start.[/b] A mod made for another game version is caught before it can stop missions from loading
-[*][b]One failure, not a crash.[/b] Every mod starts on its own; a broken one is marked and the rest go on
-[*][b]A crash window that names the mod.[/b] Tick a box to keep it off, restart
-[*][b]The report.[/b] Ctrl+Shift+K: every mod, running or not, and why; Send report in one click
-[*][b]Mods can name what they need.[/b] A missing Workshop item shows a [b]Get it[/b] button; one that is installed but off is switched on
+[*][b]Before a mod starts[/b]: Keel compares it with your game version and leaves out a mod that could stop missions from loading
+[*][b]If a mod fails[/b]: the others still start
+[*][b]After a crash[/b]: Keel names the mod whose code was running; you can switch it off there
+[*][b]Report[/b] (Ctrl+Shift+K): every mod, running or not, and the reason
+[*][b]Other loaders[/b]: Keel replaces Anchor Chain and Alpine's Mod Loader. Anchor Chain mods run as they are, some Alpine mods may not work. Their files are not changed
 [/list]
 
-[h2]⚠ Good to know[/h2]
+[h2]⚙ For modders[/h2]
 [list]
-[*][b]Changes nothing[/b] in the game, missions or saves: it decides which code mods start, in which order
-[*][b]Other loaders' files stay as they are.[/b] Switch Keel off and they start again
-[*][b]Can't stop[/b] a crash inside the game engine or a graphics driver; it names what it knows
-[*][b]While mods start[/b] the loading window counts them: best not to click around in the game meanwhile
+[*][b]Supported[/b]: BepInEx 5 plugins ([i]BepInPlugin[/i]) and Anchor Chain mods ([i]ACPlugin[/i]). No rebuild, no reference to Keel needed
+[*][b]Publish[/b]: add Keel as a required item. Your players then need no Anchor Chain item
+[*][b]Build[/b]: with your usual setup, on your PC or in GitHub CI; the ways are described on GitHub
+[*][b]Dependencies[/b]: load order from your plugin attributes. Name a needed Workshop item with [i]Requires=[/i] in [i]_info.ini[/i], and a player who lacks it gets a [b]Get it[/b] button
+[*][b]Several game builds[/b]: one Workshop item can hold one DLL per build, chosen in [i]keel.ini[/i]
+[*][b]Early start[/b]: [i]StartEarly=true[/i] in [i]_info.ini[/i] for mods that must run during the load screen
+[*][b]Debugging[/b]: the report names missing methods, fields and types and Harmony patches without a target; [b]Save logs[/b] makes one zip
 [/list]
 
-[h2]⚙ Game version and links[/h2]
+[h2]⚙ The Keel interface[/h2]
+Your mod can talk to Keel directly. This is [b]optional, but recommended[/b]; how to set it up is on GitHub.
+[b]In 0.9.1:[/b]
+[list]
+[*][b]Check whether another mod runs[/b]: [i]Keel.IsRunning(id)[/i]
+[*][b]Name your mod's work in crash reports[/b]: [i]Keel.ForPlugin[/i], [i]Keel.TrackActivity[/i]
+[*][b]Prepare data while the game loads[/b]: [i]Prepare=[/i] in [i]_info.ini[/i], then [i]Keel.WhenPrepared[/i]
+[*][b]Use Keel's report and state[/b]: [i]Keel.GetReport[/i], [i]Keel.GetUiState[/i]
+[/list]
+[b]Planned, not in Keel yet:[/b]
+[list]
+[*]Shared interfaces for sound, settings pages, game events, hotkeys and map overlays
+[*]Adapters per game version. The goal: mods call Keel, and Keel follows the changes in the game
+[/list]
+
+[h2]▶ More for modders on GitHub[/h2]
+Repository: [b]SEARATS/sp-rats-keel[/b]
+[list]
+[*][url=https://github.com/SEARATS/sp-rats-keel/blob/main/docs/for-mod-authors.md]Guide for mod authors[/url]: building, settings and the interface, with code examples
+[*][url=https://github.com/SEARATS/sp-rats-keel/tree/main/nuget/sample]Sample mod[/url]: a small project that builds
+[*][url=https://github.com/SEARATS/sp-rats-keel/blob/main/docs/community/ROADMAP.md]Roadmap[/url] and [url=https://searats.github.io/sp-rats-keel/diagrams/]diagrams of the planned interface[/url]
+[*][url=https://github.com/SEARATS/sp-rats-keel/issues/63]Interface plan, issue 63[/url]: say what your mod needs
+[*]Source code, issues and pull requests are open to everyone
+[/list]
+
+[h2]⚠ Limits[/h2]
+[list]
+[*]Keel cannot stop a crash inside the game engine or a graphics driver
+[*]It checks code only, not units, sounds or missions
+[*]Do not click around in the game while the loading window counts the mods
+[/list]
+
+[h2]⚙ Version and source[/h2]
 [list]
 [*][b]Game[/b]: 0.9.3 (build 261116), the current main version
-[*][b]Source[/b]: [url=https://github.com/SEARATS/sp-rats-keel]GitHub[/url] (README: by hand, settings, how it works) · [url=https://github.com/SEARATS/sp-rats-keel/blob/main/docs/community/ROADMAP.md]roadmap[/url]
-[*][b]Mod makers[/b]: list Keel as your required item; [url=https://github.com/SEARATS/sp-rats-keel/blob/main/docs/for-mod-authors.md]for mod authors[/url] (StartEarly, Requires, what the reports say)
-[*][b]More videos[/b]: [url=https://youtu.be/vc_UddZHn0g]switch from Anchor Chain or Alpine[/url] · [url=https://www.youtube.com/@SewerRatte]R.A.T.S. on YouTube[/url]
-[/list]
-
-[h2]Support[/h2]
-[list]
-[*]All R.A.T.S. mods are free and stay free. If you want to keep the rats fed: [url=https://ko-fi.com/kanalratte_sewerlabs]a cheese on Ko-fi[/url] or [url=https://www.patreon.com/cw/Kanalratte]Patreon[/url]
-[/list]
-
-[h2]Credits[/h2]
-[list]
-[*]Carries on [b]Anchor Chain[/b], the community chainloader by JustOneOther and agm-114 (SeaPower-Modders): [url=https://github.com/SeaPower-Modders/AnchorChain]its code and history[/url]. Keel ships its library (1.1.0, MIT) unchanged
-[*]Source: R.A.T.S. Source License (read and fork, no re-uploads)
+[*][b]Source[/b]: [url=https://github.com/SEARATS/sp-rats-keel]SEARATS/sp-rats-keel on GitHub[/url]
+[*][b]License[/b]: R.A.T.S. Source License (read and fork, no re-uploads)
+[*][b]Based on[/b] Anchor Chain by JustOneOther and agm-114 (SeaPower-Modders): [url=https://github.com/SeaPower-Modders/AnchorChain]code and history[/url]. Its library (1.1.0, MIT) is included unchanged
+[*][b]Support[/b]: Keel is free. [url=https://ko-fi.com/kanalratte_sewerlabs]Ko-fi[/url] · [url=https://www.patreon.com/cw/Kanalratte]Patreon[/url]
 [/list]
 
 [i]R.A.T.S. – Ratte's Assorted Tactical Systems[/i]
