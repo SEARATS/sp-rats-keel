@@ -25,8 +25,8 @@ internal static class LoadingWindow
 
     /// <summary>One short line about a crash or a crash hunt: the summary card turns amber and shows it. Set before the card appears.</summary>
     internal static volatile string Alert;
-    /// <summary>The game waits for the player (a dialog in the game window): shown instead of "still loading".</summary>
-    internal static volatile string WaitingFor;
+    /// <summary>What the player has to answer before the game goes on, or null (see <see cref="Waiting"/>).</summary>
+    internal static string WaitingFor { get; private set; }
     /// <summary>The window and its summary card are up, so nothing else has to announce problems.</summary>
     internal static volatile bool Shown;
     /// <summary>A mod draws its own start-up progress (Keel.HandOffStartupWindow): the full window hides, the summary still comes.</summary>
@@ -36,6 +36,16 @@ internal static class LoadingWindow
     /// <summary>A preparation DLL's line for the full window (any thread); null clears it.</summary>
     internal static void ReportPreparation(string text) => preparationStatus = text;
     internal static string PreparationStatus => preparationStatus;
+
+    /// <summary>
+    /// A question is open in the game window (null: none any more). The full window says so instead of "still loading", and stays:
+    /// that time does not count towards its longest time.
+    /// </summary>
+    internal static void Waiting(string question)
+    {
+        WaitingFor = question;
+        Progress?.Waiting(question);
+    }
 
     // ---- hand-over to the game (rule 2026-11-12: every window is drawn by the game) ---------------------------------------
     // The own window exists only because the game's main thread can stand still while a mod starts. Once it has glided to its
@@ -69,7 +79,7 @@ internal static class LoadingWindow
             ConfigEntry<float> linger = config.Bind("Loading window", "SecondsAfterLastMod", 2f,
                 new ConfigDescription("The full window stays this long after Keel reports that every mod has started, then glides to the corner.", new AcceptableValueRange<float>(0f, 60f)));
             ConfigEntry<float> max = config.Bind("Loading window", "LongestSeconds", 300f,
-                new ConfigDescription("Whatever happens, the full window is done this many seconds after the game process started.", new AcceptableValueRange<float>(30f, 1800f)));
+                new ConfigDescription("The full window is done after this many seconds of loading, counted from the start of the game process. Time a question to you is open does not count.", new AcceptableValueRange<float>(30f, 1800f)));
             ConfigEntry<bool> click = config.Bind("Loading window", "ClickHides", true,
                 "A click on the full window hides it. A click on the summary opens Keel's report; its x leaves a small report button on the main menu, which closes with its own x. (The window never takes the keyboard focus from the game.)");
             if (!show.Value)

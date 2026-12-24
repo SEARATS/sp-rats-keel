@@ -14,6 +14,9 @@
   - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
   - no library is taken from a mod folder that is off, compat packs do not see it either
   - the card counts two copies of one mod as two, and an error of one stays when the other goes off
+- **The loading window waits with you**: while the game or Keel asks you something during the start, it says "Waiting for your answer"
+  - why: at the question whether to disable all mods it said "Still loading" and counted the seconds since the last message
+  - that time no longer counts towards its 5 minutes (`Loading window.LongestSeconds`), so the Keel card comes up also after a long wait
 
 ### For mod authors
 

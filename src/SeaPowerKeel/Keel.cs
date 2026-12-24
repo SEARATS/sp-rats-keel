@@ -334,7 +334,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         }
     }
 
-    private float nextMissionCheck;
+    private float nextMissionCheck, nextQuestionLook;
 
     private void Update()
     {
@@ -352,6 +352,11 @@ internal sealed partial class KeelHost : MonoBehaviour
             // the summary belongs to the main menu's top page only; in a mission there is no menu to ask about
             // A campaign screen counts as a page away from the menu's top page too: the cards stay off there.
             Loading.LoadingWindow.OnMenuSubPage = !Loading.LoadingWindow.MissionRunning && (GameState.InCampaignOrMission() || GameState.OnMenuSubPage());
+        }
+        if (Time.unscaledTime > nextQuestionLook)
+        {
+            nextQuestionLook = Time.unscaledTime + PollSeconds;
+            LookForQuestion();
         }
         if (Loading.LoadingWindow.ReportRequested)      // a click on the loading window's summary
         {

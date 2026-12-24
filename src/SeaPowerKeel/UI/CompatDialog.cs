@@ -14,8 +14,7 @@ namespace SeaPowerKeel.UI;
 /// <summary>
 /// Game 0.9.0 asks at every start about switched-on mods whose <c>_info.ini</c> names another game version, as one long list of names
 /// and full paths. Keel rewrites that list: short names, code mods apart from data mods, the version each one says it was made for,
-/// and what Keel does about code mods. The game's own first line (in the player's language) and its buttons stay. While the dialog
-/// waits for a click, Keel's loading window says so instead of counting the seconds since the last message.
+/// and what Keel does about code mods. The game's own first line (in the player's language) and its buttons stay.
 /// Hooked on the message box's Message setter, a plain class with no UI statics, so it is safe from Awake on every build; a build
 /// without the dialog never sets that text.
 /// The setting VersionQuestion can skip the question (a player wish 2026-11-26: most mods never update the line, and Keel
@@ -24,8 +23,7 @@ namespace SeaPowerKeel.UI;
 internal static class CompatDialog
 {
     private static string header;       // the game's own first line, LoadScreen/WarningMods
-    private static object box;          // the dialog Keel rewrote, until it is answered
-    private static Type commandType;
+    private static object box;          // the dialog Keel rewrote last
     private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
     public const string Ask = "Ask", Auto = "Auto", Skip = "Skip";
@@ -41,20 +39,13 @@ internal static class CompatDialog
         try
         {
             Type boxType = AccessTools.TypeByName("SeapowerUI.ViewModels.MessageBoxViewModel");
-            commandType = AccessTools.TypeByName("SeaPower.DelegateCommand");
-            if (boxType == null || commandType == null)
+            if (boxType == null)
                 return "the game's message box is not in this build";
             var harmony = new Harmony("dev.sewerlabs.seapowerkeel.compatdialog");
             harmony.Patch(AccessTools.PropertySetter(boxType, "Message"), prefix: new HarmonyMethod(typeof(CompatDialog).GetMethod(nameof(MessagePrefix), Any)));
             MethodInfo headerSetter = AccessTools.PropertySetter(boxType, "Header");
             if (headerSetter != null)
                 harmony.Patch(headerSetter, prefix: new HarmonyMethod(typeof(CompatDialog).GetMethod(nameof(HeaderPrefix), Any)));
-            foreach (string command in new[] { "AcknowledgeCommand", "CancelCommand" })
-            {
-                MethodInfo setter = AccessTools.PropertySetter(boxType, command);
-                if (setter != null)
-                    harmony.Patch(setter, prefix: new HarmonyMethod(typeof(CompatDialog).GetMethod(nameof(CommandPrefix), Any)));
-            }
             MethodInfo check = AccessTools.Method(AccessTools.TypeByName("SeaPower.FileManager"), "CheckCompatibility");
             if (check != null)
                 harmony.Patch(check, prefix: new HarmonyMethod(typeof(CompatDialog).GetMethod(nameof(CheckPrefix), Any)));
@@ -130,7 +121,6 @@ internal static class CompatDialog
             if (h?.CanWrite == true)
                 h.SetValue(__instance, Branded(h.GetValue(__instance) as string));
             Keel.Log.LogInfo("The game's mod version dialog is shown with Keel's list.");
-            Loading.LoadingWindow.WaitingFor = "the game asks about mods (in the game window)";
         }
         catch (Exception)
         {
@@ -138,8 +128,8 @@ internal static class CompatDialog
         }
     }
 
-    // Every message box the game shows, in one log line: tests (and the loading window) see a box that waits for a click,
-    // whoever opened it (the game's version question, a mod's error box). 2026-11-12: boxes went unclicked.
+    // Every message box the game shows, in one log line: tests see a box that waits for a click, whoever opened it (the game's version
+    // question, a mod's error box). 2026-11-12: boxes went unclicked.
     private static void LogBox(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -170,27 +160,6 @@ internal static class CompatDialog
     {
         if (__instance == box && box != null)
             value = Branded(value);
-    }
-
-    // The dialog's buttons are set after its text: wrapped so the loading window stops waiting when one is clicked.
-    private static void CommandPrefix(object __instance, ref object value)
-    {
-        if (__instance != box || value == null || !(value is System.Windows.Input.ICommand inner))
-            return;
-        Action<object> then = x =>
-        {
-            Loading.LoadingWindow.WaitingFor = null;
-            box = null;
-            inner.Execute(x);
-        };
-        try
-        {
-            value = Activator.CreateInstance(commandType, then);
-        }
-        catch (Exception)
-        {
-            // the game's own command stays
-        }
     }
 
     private static string Text(string section, string key)

@@ -39,6 +39,8 @@ internal sealed class Progress
     private string current;                       // the mod Keel is starting right now (null between two)
     private double currentSince;
     private double doneAt;
+    private string waitingFor;                    // what the player has to answer (null: no question is open)
+    private double askedAt, answering;            // when that question came up, and the time earlier ones were open
 
     public Progress(Func<double> clock)
     {
@@ -51,7 +53,8 @@ internal sealed class Progress
         public string Phase;
         public int Total, Handled;
         public double Elapsed, Idle;
-        public string LastEvent;
+        public double Loading;                  // Elapsed without the time the player had a question to answer
+        public string LastEvent, WaitingFor;
         public bool Done;
         // what the summary shows once every mod has started
         public string KeelVersion, SlowestName;
@@ -89,6 +92,7 @@ internal sealed class Progress
             var s = new Snapshot
             {
                 Phase = phase, Total = total, Handled = handled, Elapsed = now, Idle = now - lastEvent,
+                Loading = now - answering - (waitingFor != null ? now - askedAt : 0), WaitingFor = waitingFor,
                 LastEvent = lastEventText, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
                 Running = running, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
                 NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings,
@@ -169,6 +173,24 @@ internal sealed class Progress
         doneAt = clock();
         doneElapsed = doneAt;
     });
+
+    /// <summary>
+    /// What the player has to answer before the game goes on, null when no question is open. The answer counts as a message: right after it
+    /// the game has not been silent for as long as the question was open.
+    /// </summary>
+    public void Waiting(string question)
+    {
+        lock (gate)
+        {
+            double now = clock();
+            if (waitingFor != null)
+                answering += now - askedAt;
+            if (waitingFor != null && question == null)
+                Step(null, "your answer");
+            waitingFor = question;
+            askedAt = now;
+        }
+    }
 
     // newPhase null: the phase stays.
     private void Step(string newPhase, string eventText, Action change = null)
