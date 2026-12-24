@@ -1,3 +1,4 @@
+keel-wide.jpg  # = workshop/preview-wide.jpg
 01-cards-whats-new.jpg
 02-report.jpg
 03-loading-window.jpg
