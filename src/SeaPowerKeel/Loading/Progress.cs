@@ -136,8 +136,8 @@ internal sealed class Progress
     {
         double now = clock();
         double took = current != null ? now - currentSince : now - lastEvent;
-        // Switched off earlier in this game and started now, after a reload: it counts once.
-        mods.RemoveAll(m => m.Id == id && m.State == PluginState.Skipped);
+        // After a reload a mod can have a second result in the same game: the new one counts.
+        mods.RemoveAll(m => m.Id == id);
         mods.Add(new ModLine { Id = id, Name = name, State = state, TookSeconds = took });
         handled = startIndex > 0 ? startIndex : handled + 1;
         current = null;

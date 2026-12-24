@@ -174,11 +174,9 @@ internal sealed partial class KeelHost
     // A mod's result: the log line, and the same result to the loading window as data.
     private void LogResult(PluginEntry p)
     {
-        log.Log(p.State == PluginState.Running ? LogLevel.Info : p.State == PluginState.NotStarted ? LogLevel.Warning : LogLevel.Error, Report.ResultLine(p));
-        Window?.Result(CardId(p), $"{p.Display} {p.Version}", p.State);
+        log.Log(p.State is PluginState.Running or PluginState.Skipped ? LogLevel.Info : p.State == PluginState.NotStarted ? LogLevel.Warning : LogLevel.Error, Report.ResultLine(p));
+        Window?.Result(p.Id, $"{p.Display} {p.Version}", p.State);
     }
-
-    private static string CardId(PluginEntry p) => $"{p.Guid}\n{Path.GetFullPath(p.Dll)}";
 
     private void Warn(string message)
     {

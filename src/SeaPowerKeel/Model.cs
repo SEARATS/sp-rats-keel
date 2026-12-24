@@ -58,6 +58,8 @@ internal sealed class PluginEntry
     public PluginEntry DuplicateOf;
     /// <summary>Kept out because of another mod (a dependency, a conflict): decided anew when the player switches mods off (Planner).</summary>
     public bool StoppedByPlan;
+    /// <summary>Another copy's code, or its own from before, is in the game: it starts after a restart (Planner.SettleCopies).</summary>
+    public bool NeedsRestart;
     public readonly List<string> Warnings = new();
     public string LoadOrderWarning;
     /// <summary>Every game method/field/type the DLL uses that this build lacks, as <c>Namespace.Type::Member(args)</c> (the preflight check).</summary>
@@ -71,6 +73,9 @@ internal sealed class PluginEntry
     public object Instance;
 
     public string Display => string.IsNullOrEmpty(Name) ? Guid : Name;
+
+    /// <summary>This plugin in this file: two folders can ship the same one.</summary>
+    public string Id => $"{Guid}\n{System.IO.Path.GetFullPath(Dll)}";
 
     private string sha256;
     /// <summary>The DLL's SHA-256 as lowercase hex, read once when first asked: players compare it with the release's checksum list
@@ -99,6 +104,7 @@ internal sealed class PluginEntry
         Reason = reason;
         DuplicateOf = null;
         StoppedByPlan = false;
+        NeedsRestart = false;
     }
 }
 
