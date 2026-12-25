@@ -58,8 +58,12 @@ internal sealed class PluginEntry
     public PluginEntry DuplicateOf;
     /// <summary>Kept out because of another mod (a dependency, a conflict): decided anew when the player switches mods off (Planner).</summary>
     public bool StoppedByPlan;
+    /// <summary>Another copy's code, or its own from before, is in the game: it starts after a restart (Planner.SettleCopies).</summary>
+    public bool NeedsRestart;
     public readonly List<string> Warnings = new();
     public string LoadOrderWarning;
+    /// <summary>Why the mod says it does nothing for now (<see cref="Keel.StandDown"/>), or null.</summary>
+    public string StandDownReason { get; private set; }
     /// <summary>Every game method/field/type the DLL uses that this build lacks, as <c>Namespace.Type::Member(args)</c> (the preflight check).</summary>
     public readonly List<string> MissingUses = new();
     /// <summary>Set when this DLL is the other map kind's build of a mod whose matching build sits in the same folder (XFlat.dll beside X.dll): its missing parts are expected.</summary>
@@ -71,6 +75,9 @@ internal sealed class PluginEntry
     public object Instance;
 
     public string Display => string.IsNullOrEmpty(Name) ? Guid : Name;
+
+    /// <summary>This plugin in this file: two folders can ship the same one.</summary>
+    public string Id => $"{Guid}\n{System.IO.Path.GetFullPath(Dll)}";
 
     private string sha256;
     /// <summary>The DLL's SHA-256 as lowercase hex, read once when first asked: players compare it with the release's checksum list
@@ -93,12 +100,32 @@ internal sealed class PluginEntry
     /// <summary>The file Keel loads: the copy when there is one, else the DLL itself.</summary>
     public string LoadPath => PreparedDll ?? Dll;
 
+    /// <summary>The start went well. The mod may have said during it that it stands down.</summary>
+    public void Started()
+    {
+        if (StandDownReason != null)
+            Stop(PluginState.StandingDown, StandDownReason);
+        else
+            State = PluginState.Running;
+    }
+
+    /// <summary>The mod stands down (null: goes on). Errors stay the state shown; a start still running is judged by <see cref="Started"/>.</summary>
+    public void SetStandDown(string reason)
+    {
+        if (StandDownReason != null && Reason == StandDownReason)
+            Reason = "";
+        StandDownReason = reason;
+        if (State is PluginState.Running or PluginState.StandingDown)
+            Started();
+    }
+
     public void Stop(PluginState state, string reason)
     {
         State = state;
         Reason = reason;
         DuplicateOf = null;
         StoppedByPlan = false;
+        NeedsRestart = false;
     }
 }
 

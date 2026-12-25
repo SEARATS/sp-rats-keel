@@ -32,7 +32,7 @@ internal sealed class Progress
     private string lastEventText = "";
     private bool done;
     private string keelVersion = "";
-    private int orderWarnings;
+    private int orderWarnings, standingDown;
     private double keelMs, doneElapsed, slowestSeconds;
     private string slowestName = "";
     private int startIndex;                       // the step Keel is in (Starting)
@@ -58,8 +58,9 @@ internal sealed class Progress
         public bool Done;
         // what the summary shows once every mod has started
         public string KeelVersion, SlowestName;
-        public int Running, WithErrors, Skipped, NotStarted, OrderWarnings;
-        public bool HasProblems => WithErrors + NotStarted + OrderWarnings > 0;
+        public int Running, WithErrors, Skipped, NotStarted, OrderWarnings, StandingDown;
+        /// <summary>Something for the player to look at: the card's line is amber.</summary>
+        public bool HasProblems => WithErrors + NotStarted + OrderWarnings + StandingDown > 0;
 
         // The summary card's lines, the same on the loading window's card and the game-drawn one.
         public string Title => "KEEL" + (string.IsNullOrEmpty(KeelVersion) ? "" : " " + KeelVersion);
@@ -69,8 +70,13 @@ internal sealed class Progress
         {
             if (alert != null) return alert + " - click for details";
             int errors = WithErrors + NotStarted;
-            if (errors > 0 && OrderWarnings > 0) return $"{errors} mod problems, {OrderWarnings} load order warnings";
+            var several = new List<string>();
+            if (errors > 0) several.Add($"{errors} mod problems");
+            if (StandingDown > 0) several.Add($"{StandingDown} standing down");
+            if (OrderWarnings > 0) several.Add($"{OrderWarnings} load order warnings");
+            if (several.Count > 1) return string.Join(", ", several);
             if (errors > 0) return $"{errors} {(errors == 1 ? "mod has" : "mods have")} problems - click for the report";
+            if (StandingDown > 0) return $"{StandingDown} {(StandingDown == 1 ? "mod is" : "mods are")} standing down - click for the report";
             if (OrderWarnings > 0) return $"Load order warnings ({OrderWarnings}) - click for the report";
             return "No problems  -  click for the report";
         }
@@ -94,8 +100,8 @@ internal sealed class Progress
                 Phase = phase, Total = total, Handled = handled, Elapsed = now, Idle = now - lastEvent,
                 Loading = now - answering - (waitingFor != null ? now - askedAt : 0), WaitingFor = waitingFor,
                 LastEvent = lastEventText, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
-                Running = running, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
-                NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings,
+                Running = running - standingDown, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
+                NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings, StandingDown = standingDown,
                 KeelSeconds = keelMs / 1000.0, DoneElapsed = doneElapsed, SlowestSeconds = slowestSeconds, Current = current,
                 CurrentFor = current != null ? now - currentSince : 0, CurrentIndex = startIndex, SinceDone = done ? now - doneAt : 0,
             };
@@ -106,6 +112,9 @@ internal sealed class Progress
     }
 
     public void SetOrderWarnings(int count) { lock (gate) orderWarnings = count; }
+
+    /// <summary>How many of the started mods stand down now; they count as started, not as running.</summary>
+    public void SetStandingDown(int count) { lock (gate) standingDown = count; }
 
     /// <summary>"1:05" for 65 seconds.</summary>
     public static string Clock(double seconds) => ((int)seconds / 60) + ":" + ((int)seconds % 60).ToString("00");
@@ -140,8 +149,8 @@ internal sealed class Progress
     {
         double now = clock();
         double took = current != null ? now - currentSince : now - lastEvent;
-        // Switched off earlier in this game and started now, after a reload: it counts once.
-        mods.RemoveAll(m => m.Id == id && m.State == PluginState.Skipped);
+        // After a reload a mod can have a second result in the same game: the new one counts.
+        mods.RemoveAll(m => m.Id == id);
         mods.Add(new ModLine { Id = id, Name = name, State = state, TookSeconds = took });
         handled = startIndex > 0 ? startIndex : handled + 1;
         current = null;

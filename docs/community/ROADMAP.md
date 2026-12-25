@@ -61,7 +61,14 @@ get everything, as today. The plan and its decisions: [#63](https://github.com/S
 
 **Interfaces for mods**, one part each:
 
-- [ ] Sound: every sound point and game event, buses, speech net ([#72](https://github.com/SEARATS/sp-rats-keel/issues/72), waits for the in-game test of #57)
+- [ ] Audio: every sound point and game event, buses, speech net ([#72](https://github.com/SEARATS/sp-rats-keel/issues/72), waits for the in-game test of #57)
+  - Keel Audio ([audio.md](../audio.md)): the same verbs on every sound (observe, replace, mute, shape, layer, take over), for every sound mod
+  - stages 1 to 4 built in #57 (not released; a first round in the game is done, the listening test is open):
+    - stage 1: the names, the services (buses with their own sliders, game state, clips, playing) and observe on every sound
+    - stage 2: voice lines and radio sequences on one speech net; R.A.T.S. Radio Net runs on it
+    - stage 3: units, weapons, effects, environment; for sound overhauls such as VOPSound
+    - stage 4: music, interface, video
+  - Keel extras a player switches on: music from mod folders, an own sonar slider
 - [ ] UI: one shared settings page for all mods in the game's Options, and a shared UI bar with an icon per mod. sp-controls
   by agm-114 becomes this part in its own repository ([sp-controls#9](https://github.com/SEARATS/sp-controls/issues/9))
 - [ ] Game events: mission start/end, unit selected, contact detected, time compression ([#73](https://github.com/SEARATS/sp-rats-keel/issues/73))

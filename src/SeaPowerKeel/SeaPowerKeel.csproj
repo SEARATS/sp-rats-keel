@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="SeaPowerKeel.OfflineCheck" />
+    <InternalsVisibleTo Include="SeaPowerKeel.Audio" />
     <InternalsVisibleTo Include="SeaPowerKeel.Tests" />
   </ItemGroup>
 

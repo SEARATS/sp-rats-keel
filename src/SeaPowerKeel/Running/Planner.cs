@@ -74,6 +74,7 @@ internal static class Planner
             if (other != null && !isOn(other) && isLoaded(other))
             {
                 p.Stop(PluginState.NotStarted, $"The copy from {other.Folder.Label} was already loaded when you switched it off: this one starts after a restart.");
+                p.NeedsRestart = true;
                 continue;
             }
             if (other != null ? isOn(other) : !p.StoppedByPlan || isLoaded(p))
@@ -85,10 +86,83 @@ internal static class Planner
         return again;
     }
 
-    // Dependencies and conflicts; a plugin that cannot start can take others with it, so repeat until stable.
+    /// <summary>
+    /// Plugins found again by a reload: each replaces the entry of the same plugin in the same file, copies in other folders keep theirs. One
+    /// that is running already stays out.
+    /// </summary>
+    public static void AddRescanned(List<PluginEntry> all, List<PluginEntry> fresh)
+    {
+        var again = new HashSet<string>(fresh.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
+        all.RemoveAll(old => again.Contains(old.Id));
+        foreach (PluginEntry p in fresh)
+        {
+            if (all.FirstOrDefault(x => x.Guid == p.Guid && ReportFormat.IsRunning(x.State)) is not { } running)
+                continue;
+            p.Stop(PluginState.Skipped, "Already running from another folder.");
+            p.DuplicateOf = running;
+        }
+        all.AddRange(fresh);
+    }
+
+    /// <summary>
+    /// After folders were switched off or on in the running game: a plugin whose code <paramref name="ranBefore"/> cannot start cleanly again,
+    /// and a copy that was skipped behind one that is off now does not start in its place. Of several such copies the one the next
+    /// start takes says so, the others are skipped behind it. Returns the plugins whose result changed.
+    /// </summary>
+    public static List<PluginEntry> SettleCopies(List<PluginEntry> all, Func<PluginEntry, bool> isOn, Func<PluginEntry, bool> ranBefore)
+    {
+        var changed = new List<PluginEntry>();
+        foreach (IGrouping<string, PluginEntry> copies in all.Where(p => !string.IsNullOrEmpty(p.Guid) && isOn(p)).GroupBy(p => p.Guid).ToList())
+        {
+            if (copies.Any(p => ReportFormat.IsRunning(p.State)))
+                continue;
+            List<PluginEntry> waiting = copies.Where(p => p.NeedsRestart || (p.State == PluginState.Pending && ranBefore(p)) || (p.DuplicateOf != null && !isOn(p.DuplicateOf)))
+                .OrderByDescending(p => p.Version).ThenBy(p => p.Folder.Order).ThenBy(p => p.Order).ToList();
+            if (waiting.Count == 0)
+                continue;
+            var before = waiting.ToDictionary(p => p, p => (p.State, p.Reason));
+            // None of them ran, and one can start now: the plan picks among all.
+            if (copies.Any(p => p.State == PluginState.Pending && !ranBefore(p)))
+            {
+                waiting.ForEach(p => p.Stop(PluginState.Pending, ""));
+                continue;
+            }
+            PluginEntry next = waiting[0];
+            next.Stop(PluginState.NotStarted, before[next].State == PluginState.Pending
+                ? "It ran in this game before and was switched off: its code from the first start is still loaded, so it starts again only after a restart."
+                : before[next].State == PluginState.NotStarted ? next.Reason
+                : "Its other copy was switched off in the running game: this one starts after a restart.");
+            next.NeedsRestart = true;
+            foreach (PluginEntry other in waiting.Skip(1))
+            {
+                other.Stop(PluginState.Skipped, $"Another copy starts after a restart: {next.Version} from {next.Folder.Label}.");
+                other.DuplicateOf = next;
+            }
+            changed.AddRange(waiting.Where(p => before[p] != (p.State, p.Reason)));
+        }
+        return changed;
+    }
+
+    /// <summary>The running plugins that need one of <paramref name="turnedOff"/>, which ran until now, and have no other that runs.</summary>
+    public static List<(PluginEntry Mod, PluginEntry Needs)> LostDependencies(List<PluginEntry> all, IReadOnlyCollection<PluginEntry> turnedOff,
+                                                                              ISet<string> runningElsewhere)
+    {
+        List<PluginEntry> on = all.Where(p => ReportFormat.IsRunning(p.State)).ToList();
+        Dictionary<string, PluginEntry> running = ByGuid(on);
+        var lost = new List<(PluginEntry Mod, PluginEntry Needs)>();
+        foreach (PluginEntry p in on)
+            foreach (Dependency d in p.Dependencies.Where(d => d.Hard && !running.ContainsKey(d.Guid) && !runningElsewhere.Contains(d.Guid)))
+                if (turnedOff.FirstOrDefault(x => x.Guid == d.Guid || x.AlsoKnownAs.Contains(d.Guid)) is { } needs)
+                    lost.Add((p, needs));
+        return lost;
+    }
+
+    // Dependencies and conflicts, with the plugins still to start and those Keel runs already (early mods, a reload); a plugin that cannot
+    // start can take others with it, so repeat until stable.
     private static void Resolve(List<PluginEntry> all, ISet<string> runningElsewhere)
     {
         List<PluginEntry> live() => all.Where(p => p.State == PluginState.Pending).ToList();
+        Dictionary<string, PluginEntry> running = ByGuid(all.Where(p => ReportFormat.IsRunning(p.State)).ToList());
         for (bool changed = true; changed;)
         {
             changed = false;
@@ -98,11 +172,13 @@ internal static class Planner
                 string why = null;
                 foreach (Dependency d in p.Dependencies.Where(d => d.Hard))
                 {
-                    if (runningElsewhere.Contains(d.Guid))
+                    // One Keel runs has a version to check; of one another loader runs Keel only knows the id.
+                    bool runs = running.TryGetValue(d.Guid, out PluginEntry dep);
+                    if (!runs && runningElsewhere.Contains(d.Guid))
                         continue;
                     // A required item the mod's _info.ini names for this plugin: the card offers it.
                     RequiredItem item = p.RequiredItems.FirstOrDefault(r => r.PluginId == d.Guid);
-                    if (!starting.TryGetValue(d.Guid, out PluginEntry dep))
+                    if (!runs && !starting.TryGetValue(d.Guid, out dep))
                     {
                         // Of several copies, one that was to start says more than one that was skipped or switched off.
                         PluginEntry known = all.Where(x => x.Guid == d.Guid).OrderBy(x => x.State == PluginState.Skipped).FirstOrDefault();
@@ -114,16 +190,17 @@ internal static class Planner
                     }
                     if (!d.Accepts(dep.Version))
                     {
-                        why = $"Needs {dep.Display}{d.Range}; installed is {dep.Version}.";
+                        why = $"Needs {dep.Display}{d.Range}; {(runs ? "running" : "installed")} is {dep.Version}.";
                         p.MissingItem = item;
                         break;
                     }
                 }
                 if (why == null)
                 {
-                    string clash = p.Incompatible.FirstOrDefault(g => starting.ContainsKey(g) || runningElsewhere.Contains(g));
+                    string clash = p.Incompatible.FirstOrDefault(g => starting.ContainsKey(g) || running.ContainsKey(g) || runningElsewhere.Contains(g))
+                                   ?? running.Values.FirstOrDefault(r => r.Incompatible.Contains(p.Guid))?.Guid;
                     if (clash != null)
-                        why = $"Does not work together with {(starting.TryGetValue(clash, out PluginEntry c) ? c.Display : clash)}, which is running.";
+                        why = $"Does not work together with {(starting.TryGetValue(clash, out PluginEntry c) || running.TryGetValue(clash, out c) ? c.Display : clash)}, which is running.";
                 }
                 if (why != null)
                 {
@@ -189,7 +266,7 @@ internal static class Planner
         foreach (PluginEntry p in all)
         {
             p.LoadOrderWarning = null;
-            if (p.State is (PluginState.Running or PluginState.RunningWithErrors) && p.Folder != null && enabled.ContainsKey(p.Folder.Path))
+            if (ReportFormat.IsRunning(p.State) && p.Folder != null && enabled.ContainsKey(p.Folder.Path))
                 active.Add(p);
         }
 

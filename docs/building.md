@@ -4,6 +4,7 @@ How to test a change (offline checks, test VM, game run): [how-to-test.md](how-t
 
 ```
 dotnet build src/SeaPowerKeel/SeaPowerKeel.csproj -c Release          # -p:Deploy=true copies it into StreamingAssets\SeaPowerKeel
+dotnet build src/SeaPowerKeel.Audio/SeaPowerKeel.Audio.csproj -c Release  # Keel Audio; -p:Deploy=true puts it next to SeaPowerKeel.dll
 dotnet build src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj -c Release
 ```
 
@@ -33,12 +34,19 @@ dotnet run -c Release --project tools/offline-check -- --selftest "<Managed>" "<
 dotnet run -c Release --project tools/offline-check -- --inicheck "<Managed>"
 ```
 
+Whether a game build still has every game part [Keel Audio](audio.md) hooks or reads (run it after each game update):
+
+```
+dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
+```
+
 ## Layout
 
 | Path | What |
 |---|---|
 | `src/SeaPowerKeel/` | The loader (`SeaPowerKeel.dll`) |
 | `src/SeaPowerKeel/<Topic>/` | The loader's parts, one folder and namespace each (below) |
+| `src/SeaPowerKeel.Audio/` | [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
 | `src/SeaPowerKeel.Stub/` | The starter file for `BepInEx\plugins` |
 | `src/SeaPowerKeel.Patcher/` | The takeover patcher |
 | `src/SeaPowerKeel.Setup/` | `KeelSetup.exe` |
