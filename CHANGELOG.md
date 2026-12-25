@@ -4,6 +4,12 @@
 
 ### For players
 
+- **What's New in the report is easier to read**: each point is one short title, its *+* button opens the details
+  - why: every note was one flat grey list, a big update was a wall of text
+  - a mod shows its first three points, its *Show all* button the rest under the author's headings
+  - notes for mod authors stay folded until you open them
+  - after several updates each one stands under its version or day
+  - `Keel-report.txt` and the log use the same layout
 - **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
 - **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
   - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)

@@ -24,7 +24,20 @@ internal sealed class NewsItem
     public string Folder;
     public long PrevUpdated, Updated; // Steam's "timeupdated" of the item at the last start and now (0 = unknown)
     public string Source = "";      // where the lines come from: "Workshop", "CHANGELOG" or ""
-    public readonly List<string> Lines = new();
+    public readonly List<NoteLine> Lines = new();
+
+    public void Say(string text) => Lines.Add(new NoteLine(NoteKind.Plain, text));
+
+    /// <summary>The first words that say something, for the card's one line; headings and versions say nothing alone.</summary>
+    public string FirstWords => Lines.FirstOrDefault(l => l.IsContent)?.Text ?? "";
+
+    private List<NoteSection> sections;
+
+    /// <summary>The author's notes as the report draws them. Asked for once all lines are there.</summary>
+    public List<NoteSection> Sections => sections ??= NoteSection.Split(Lines);
+
+    /// <summary>The points for players; those for mod authors stay folded.</summary>
+    public IEnumerable<NotePoint> PlayerPoints => Sections.Where(s => !s.ForAuthors).SelectMany(s => s.Points);
 
     public string Tag => Kind switch
     {
@@ -295,7 +308,7 @@ internal static class WhatsNew
             if (p.Folder == null || !last.TryGetValue(KeyOf(p.Folder), out SeenMod was) || !was.Ok.Contains(p.Guid))
                 continue;
             var item = new NewsItem { Kind = NewsKind.Problem, Key = KeyOf(p.Folder), Name = p.Display, From = "", To = p.Version.ToString() };
-            item.Lines.Add($"{ReportFormat.Tag(p.State)}: {(p.Reason.Length > 0 ? p.Reason : p.FirstLaterError ?? "threw errors")}");
+            item.Say($"{ReportFormat.Tag(p.State)}: {(p.Reason.Length > 0 ? p.Reason : p.FirstLaterError ?? "threw errors")}");
             news.Add(item);
         }
         return news;
@@ -309,14 +322,14 @@ internal static class WhatsNew
         bool first = true;
         foreach (NewsItem n in news.Where(n => n.Kind is NewsKind.Updated or NewsKind.New))
         {
-            List<string> lines = n.SteamId != 0 && fetch != null && !SteamRefused ? WorkshopLines(n, fetch, ref first) : new List<string>();
+            List<NoteLine> lines = n.SteamId != 0 && fetch != null && !SteamRefused ? WorkshopLines(n, fetch, ref first) : new List<NoteLine>();
             if (lines.Count > 0)
             {
                 n.Lines.AddRange(lines);
                 n.Source = "Workshop";
                 continue;
             }
-            List<string> log = ChangelogNotes(n.Folder, n.Kind == NewsKind.New ? "" : n.From);
+            List<NoteLine> log = ChangelogNotes(n.Folder, n.Kind == NewsKind.New ? "" : n.From);
             if (log.Count > 0)
             {
                 n.Lines.AddRange(log);
@@ -325,14 +338,14 @@ internal static class WhatsNew
             }
             // Nothing from the author: say at least what kind of change it was.
             if (n.Kind == NewsKind.Updated)
-                n.Lines.Add(n.From.Length > 0 && n.From == n.To ? "Same version number, new files (a new build)."
+                n.Say(n.From.Length > 0 && n.From == n.To ? "Same version number, new files (a new build)."
                             : n.From.Length == 0 && n.To.Length == 0 ? "Its files changed." : "No change notes from the author.");
         }
     }
 
     // Steam answers 429 (too many requests) after many pages in a row (issue keel-workshop-429): a short pause between pages, and
     // after the first refusal no more pages this start; the CHANGELOG fills in.
-    private static List<string> WorkshopLines(NewsItem n, Func<ulong, string> fetch, ref bool first)
+    private static List<NoteLine> WorkshopLines(NewsItem n, Func<ulong, string> fetch, ref bool first)
     {
         string page = null;
         try
@@ -346,31 +359,32 @@ internal static class WhatsNew
         {
             // offline or Steam unreachable: the CHANGELOG
         }
-        return page == null ? new List<string>() : WorkshopNotes(page, n.Kind == NewsKind.New ? 0 : n.PrevUpdated, n.Updated);
+        return page == null ? new List<NoteLine>() : WorkshopNotes(page, n.Kind == NewsKind.New ? 0 : n.PrevUpdated, n.Updated);
     }
 
     /// <summary>
     /// The change notes of a Workshop item's changelog page (steamcommunity.com/sharedfiles/filedetails/changelog/&lt;id&gt;) written
     /// after <paramref name="since"/> and not after <paramref name="until"/> (unix seconds; each note's <c>&lt;p id&gt;</c> is its time).
-    /// since = 0: the newest note only. Newest first, one line per line break.
+    /// since = 0: the newest note only. Newest first; of several, each starts with its day.
     /// </summary>
-    public static List<string> WorkshopNotes(string html, long since, long until)
+    public static List<NoteLine> WorkshopNotes(string html, long since, long until)
     {
-        var lines = new List<string>();
+        var lines = new List<NoteLine>();
         var entries = new List<(long time, string text)>();
         foreach (Match m in Regex.Matches(html ?? "", "<p id=\"(\\d{9,11})\"[^>]*>(.*?)</p>", RegexOptions.Singleline))
             if (long.TryParse(m.Groups[1].Value, out long t))
                 entries.Add((t, m.Groups[2].Value));
         entries = entries.OrderByDescending(e => e.time).ToList();
-        IEnumerable<(long time, string text)> pick = since <= 0
+        List<(long time, string text)> pick = (since <= 0
             ? entries.Take(1)
-            : entries.Where(e => e.time > since && (until <= 0 || e.time <= until + 600));
-        foreach ((long _, string text) in pick)
+            : entries.Where(e => e.time > since && (until <= 0 || e.time <= until + 600))).ToList();
+        foreach ((long time, string text) in pick)
         {
             string plain = Regex.Replace(text, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase);
             plain = Regex.Replace(plain, "<[^>]+>", "");
             plain = WebUtility.HtmlDecode(plain);
-            lines.AddRange(plain.Split('\n').Select(CleanNoteLine).Where(l => l.Length > 0));
+            string day = DateTimeOffset.FromUnixTimeSeconds(time).UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            AddUpdate(lines, pick.Count > 1 ? day : "", plain.Trim().Split('\n'));
         }
         return lines;
     }
@@ -378,11 +392,11 @@ internal static class WhatsNew
     /// <summary>
     /// The newest entries of the mod's CHANGELOG.md (in its folder or one level below) above the version it had last time:
     /// every <c>## </c> section whose heading names a version newer than <paramref name="since"/>; since empty = the top section.
-    /// Bullet points and plain lines, Markdown marks removed.
+    /// Of several sections, each starts with its version.
     /// </summary>
-    public static List<string> ChangelogNotes(string folder, string since)
+    public static List<NoteLine> ChangelogNotes(string folder, string since)
     {
-        var lines = new List<string>();
+        var lines = new List<NoteLine>();
         if (string.IsNullOrEmpty(folder))
             return lines;
         string file = null;
@@ -406,66 +420,45 @@ internal static class WhatsNew
         return ChangelogLines(text, since);
     }
 
-    internal static List<string> ChangelogLines(IEnumerable<string> text, string since)
+    internal static List<NoteLine> ChangelogLines(IEnumerable<string> text, string since)
     {
-        var lines = new List<string>();
         Version old = Scanner.ParseVersion(since ?? "");
         bool inside = false;
-        int sections = 0;
-        foreach (string raw in text)
+        var sections = new List<(string heading, List<string> text)>();
+        foreach (string line in text)
         {
-            string line = raw.TrimEnd();
             if (line.StartsWith("## "))
             {
                 Match v = Regex.Match(line, @"(\d+\.\d+(?:\.\d+)?)");
                 Version heading = v.Success ? Scanner.ParseVersion(v.Groups[1].Value) : null;
-                if (old == null ? sections > 0 : heading != null && heading <= old)
+                if (old == null ? sections.Count > 0 : heading != null && heading <= old)
                     break;                  // reached what the player had (or, with no old version, the second section)
-                if (sections >= 5)
+                if (sections.Count >= 5)
                     break;
                 // With an old version: only sections that name a newer one ("Unreleased" is not in the player's build).
                 // No old version (a mod without one): the first section that names a version; an "Unreleased" one is not shipped.
                 inside = heading != null || (old == null && !line.Contains("Unreleased"));
                 if (inside)
-                    sections++;
-                continue;
+                    sections.Add((NoteReader.Clean(line.Substring(3)), new List<string>()));
             }
-            if (!inside || line.Trim().Length == 0 || line.StartsWith("#"))
-                continue;
-            string plain = CleanNoteLine(line);
-            if (plain.Length > 0)
-                lines.Add(plain);
+            else if (inside)
+            {
+                sections[sections.Count - 1].text.Add(line);
+            }
         }
+        var lines = new List<NoteLine>();
+        foreach ((string heading, List<string> body) in sections)
+            AddUpdate(lines, sections.Count > 1 ? heading : "", body);
         return lines;
     }
 
-    /// <summary>
-    /// One line of an author's note as plain text for the card. Authors paste Markdown and BBCode into Steam's change note box,
-    /// which shows them raw: the marks go, bullets go, a heading such as <c>### Fixes ###</c> becomes <c>Fixes:</c> (and
-    /// <c>### Fixes ### fixed x</c> becomes <c>Fixes: fixed x</c>), a line of only dashes, stars or equals signs is dropped.
-    /// </summary>
-    public static string CleanNoteLine(string line)
+    // One update's notes, under its version or day when there are several.
+    private static void AddUpdate(List<NoteLine> lines, string title, IEnumerable<string> text)
     {
-        string s = (line ?? "").Trim();
-        s = Regex.Replace(s, @"\[url=[^\]]*\](.*?)\[/url\]", "$1", RegexOptions.IgnoreCase);
-        s = Regex.Replace(s, @"\[/?(b|i|u|s|strike|h[1-6]|list|olist|quote|code|spoiler|noparse|url|img|table|tr|td|th|hr)(=[^\]]*)?\]", "", RegexOptions.IgnoreCase);
-        s = Regex.Replace(s, @"^\[\*\]\s*", "").Trim();
-        Match inline = Regex.Match(s, @"^(#{1,6}(?!#)|={2,}(?!=))\s*([^#=].*?)\s*(#{1,6}(?!#)|={2,}(?!=))\s+(.+)$");
-        Match heading = Regex.Match(s, @"^(#{1,6}(?!#)|={2,}(?!=))\s*(.*?)\s*(#{1,6}|={2,})?$");
-        if (inline.Success)
-            s = Heading(inline.Groups[2].Value) + " " + inline.Groups[4].Value.Trim();
-        else if (heading.Success)
-            s = Heading(heading.Groups[2].Value);
-        s = Regex.Replace(s, @"^([-*+•]|\d+[.)])\s+", "");
-        s = s.Replace("**", "").Replace("__", "").Replace("`", "");
-        s = Regex.Replace(s, @"\[([^\]]+)\]\([^)]+\)", "$1").Trim();
-        return Regex.IsMatch(s, @"^[-=*_#~.:\s]*$") ? "" : s;
-    }
-
-    private static string Heading(string text)
-    {
-        text = text.Trim().TrimEnd(':').Trim();
-        return text.Length == 0 ? "" : text + ":";
+        List<NoteLine> notes = NoteReader.Read(text);
+        if (notes.Count > 0 && title.Length > 0)
+            lines.Add(new NoteLine(NoteKind.Version, title));
+        lines.AddRange(notes);
     }
 
     /// <summary>Why pages could not be read (for the log): in the game the request runs on Unity's Mono, not .NET.</summary>
@@ -510,8 +503,15 @@ internal static class WhatsNew
         foreach (NewsItem n in news)
         {
             sb.Append($"  {n.Tag,-8} {n.Headline}{(n.Source.Length > 0 ? $"   (from {n.Source})" : "")}\n");
-            foreach (string l in n.Lines)
-                sb.Append($"           {l}\n");
+            foreach (NoteLine l in n.Lines)
+                sb.Append(' ', 11 + (l.Kind == NoteKind.Version ? 0 : 2 * l.Level)).Append(l.Kind switch
+                {
+                    NoteKind.Version => $"== {l.Text} ==",
+                    NoteKind.Heading => l.Text + ":",
+                    NoteKind.Bullet => "- " + l.Text,
+                    _ => l.Text,
+                }).Append('\n');
+            sb.Append('\n');
         }
         return sb.ToString();
     }
