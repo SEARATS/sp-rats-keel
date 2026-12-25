@@ -823,6 +823,7 @@ internal sealed partial class KeelHost
             }
             Window?.SwitchedOff(p.Id, $"{p.Display} {p.Version}");
         }
+        Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
         return turnedOff;
     }
 

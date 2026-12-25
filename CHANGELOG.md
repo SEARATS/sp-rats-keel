@@ -4,6 +4,10 @@
 
 ### For players
 
+- **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
+- **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
+  - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
+  - an own slider for sonar and sea life (the game ties them to its Environment slider)
 - **Disable All Mods works in the same start**: after a start that did not finish, Keel starts none of the mods you just switched off
   - why: Keel read the mod list before the game asked, so the mod that broke the last start ran once more
   - the same for mods you disable in the game's version question
@@ -25,8 +29,31 @@
 
 ### For mod authors
 
+- **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
+  - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
+  - works with any mod, also without a reference to Keel
+- **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
+  - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
+  - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)
+  - buses with their own slider, the game's sound state, one shared clip cache, playing a clip at a place or on a unit
+  - why: sound mods each patched the game on their own; one interface lets them work side by side and survive game updates
+  - costs nothing until a mod asks: game parts are hooked only for the names a mod observes
+  - replace, mute, shape, layer and take over the game's sounds, per point as far as the game lets Keel reach them
+  - one speech net for every spoken line: priority, cut-in, stale lines, repeats, ducking of mod buses
+  - speech channels, each with its own side (left, right, middle) and its own number of voices at once
+  - a warning also cuts a less urgent line of its own speaker, not only one on a full channel
+  - weapon sounds (booster, sustainer, exhaust, far, propeller) are found: the game's fields were read under wrong names
+  - `weapon.booster` is the drop weapons' own source (sonobuoys); a missile's booster is an effect, `effect.<booster effect>`
+  - decoded clips that stay loaded while a mod builds a sound, sounds that play through pause, lines a cut-in never cuts
+  - voice lines and radio sequences: replace their clips, mute them, or take them over and speak them yourself
 - **After a start that did not finish, no mod code runs before the player has answered** the game's question whether to disable all mods
   - `StartEarly` and `BlockingStart` mods start with the others in that one start, `Prepare` helpers and compat packs run after the answer
+
+### Under the hood
+
+- **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
+- **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
+- **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
 
 ## 0.9.1 - 2026-12-22 - the mod list stays whole
 

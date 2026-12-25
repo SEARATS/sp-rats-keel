@@ -23,6 +23,7 @@ dotnet test tests/SeaPowerKeel.Tests -c Release            # tools/run-tests.ps1
 powershell -File tools/style-check.ps1                       # -Fix applies the changes
 dotnet run -c Release --project tools/offline-check -- --selftest "<Managed>" "<Sea Power>\BepInEx\core"
 dotnet run -c Release --project tools/offline-check -- --inicheck "<Managed>"
+dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 dotnet run -c Release --project tools/offline-check -- "<Managed>" "<Sea Power>\BepInEx\core" "<folder with mod copies>"
 ```
 
@@ -33,6 +34,7 @@ dotnet run -c Release --project tools/offline-check -- "<Managed>" "<Sea Power>\
 | Style check | whitespace, line breaks and unused usings against `.editorconfig`; run on every PR |
 | `--selftest` | Keel's own logic on stand-in mods (scanner, entry point, start order, `[ACConfig]`, Anchor Chain hand-over) and the parts that need the game's DLLs, about 340 checks |
 | `--inicheck` | whether the game's `IniHandler` still has what `[ACConfig]` needs |
+| `--audiocheck` | whether the game still has every part [Keel Audio](audio.md) hooks or reads; a FAIL names the sound points and events lost |
 | A mod folder | how Keel treats real mods (missing members, start order); copy Workshop items into a temp folder first |
 
 ## 3. Keel in the test machine

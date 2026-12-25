@@ -95,7 +95,7 @@ internal static class WhatsNew
     public static void MarkOk(Dictionary<string, SeenMod> now, IEnumerable<PluginEntry> plugins)
     {
         foreach (PluginEntry p in plugins)
-            if (p.Folder != null && now.TryGetValue(KeyOf(p.Folder), out SeenMod m) && p.State == PluginState.Running)
+            if (p.Folder != null && now.TryGetValue(KeyOf(p.Folder), out SeenMod m) && p.State is PluginState.Running or PluginState.StandingDown)
                 m.Ok.Add(p.Guid);
     }
 
