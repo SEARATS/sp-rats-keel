@@ -26,5 +26,5 @@
 | `Loading window.Scale` | `0` | Size; 0 = by the game window's height (1.5 on a 4K screen) |
 | `Loading window.Opacity` | `0.92` | 0.4 to 1 |
 | `Loading window.SecondsAfterLastMod` | `2` | The full window stays this long after every mod has started, then glides to the corner |
-| `Loading window.LongestSeconds` | `300` | The full window is done this long after the game process started, whatever happens |
+| `Loading window.LongestSeconds` | `300` | The full window is done after this many seconds of loading, counted from the start of the game process; time a question to you is open does not count |
 | `Loading window.ClickHides` | `true` | A click hides the full window; a click on the summary opens Keel's report, its x button collapses the summary to a Keel report button, which has its own x |

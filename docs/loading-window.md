@@ -49,7 +49,11 @@ Unity redraws**, IMGUI included (Keel's own report window and notice are IMGUI f
   `i/n` counts the mods still waiting when the start phase began. The window shows "Starting 17/19: VopSound 1.96.29  8 s" and the bar
   fills exactly. The line is in `Keel-log.txt` too, so a log shows which mod was running when the game stood still. (A mod that goes on
   working after its start returns, like Dynamic Campaign Mod's patching, delays the *next* step: the window then names the next mod.)
-- **Ends by itself.** When the game draws the card (hand-over), or on its × there; the full window also ends after the longest time (300 s from the process start).
+- **Ends by itself.** When the game draws the card (hand-over), or on its × there; the full window also ends after the longest time (300 s of loading from the process start).
+- **Waits with the player.** While a message box is open on the game's load screen (the question whether to disable all mods, the version
+  question, an error box) or Keel asks about a compat pack, the last line says "Waiting for your answer", and that time does not count
+  towards the longest time. Keel looks for such a box four times a second (`KeelHost.LookForQuestion`). The progress box of a Workshop
+  update is no question.
 
 What it gets: from Keel, its start, the mod list, the load screen's end, the folders that are on, the plugins found, each `Starting`, each
 mod's result (`ReportFormat.Tag`: RUNNING, ERRORS, FAILED, NOT STARTED, SKIPPED, OTHER LOADER) and `Done`; from the logs, Anchor Chain's

@@ -386,6 +386,7 @@ internal static partial class SelfTest
             ("FileManager.directories", files?.GetField("directories", any) != null),
             ("LoadScreen.windowHost", game.GetType("SeaPower.LoadScreen")?.GetField("windowHost", any) != null),
             ("WindowHost.Windows", typeof(System.Collections.ICollection).IsAssignableFrom(game.GetType("SeapowerUI.WindowHost")?.GetProperty("Windows")?.PropertyType)),
+            ("MessageBoxViewModel", game.GetType("SeapowerUI.ViewModels.MessageBoxViewModel") != null),
             ("Utils.openPersistentIniFile", game.GetType("SeaPower.Utils")?.GetMethod("openPersistentIniFile", any, null, open, null) != null),
             ("SteamManager.Initialized", game.GetType("SteamManager")?.GetProperty("Initialized")?.PropertyType == typeof(bool)),
             ("SteamUGC.GetItemState", ugc?.GetMethod("GetItemState")?.ReturnType == typeof(uint)),

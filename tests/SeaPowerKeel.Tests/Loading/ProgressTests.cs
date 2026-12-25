@@ -6,7 +6,10 @@ namespace SeaPowerKeel.Tests.Loading;
 
 public class ProgressTests
 {
-    private readonly Progress progress = new(() => 0);
+    private readonly Progress progress;
+    private double now;
+
+    public ProgressTests() => progress = new(() => now);
 
     [Fact]
     public void The_card_counts_every_mod_by_its_state()
@@ -83,6 +86,59 @@ public class ProgressTests
         progress.SwitchedOff("good", "A 1.0");
 
         Assert.Equal((0, 1, 1), (progress.Take(0).Running, progress.Take(0).NotStarted, progress.Take(0).Skipped));
+    }
+
+    private void At(double seconds, string question)
+    {
+        now = seconds;
+        progress.Waiting(question);
+    }
+
+    [Fact]
+    public void While_a_question_is_open_the_window_waits_for_the_player()
+    {
+        At(20, "a message box");
+        now = 400;
+
+        Progress.Snapshot s = progress.Take(0);
+
+        Assert.Equal("Waiting for your answer: a message box", Overlay.Foot(s).text);
+        Assert.Equal((20, 400), (s.Loading, s.Elapsed));
+    }
+
+    [Fact]
+    public void Time_with_a_question_open_is_no_loading_time()
+    {
+        At(20, "first");
+        At(200, "first");           // looked at again: still the same question
+        At(320, null);
+        At(330, "second");
+        At(400, "third");
+        At(530, null);
+        now = 540;
+
+        Assert.Equal((40, 540), (progress.Take(0).Loading, progress.Take(0).Elapsed));
+    }
+
+    [Fact]
+    public void The_answer_is_the_last_message()
+    {
+        At(20, "a message box");
+        At(320, null);
+        now = 323;
+
+        Progress.Snapshot s = progress.Take(0);
+
+        Assert.Equal(3, s.Idle);
+        Assert.StartsWith("Still loading", Overlay.Foot(s).text);
+    }
+
+    [Fact]
+    public void No_question_is_no_message()
+    {
+        At(100, null);
+
+        Assert.Equal((100, 100), (progress.Take(0).Idle, progress.Take(0).Loading));
     }
 
     [Fact]

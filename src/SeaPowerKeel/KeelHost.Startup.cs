@@ -256,6 +256,16 @@ internal sealed partial class KeelHost
             Say($"Start-up load screen done (waited {wait.Elapsed.TotalSeconds:0.0} s).", (w, l) => w.LoadScreenDone(l));
     }
 
+    private GameMessage packQuestion;      // Keel's question about a compat pack, while it is open
+
+    // Tells the loading window whether a question is open. Looked up and not told by each box: the game has several, and closes them in
+    // several ways (a button, the X, a new load). Only while the game loads: later it can be without a load screen, and the search for
+    // one costs a frame. A box left behind on a load screen that is done is not on screen any more.
+    private void LookForQuestion() => Loading.LoadingWindow.Waiting(
+        packQuestion != null ? "Keel asks about a compat pack"
+        : (!done || hotLoading) && GameState.LoadScreenAsks() && !GameState.StartupDone() ? "a message box in the game window"
+        : null);
+
     // Before any mod is touched: the mod setups, What's new, what the last session left (so a mod that took the game down cannot
     // do it again), and the pack check on its own thread (on a first start it reads the head of every picture and sound).
     private void LookBeforeStart(List<ModFolder> enabled, bool early)
@@ -481,13 +491,10 @@ internal sealed partial class KeelHost
             Label = d.Label, Sha256 = d.Sha256, TrustedSha256 = trusted.TryGetValue(d.Id, out string old) ? old : null,
             Claimed = CompatPackPass.ClaimedIn(d, plugins, libraries), Held = Math.Max(0, held - 1), FailClosed = d.FailClosed,
         }).ToList();
-        GameMessage box = GameMessage.Open(CompatPackText.Question(asks), "Trust", "Play without", "Later");
-        // The loading window says Keel waits for a click, not "still loading" (seen in the VM 2026-11-30).
-        if (box != null)
-            Loading.LoadingWindow.WaitingFor = "Keel asks about a compat pack (in the game window)";
+        GameMessage box = packQuestion = GameMessage.Open(CompatPackText.Question(asks), "Trust", "Play without", "Later");
         while (box != null && box.IsOpen)
             yield return null;
-        Loading.LoadingWindow.WaitingFor = null;
+        packQuestion = null;
         log.LogInfo($"Compat pack question: {(box == null ? "the game could not show it" : box.Answer switch { 0 => "Trust", 1 => "Play without", _ => "Later" })} ({string.Join(", ", asking.Select(d => d.Id))}).");
         if (box?.Answer == 0)
             asking.ForEach(TrustCompatPack);
