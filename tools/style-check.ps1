@@ -15,6 +15,7 @@ $env:BepInExCore = $public.BepInExCore
 
 $projects = @(
     'src\SeaPowerKeel\SeaPowerKeel.csproj',
+    'src\SeaPowerKeel.Audio\SeaPowerKeel.Audio.csproj',
     'src\SeaPowerKeel.Stub\SeaPowerKeel.Stub.csproj',
     'src\SeaPowerKeel.Patcher\SeaPowerKeel.Patcher.csproj',
     'src\SeaPowerKeel.Setup\SeaPowerKeel.Setup.csproj',

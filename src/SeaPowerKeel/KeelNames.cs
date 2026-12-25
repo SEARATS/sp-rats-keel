@@ -54,6 +54,7 @@ internal static class KeelNames
     public const string StubFile = "SeaPowerKeel.Stub.dll";
     public const string PatcherFile = "SeaPowerKeel.Patcher.dll";
     public const string LoaderFile = "SeaPowerKeel.dll";
+    public const string AudioFile = "SeaPowerKeel.Audio.dll";
     public const string AnchorChainPreloaderFile = "AnchorChain.Preloader.dll";
     public const string PluginCacheFile = "chainloader_typeloader.dat";
 }

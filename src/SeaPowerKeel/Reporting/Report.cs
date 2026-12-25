@@ -11,13 +11,16 @@ internal static class Report
 
     public static int CountOrderWarnings(IEnumerable<PluginEntry> all) => all.Count(p => p.LoadOrderWarning != null);
 
+    public static int CountStandingDown(IEnumerable<PluginEntry> all) => all.Count(p => p.State == PluginState.StandingDown);
+
     public static List<(string text, Tone tone)> SummaryParts(IReadOnlyCollection<PluginEntry> all) => ReportFormat.Summary(
-        all.Count(p => ReportFormat.IsRunning(p.State)),
+        all.Count(p => ReportFormat.IsRunning(p.State)) - CountStandingDown(all),
         all.Count(p => p.State == PluginState.RunningWithErrors),
         all.Count(p => p.State == PluginState.Failed),
         all.Count(p => p.State == PluginState.NotStarted),
         all.Count(p => p.State == PluginState.LeftToAnchorChain),
-        CountOrderWarnings(all));
+        CountOrderWarnings(all),
+        CountStandingDown(all));
 
     public static string Summary(IReadOnlyCollection<PluginEntry> all) =>
         string.Join(ReportFormat.SummarySeparator, SummaryParts(all).Select(part => part.text));
@@ -69,16 +72,17 @@ internal static class Report
         return sb.ToString();
     }
 
-    /// <summary>Problems first, then running, then the rest; each group in start/mod-list order.</summary>
+    /// <summary>Problems first, then mods that stand down, then running, then the rest; each group in start/mod-list order.</summary>
     public static IEnumerable<PluginEntry> Sorted(IEnumerable<PluginEntry> all) =>
         all.OrderBy(p => p.State switch
         {
             PluginState.Failed => 0,
             PluginState.NotStarted => 1,
             PluginState.RunningWithErrors => 2,
-            PluginState.Running => 3,
-            PluginState.LeftToAnchorChain => 4,
-            _ => 5,
+            PluginState.StandingDown => 3,
+            PluginState.Running => 4,
+            PluginState.LeftToAnchorChain => 5,
+            _ => 6,
         }).ThenBy(p => p.Order);
 
     public static string Short(IList<string> items, int n = 2) =>

@@ -563,7 +563,7 @@ internal sealed class Overlay
     private static (uint color, string mark) Mark(PluginState state) => state switch
     {
         PluginState.Running => (Green, "ok"),
-        PluginState.RunningWithErrors => (Amber, "!"),
+        PluginState.RunningWithErrors or PluginState.StandingDown => (Amber, "!"),
         PluginState.Skipped or PluginState.LeftToAnchorChain => (Dim, "-"),
         _ => (Red, "x"),
     };

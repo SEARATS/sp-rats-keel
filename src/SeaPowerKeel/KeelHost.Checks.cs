@@ -174,8 +174,28 @@ internal sealed partial class KeelHost
     // A mod's result: the log line, and the same result to the loading window as data.
     private void LogResult(PluginEntry p)
     {
-        log.Log(p.State == PluginState.Running ? LogLevel.Info : p.State == PluginState.NotStarted ? LogLevel.Warning : LogLevel.Error, Report.ResultLine(p));
+        log.Log(p.State switch
+        {
+            PluginState.Running => LogLevel.Info,
+            PluginState.NotStarted or PluginState.StandingDown => LogLevel.Warning,
+            _ => LogLevel.Error,
+        }, Report.ResultLine(p));
         Window?.Result(CardId(p), $"{p.Display} {p.Version}", p.State);
+        Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
+    }
+
+    // A mod said it stands down or goes on again. During the start-up the usual result line and report follow anyway.
+    internal void StandDownChanged(PluginEntry p)
+    {
+        if (p.State == PluginState.Pending)
+            return;
+        if (p.StandDownReason != null)
+            log.LogWarning($"STANDS DOWN: {p.Display} {p.Version} - {p.StandDownReason}");
+        else
+            log.LogInfo($"GOES ON: {p.Display} {p.Version}");
+        Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
+        if (done)
+            WriteReport();
     }
 
     private static string CardId(PluginEntry p) => $"{p.Guid}\n{Path.GetFullPath(p.Dll)}";

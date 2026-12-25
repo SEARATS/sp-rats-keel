@@ -189,7 +189,7 @@ internal static class Planner
         foreach (PluginEntry p in all)
         {
             p.LoadOrderWarning = null;
-            if (p.State is (PluginState.Running or PluginState.RunningWithErrors) && p.Folder != null && enabled.ContainsKey(p.Folder.Path))
+            if (ReportFormat.IsRunning(p.State) && p.Folder != null && enabled.ContainsKey(p.Folder.Path))
                 active.Add(p);
         }
 

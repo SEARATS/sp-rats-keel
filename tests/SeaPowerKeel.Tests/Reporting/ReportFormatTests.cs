@@ -16,6 +16,7 @@ public class ReportFormatTests
     [InlineData("NotStarted", "NOT STARTED")]
     [InlineData("Skipped", "SKIPPED")]
     [InlineData("LeftToAnchorChain", "OTHER LOADER")]
+    [InlineData("StandingDown", "STANDING DOWN")]
     [InlineData("Pending", "WAITING")]
     public void Each_state_has_its_own_tag(string stateName, string tag)
     {
@@ -56,6 +57,7 @@ public class ReportFormatTests
     [InlineData("Running", false)]
     [InlineData("Skipped", false)]
     [InlineData("LeftToAnchorChain", false)]
+    [InlineData("StandingDown", false)]
     [InlineData("Pending", false)]
     public void Only_failed_not_started_and_errors_are_problems(string stateName, bool problem)
     {
@@ -67,6 +69,7 @@ public class ReportFormatTests
     [Theory]
     [InlineData("Running", true)]
     [InlineData("RunningWithErrors", true)]
+    [InlineData("StandingDown", true)]
     [InlineData("Failed", false)]
     [InlineData("NotStarted", false)]
     public void A_mod_with_later_errors_still_counts_as_running_but_a_failed_one_does_not(string stateName, bool running)
@@ -95,7 +98,7 @@ public class ReportFormatTests
     [Fact]
     public void Summary_always_starts_with_the_running_count_and_leaves_zero_groups_out()
     {
-        var parts = ReportFormat.Summary(17, 0, 0, 0, 0, 0);
+        var parts = ReportFormat.Summary(17, 0, 0, 0, 0, 0, 0);
 
         Assert.Equal(new[] { ("17 running", Tone.Good) }, parts.ToArray());
     }
@@ -103,12 +106,13 @@ public class ReportFormatTests
     [Fact]
     public void Summary_words_and_tones_follow_each_group()
     {
-        var parts = ReportFormat.Summary(5, 1, 2, 3, 4, 6);
+        var parts = ReportFormat.Summary(5, 1, 2, 3, 4, 6, 7);
 
         Assert.Equal(new[]
         {
             ("5 running", Tone.Good),
             ("1 with errors", Tone.Warning),
+            ("7 standing down", Tone.Warning),
             ("2 failed", Tone.Problem),
             ("3 not started", Tone.Problem),
             ("4 left to another loader", Tone.OtherLoader),
@@ -130,7 +134,7 @@ public class ReportFormatTests
     [Fact]
     public void A_counts_line_the_summary_wrote_is_always_recognised()
     {
-        string line = string.Join(ReportFormat.SummarySeparator, ReportFormat.Summary(3, 1, 1, 1, 1, 1).Select(p => p.text));
+        string line = string.Join(ReportFormat.SummarySeparator, ReportFormat.Summary(3, 1, 1, 1, 1, 1, 1).Select(p => p.text));
 
         Assert.True(ReportFormat.IsCountsLine(line));
     }
