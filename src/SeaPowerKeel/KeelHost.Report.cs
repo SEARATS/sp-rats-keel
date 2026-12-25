@@ -82,7 +82,7 @@ internal sealed partial class KeelHost
         // Helpers fail on the worker during the splash; their notes join the main thread's here, where the report is made.
         while (Preparation.Failures.TryDequeue(out string failed))
             notes.Add(failed);
-        string text = Report.Text(Keel.Plugins, Header(), notes, skippedDlls);
+        string text = Report.Text(Keel.Plugins, Header(), notes, skippedDlls) + Parts.ReportText();
         if (news is { Count: > 0 })
             text += Environment.NewLine + "WHAT'S NEW SINCE THE LAST START" + Environment.NewLine + WhatsNew.Text(news).Replace("\n", Environment.NewLine);
         return text;

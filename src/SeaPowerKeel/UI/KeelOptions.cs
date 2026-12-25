@@ -121,6 +121,18 @@ internal static class KeelOptions
         rows.Header("Logging");
         rows.Check("Write the timestamped log", Entry<bool>("Logging", "TimestampedLog"),
             "BepInEx\\Keel-log.txt: every log line with its time and the mod an exception came from.");
+
+        foreach (Action<OptionsRows> part in Parts.OptionsSections)
+        {
+            try
+            {
+                part(rows);
+            }
+            catch (Exception ex)
+            {
+                Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
+            }
+        }
     }
 
     // One setting, two boxes: the first switches Keel's answer on (Auto), the second, only open while the first is on, widens it to

@@ -810,6 +810,7 @@ internal sealed partial class KeelHost
             }
             Window?.SwitchedOff(CardId(p), $"{p.Display} {p.Version}");
         }
+        Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
         return turnedOff;
     }
 

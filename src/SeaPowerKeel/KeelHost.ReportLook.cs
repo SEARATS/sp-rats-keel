@@ -101,7 +101,7 @@ internal sealed partial class KeelHost
             (PluginState.Running, KeelPalette.Green), (PluginState.RunningWithErrors, KeelPalette.Amber),
             (PluginState.Failed, KeelPalette.Red), (PluginState.NotStarted, KeelPalette.Red),
             (PluginState.Skipped, KeelPalette.Muted), (PluginState.LeftToAnchorChain, KeelPalette.Blue),
-            (PluginState.Pending, KeelPalette.Muted),
+            (PluginState.StandingDown, KeelPalette.Amber), (PluginState.Pending, KeelPalette.Muted),
         })
             statusStyles[state] = StatusText(color);
     }
@@ -122,7 +122,7 @@ internal sealed partial class KeelHost
     private GUIStyle compactRowStyle, fileStyle, cardStyle;
     private const int RowInset = 8;
     private float VersionWidth => Mathf.Min(64, window.width * 0.09f);
-    private float StatusWidth => Mathf.Min(100, window.width * 0.13f);
+    private float StatusWidth => Mathf.Min(112, window.width * 0.13f);
     private float NameWidth => window.width * 0.30f;
     private float SourceWidth => Mathf.Min(132, window.width * 0.19f);
 
@@ -142,7 +142,7 @@ internal sealed partial class KeelHost
                     singlePlugin ? entry.Display : title);
             return;
         }
-        bool open = expandedPacks.TryGetValue(pack.Key, out bool selected) ? selected : problems > 0;
+        bool open = expandedPacks.TryGetValue(pack.Key, out bool selected) ? selected : problems + Report.CountStandingDown(pack) > 0;
         string total = $"{dlls} {(dlls == 1 ? "DLL" : "DLLs")}" + (problems > 0 ? $"  ·  {problems} {(problems == 1 ? "issue" : "issues")}" : "");
         float nameOffset = RowInset + VersionWidth + StatusWidth;
         float titleHeight = nameStyle.CalcHeight(new GUIContent(title), NameWidth);
@@ -208,7 +208,7 @@ internal sealed partial class KeelHost
         if (showDll && p.Sha256.Length > 0)
             GUILayout.Label($"SHA-256 {p.Sha256}  ·  as in the release's file list", sourceStyle);
         if (!string.IsNullOrEmpty(p.Reason))
-            GUILayout.Label(p.Reason, bodyStyle);
+            GUILayout.Label(p.Reason, p.State == PluginState.StandingDown ? warnStyle : bodyStyle);
         if (p.PreparedBy != null)
             GUILayout.Label($"Changed by {p.PreparedBy}{(p.PreparedAudit != null ? ": " + p.PreparedAudit : "")}; image SHA-256 {FileHash.Short(p.PreparedSha256)}", bodyStyle);
         foreach (string w in p.Warnings)

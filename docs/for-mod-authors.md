@@ -338,6 +338,36 @@ build (the same check as `modtool compat`):
 
 Players can switch to `Strict` (any missing use or patch target keeps the DLL out) or `Off` in `BepInEx\config\dev.sewerlabs.seapowerkeel.cfg`.
 
+## Audio: Keel Audio
+
+- **Every sound of the game by name, for every mod**: observe ship, aircraft and weapon loops, effects, voice lines, radio,
+  music and interface sounds, react to game events (alerts, missiles inbound, hits, fire, flooding), add a bus with its own
+  slider, load and play clips; replace, mute, shape, layer or take over the game's own sounds; speak lines on one shared
+  speech net. Reference `SeaPowerKeel.Audio.dll` from Keel's folder: [audio.md](audio.md)
+- Several sound mods then work side by side, and a game update that moves a sound is fixed once in Keel
+
+## Standing down: your mod runs but does nothing for now
+
+- **Tell Keel when your mod switches itself off** (another mod does the same job, a part it needs is missing). Without it the
+  report says `RUNNING` and the player looks for the fault in vain
+- Shown as **`STANDING DOWN`** with your reason: the report window and `Keel-report.txt`, the log, and an amber line on the main menu
+  card. It is not an error: no crash report names your mod for it
+
+```csharp
+Keel.StandDown("your.plugin.guid", "R.A.T.S. Radio 1.x has these features itself. Update it to use this mod.");
+Keel.Resume("your.plugin.guid");      // works again
+```
+
+- One plain sentence that also says what the player can do; call it on the game's main thread, during the start or later
+- Decide it when you can really know: a mod that starts after yours is not there yet in your entry point
+- `Keel.IsRunning(guid)` is false for a mod that stands down; mods that depend on it still start
+- Keel absent or older: call it by reflection, then nothing happens there
+
+```csharp
+Type keel = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "SeaPowerKeel")?.GetType("SeaPowerKeel.Keel");
+keel?.GetMethod("StandDown", new[] { typeof(string), typeof(string) })?.Invoke(null, new object[] { guid, reason });
+```
+
 ## Errors
 
 Keel's next release adds optional runtime diagnostic scopes (on `main` now):
