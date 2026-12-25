@@ -43,6 +43,7 @@
 
 ### Under the hood
 
+- **No release without a clean virus scan**: GitHub checks every file of a release on VirusTotal; if one is flagged or has no result, the release becomes a draft again and nothing goes to nuget.org
 - **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
 - **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
 - **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
