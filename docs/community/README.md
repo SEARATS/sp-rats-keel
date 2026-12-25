@@ -16,4 +16,4 @@ Notes for players, mod authors and partners: how we work together, who is on boa
 | [realistic-player-experience.md](realistic-player-experience.md) | A curated, stable set of mods as one meta-mod (by lukexcom, PR #7) |
 | [mod-stewardship.md](mod-stewardship.md) | A foundation that looks after mods whose authors have left (by lukexcom, PR #7) |
 
-- Talk about any of it in Discord `#proposals`, one thread per topic
+- Talk about any of it in Discord `#modding-forum`, one post per topic

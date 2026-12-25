@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--The NuGet package mod authors reference. It compiles nothing itself: tools\pack-nuget.ps1 builds Keel first and hands over
+      its version, its reference assembly and Anchor Chain's library.-->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <PackageId>Keel.ModLoader</PackageId>
+    <Version>$(KeelVersion)</Version>
+    <Authors>Ratte</Authors>
+    <Description>Build Sea Power mods for Keel without copying DLLs around: Anchor Chain's library ([ACPlugin], IAnchorChainMod), Keel's public API and the matching HarmonyX. Compile-only, nothing ends up in your mod's build.</Description>
+    <PackageTags>seapower modding keel anchorchain harmony</PackageTags>
+    <PackageProjectUrl>https://github.com/SEARATS/sp-rats-keel</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SEARATS/sp-rats-keel</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)..\dist\nuget</PackageOutputPath>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!--The package has only ref\ files on purpose: a lib\ file would be copied into mods.-->
+    <NoWarn>$(NoWarn);NU5128;NU5131</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--Exactly the version in the BepInEx release of tools\bepinex.ps1 (pack-nuget.ps1 compares them): the game runs that one.-->
+    <PackageReference Include="HarmonyX" Version="[$(HarmonyXVersion)]" ExcludeAssets="runtime" PrivateAssets="none" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(KeelReference)" Pack="true" PackagePath="ref\netstandard2.1" />
+    <None Include="$(AnchorChainReference)" Pack="true" PackagePath="ref\netstandard2.1" />
+    <None Include="..\LICENSE" Pack="true" PackagePath="" />
+    <None Include="..\lib\THIRD-PARTY.txt" Pack="true" PackagePath="THIRD-PARTY.txt" />
+    <None Include="README.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+  <Target Name="NeedsKeelBuild" BeforeTargets="Restore;CollectPackageReferences;GenerateNuspec">
+    <Error Condition="'$(KeelVersion)' == '' Or '$(HarmonyXVersion)' == '' Or !Exists('$(KeelReference)') Or !Exists('$(AnchorChainReference)')" Text="Run tools\pack-nuget.ps1: it builds Keel first and passes its files on." />
+  </Target>
+
+</Project>

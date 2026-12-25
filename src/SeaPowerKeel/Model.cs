@@ -54,6 +54,10 @@ internal sealed class PluginEntry
 
     public PluginState State = PluginState.Pending;
     public string Reason = "";
+    /// <summary>The copy of the same plugin that runs instead of this one, or null (Planner).</summary>
+    public PluginEntry DuplicateOf;
+    /// <summary>Kept out because of another mod (a dependency, a conflict): decided anew when the player switches mods off (Planner).</summary>
+    public bool StoppedByPlan;
     public readonly List<string> Warnings = new();
     public string LoadOrderWarning;
     /// <summary>Why the mod says it does nothing for now (<see cref="Keel.StandDown"/>), or null.</summary>
@@ -114,6 +118,8 @@ internal sealed class PluginEntry
     {
         State = state;
         Reason = reason;
+        DuplicateOf = null;
+        StoppedByPlan = false;
     }
 }
 

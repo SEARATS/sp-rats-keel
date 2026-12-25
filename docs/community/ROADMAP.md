@@ -1,6 +1,6 @@
 # Keel roadmap
 
-This file is the plan and lives here on GitHub. It is discussed in Discord: one thread per wave in `#proposals`, and the
+This file is the plan and lives here on GitHub. It is discussed in Discord: one post per wave in `#modding-forum`, and the
 `#roadmap` post links here.
 
 ## Wave 0: ship what is already done
@@ -40,7 +40,7 @@ Who we start with (partners, wanted modders): [partner-mods.md](partner-mods.md)
 - [ ] Safety check at load: the report lists what each mod's code can reach (start programs, the network, files outside
   the game and its save folder, the registry, code loaded from bytes), and Keel asks once before such a mod starts the
   first time. A .NET mod cannot be fully fenced in inside the game: Keel makes this visible, it cannot make it impossible
-- [ ] After each game update a post in `#game-updates`: what changed and when Keel's update is out
+- [ ] After each game update a post in `#announcements`: what changed and when Keel's update is out
 
 ## Wave 3: the stable mod API, built from parts
 

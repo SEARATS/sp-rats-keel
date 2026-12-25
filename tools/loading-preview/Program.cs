@@ -85,7 +85,7 @@ internal static class Program
         else if (line.StartsWith("Start-up load screen done")) progress.LoadScreenDone(line);
         else if (line.StartsWith("The game's mod list is there")) progress.ModListThere(line);
         else if (line.Contains(" mod folders are on")) progress.FoldersOn(line);
-        else if ((m = Result.Match(line)).Success && ReportFormat.TryParseTag(m.Groups[1].Value, out PluginState state)) progress.Result(m.Groups[2].Value, state);
+        else if ((m = Result.Match(line)).Success && ReportFormat.TryParseTag(m.Groups[1].Value, out PluginState state)) progress.Result(m.Groups[2].Value, m.Groups[2].Value, state);
     }
 
     /// <summary>Smoke test of the real window thread: opens it far off every monitor, feeds a few lines, ends it with Keel's "Done" line.</summary>
@@ -99,7 +99,7 @@ internal static class Program
         for (int i = 0; i < 50 && !overlay.Opened && warning == null; i++) System.Threading.Thread.Sleep(100);
         Console.WriteLine("opened: " + overlay.Opened + (warning != null ? "  warning: " + warning : ""));
         progress.Found(3);
-        progress.Result("Test Mod 1.0", PluginState.Running);
+        progress.Result("test", "Test Mod 1.0", PluginState.Running);
         if (handOff)
         {
             LoadingWindow.PreparationStatus = "Indexing loadout definitions";

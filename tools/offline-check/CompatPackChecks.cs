@@ -9,6 +9,7 @@ using SeaPowerKeel.Crash;
 using SeaPowerKeel.Discovery;
 using SeaPowerKeel.CompatPacks;
 using SeaPowerKeel.Reporting;
+using SeaPowerKeel.Running;
 using SeaPowerKeel;
 
 // Compat packs (CompatPackPass.cs) on stand-in DLLs made with Mono.Cecil: a plugin, a library, a compat pack that only declares itself and its
@@ -27,6 +28,7 @@ internal static class CompatPackChecks
         public Dictionary<string, string> Index = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string> Loaded = new();
         public Dictionary<string, string> Pins = new(StringComparer.OrdinalIgnoreCase);
+        public List<(string Published, string Image)> Answers = new();      // what the pass told the library index, in order
         public List<SkippedDll> Skipped = new();
         public CrashGuard Crash;
         public PluginEntry A => Plugins.Single(p => p.Guid == "a");
@@ -71,6 +73,7 @@ internal static class CompatPackChecks
                 ManagedPath = managed, BepInExCore = core, GameVersion = "0.9.3-test", NativeSha256 = f.Native, CacheRoot = f.Cache,
                 Load = _ => typeof(KeelTestCompatPack).Assembly, IndexedPath = n => f.Index.TryGetValue(n, out string p) ? p : null,
                 SetIndex = (n, p) => { if (p == null) f.Index.Remove(n); else f.Index[n] = p; },
+                Replaced = (published, image) => f.Answers.Add((published, image)),
                 LoadedFrom = n => f.Loaded.TryGetValue(n, out string at) ? at : null, Skipped = f.Skipped, Crash = f.Crash,
                 Pin = (path, sha) => f.Pins[Path.GetFullPath(path)] = sha, ModsRunning = () => modsRunning,
             };
@@ -115,6 +118,7 @@ internal static class CompatPackChecks
         check(use.A.PreparedDll == Path.GetFullPath(use.Image("A.dll")) && use.A.LoadPath == use.A.PreparedDll && use.A.Dll == original && use.A.Sha256 == originalSha
               && use.A.PreparedSha256 == FileHash.Sha256(use.Image("A.dll")) && use.A.State == PluginState.Pending,
             "Use on a claimed DLL: Keel loads the image, while Dll and its SHA-256 stay the published file's");
+        check(use.Answers.SequenceEqual(new[] { (use.A.Dll, use.A.PreparedDll) }), "the library index is told which image stands for the published file");
         check(use.Index["A"] == use.A.PreparedDll && CompatPackPass.SourceOf(use.A.PreparedDll) == original, "the library index hands out the image, and Keel.SourceOf names the published file");
         check(run.Notes.Any(n => n.Contains("trusted") && n.Contains("1 claimed, 1 changed")), "the compat pack's summary note counts what it did");
         string report = Report.Text(use.Plugins, "test", run.Notes);
@@ -225,6 +229,11 @@ internal static class CompatPackChecks
         check(keptCompanion.A.State == PluginState.Pending && keptCompanion.A.LoadFirst.Count == 1
               && keptCompanion.Index["C"] == Path.GetFullPath(keptCompanion.Image("C.dll")) && CompatPackPass.SourceOf(keptCompanion.Image("C.dll")) == Path.Combine(keptCompanion.Libs.Path, "C.dll"),
             "a companion kept out on its own, with its image loaded first: the library index hands out the image, never the published file");
+        var companionIndex = new LibraryIndex();
+        foreach ((string published, string image) in keptCompanion.Answers)
+            companionIndex.Replace(published, image);
+        companionIndex.Change(new[] { keptCompanion.Libs }, Array.Empty<ModFolder>(), new[] { keptCompanion.Mods, keptCompanion.Loader }, new List<SkippedDll>());
+        check(!companionIndex.HasSource(keptCompanion.A.LoadFirst[0], new[] { keptCompanion.Libs }), "its folder switched off: the image loaded first has no source left");
 
         // Holds.
         Reset();
@@ -264,6 +273,11 @@ internal static class CompatPackChecks
         check(copies.A.State == PluginState.Pending && copies.A.LoadFirst.Count == 1 && CompatPackPass.SourceOf(copies.Image("C.dll")) == Path.Combine(copies.Libs.Path, "C.dll")
               && copies.Index["C"] == Path.GetFullPath(copies.Image("C.dll")),
             "two identical copies of a claimed companion: the image is accepted, its source is the first copy offered, and the lookup hands out the image");
+        var copiesIndex = new LibraryIndex();
+        foreach ((string published, string image) in copies.Answers)
+            copiesIndex.Replace(published, image);
+        copiesIndex.Change(new[] { copies.Libs }, Array.Empty<ModFolder>(), new[] { copies.Mods, copies.Loader, libs2 }, new List<SkippedDll>());
+        check(copiesIndex.HasSource(copies.A.LoadFirst[0], new[] { copies.Libs }), "one of the two folders switched off: the image still has the other one");
 
         // A load-first file's hash is the one Keel validated; no audit leaves out ": audit".
         Reset();

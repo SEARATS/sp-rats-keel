@@ -38,6 +38,8 @@ internal sealed class CompatPackPass
     public Func<string, Assembly> Load = Assembly.LoadFrom;
     public Func<string, string> IndexedPath = _ => null;     // Runner's library index: assembly name -> path
     public Action<string, string> SetIndex = (_, _) => { };  // null path: out of the index
+    /// <summary>What became of a published file: the image to use for it, or null when it is kept out (Runner's library index).</summary>
+    public Action<string, string> Replaced = (_, _) => { };
     /// <summary>An image Keel validated and its SHA-256: Runner loads that file only while it still has this hash.</summary>
     public Action<string, string> Pin = (_, _) => { };
     public Func<string, string> LoadedFrom = LocationLoaded;
@@ -593,6 +595,7 @@ internal sealed class CompatPackPass
         if (indexed == null || SamePath(indexed, d.Path))
             SetIndex(name, image);
         AddSource(image, d.Path);
+        Replaced(d.Path, image);
         foreach (PluginEntry e in d.Entries ?? new List<PluginEntry>())
         {
             e.PreparedDll = image;
@@ -620,6 +623,9 @@ internal sealed class CompatPackPass
         if (!o.FirstSources.TryGetValue(first, out Dll source))
             return;
         AddSource(first, source.Path);
+        // Another folder with the same file: the image stands for that one too, also when this folder is switched off.
+        foreach (Dll same in dlls.Where(x => x.Sha256 == source.Sha256 && !x.NoCompatPack))
+            Replaced(same.Path, first);
         // As for Use: a mod that asks for the companion by name gets the image, never a published copy of it (the companion's own
         // entry may be kept out, and the index may point at another copy of the same file).
         string companion = System.IO.Path.GetFileNameWithoutExtension(source.Path), at = IndexedPath(companion);
@@ -636,6 +642,7 @@ internal sealed class CompatPackPass
         Held.Add(($"{mod} ({System.IO.Path.GetFileName(d.Path)})", ShortReason(reason, p: null)));
         if (SamePath(IndexedPath(name), d.Path))
             SetIndex(name, null);
+        Replaced(d.Path, null);
         if (!d.IsLibrary)
         {
             foreach (PluginEntry e in d.Entries.Where(e => e.State == PluginState.Pending))

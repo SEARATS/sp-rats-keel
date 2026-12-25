@@ -1,6 +1,9 @@
 # Posts new pull requests and new issues to the Drydock's #github-feed.
 # Only "opened": the plain GitHub webhook posted every edit, push and CI job.
 # pull_request_target so PRs from forks get the secret too; it checks out no code.
+# GitHub blocks that event on public repos since 2026-12-02 (startup_failure), so the repo
+# needs a policy under Settings > Actions > Policies: this file only, events issues and
+# pull_request_target. Keep it that narrow, and never check out or run a PR's code here.
 name: Discord feed
 
 on:

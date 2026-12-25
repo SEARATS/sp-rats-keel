@@ -374,7 +374,7 @@ internal static partial class SelfTest
         return api.Missing.Any(m => !m.Contains("string overload")) || list.Count > 0 ? 1 : 0;
     }
 
-    // What ModListKeeper, SteamItems and GameState.ListedWorkshopItems look up by name.
+    // What ModListKeeper, SteamItems and GameState (the list, the load screen's boxes) look up by name.
     private static List<string> MissingForModList(Assembly game, Assembly steam)
     {
         const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -384,6 +384,8 @@ internal static partial class SelfTest
         {
             ("FileManager.SaveDirectories", files?.GetMethod("SaveDirectories", any) != null),
             ("FileManager.directories", files?.GetField("directories", any) != null),
+            ("LoadScreen.windowHost", game.GetType("SeaPower.LoadScreen")?.GetField("windowHost", any) != null),
+            ("WindowHost.Windows", typeof(System.Collections.ICollection).IsAssignableFrom(game.GetType("SeapowerUI.WindowHost")?.GetProperty("Windows")?.PropertyType)),
             ("Utils.openPersistentIniFile", game.GetType("SeaPower.Utils")?.GetMethod("openPersistentIniFile", any, null, open, null) != null),
             ("SteamManager.Initialized", game.GetType("SteamManager")?.GetProperty("Initialized")?.PropertyType == typeof(bool)),
             ("SteamUGC.GetItemState", ugc?.GetMethod("GetItemState")?.ReturnType == typeof(uint)),

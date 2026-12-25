@@ -8,19 +8,16 @@
 - **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
   - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
   - an own slider for sonar and sea life (the game ties them to its Environment slider)
-- KeelSetup supports install, status and restore commands. Install and restore preview changes and ask for confirmation. Use `--yes` or `--force` for unattended setup or `--dry-run` to preview only.
-- Setup preserves existing starter and patcher DLLs for restore. Status reports the takeover patcher and whether installation is complete.
-- **Your mod list stays whole while Steam downloads**: Workshop mods the game cannot see yet keep their place and their tick (new setting `Loading.KeepModList`, default on)
-  - why: the game lists only what Steam has ready at that moment and saves exactly that, so one Reload or Restart during a big download emptied the list
-  - Keel's own Restart button and its switching on of required items saved the short list too
-  - mods you unsubscribed and Steam deleted still leave the list; when Steam gives no clear answer, a mod stays in it
-  - *Disable All Mods* after a start that did not finish switches off the missing mods too, however many are missing
-- **Keel offers to put a lost mod list back**: when most of your mods are off or gone at a start, a message box asks *Restore* or *Keep this list*
-  - why: a list emptied while Keel did not run was gone for good, order and ticks
-  - Keel keeps a copy of the last whole list next to the game's `usersettings.ini` (`Keel-modlist.ini`)
-- **Keel says which Workshop mods are missing, and why**: Steam still downloading, or no connection to Steam
-  - most of them missing: a message box with what to do; a few: a line in the report
-  - why: the report only said that the game did not list its mod folders
+- **Disable All Mods works in the same start**: after a start that did not finish, Keel starts none of the mods you just switched off
+  - why: Keel read the mod list before the game asked, so the mod that broke the last start ran once more
+  - the same for mods you disable in the game's version question
+  - the card counts them as skipped, the report names them
+  - What's new does not call them gone, and still names an update that may have broken the last start
+  - a mod that was already running at your answer is named too: it is fully gone only after a restart
+  - Keel no longer starts the mods behind an open question of the game (it did after 3 minutes), also when the game froze for minutes before it asked
+  - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
+  - no library is taken from a mod folder that is off, compat packs do not see it either
+  - the card counts two copies of one mod as two, and an error of one stays when the other goes off
 
 ### For mod authors
 
@@ -41,14 +38,48 @@
   - `weapon.booster` is the drop weapons' own source (sonobuoys); a missile's booster is an effect, `effect.<booster effect>`
   - decoded clips that stay loaded while a mod builds a sound, sounds that play through pause, lines a cut-in never cuts
   - voice lines and radio sequences: replace their clips, mute them, or take them over and speak them yourself
+- **After a start that did not finish, no mod code runs before the player has answered** the game's question whether to disable all mods
+  - `StartEarly` and `BlockingStart` mods start with the others in that one start, `Prepare` helpers and compat packs run after the answer
 
 ### Under the hood
 
-- **Release check result stays in the Actions run**: it no longer writes a block into the release notes; a release text says what changed
-- **#releases posts only the notes** (no install steps or checksum table) and can post a release again by hand
 - **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
 - **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
 - **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
+
+## 0.9.1 - 2026-12-22 - the mod list stays whole
+
+### For players
+
+- **Your mod list stays whole while Steam downloads**: Workshop mods the game cannot see yet keep their place and their tick (new setting `Loading.KeepModList`, default on)
+  - why: the game lists only what Steam has ready at that moment and saves exactly that, so one Reload or Restart during a big download emptied the list
+  - Keel's own Restart button and its switching on of required items saved the short list too
+  - mods you unsubscribed and Steam deleted still leave the list; when Steam gives no clear answer, a mod stays in it
+  - *Disable All Mods* after a start that did not finish switches off the missing mods too, however many are missing
+- **Keel offers to put a lost mod list back**: when most of your mods are off or gone at a start, a message box asks *Restore* or *Keep this list*
+  - why: a list emptied while Keel did not run was gone for good, order and ticks
+  - Keel keeps a copy of the last whole list next to the game's `usersettings.ini` (`Keel-modlist.ini`)
+- **Keel says which Workshop mods are missing, and why**: Steam still downloading, or no connection to Steam
+  - most of them missing: a message box with what to do; a few: a line in the report
+  - why: the report only said that the game did not list its mod folders
+- **KeelSetup works from the command line**: `install`, `restore` and `status` (PR #56)
+  - install and restore show what they change and ask first; `--yes` skips the question, `--dry-run` only shows
+  - starter and patcher DLLs that were there before are kept and come back with restore
+  - status says whether the installation is complete
+
+### For mod authors
+
+- **Build your mod with one NuGet package, `Keel.ModLoader`**: no copied DLLs, on any PC and in GitHub CI
+  - brings Anchor Chain's library, Keel's public API and the HarmonyX version players run; compile-only
+  - the game's DLLs come from Triassic Games' `SeaPower.GameLibs`
+  - the license allows mods to reference it; guide: `docs/for-mod-authors.md`, "Build your mod in CI"
+  - the guide's project file gives reproducible builds: same source, same DLL
+
+### Under the hood
+
+- **NuGet workflow**: every pull request builds the package and a sample mod against it; a published release puts it on nuget.org
+- **Release check result stays in the Actions run**: it no longer writes a block into the release notes; a release text says what changed
+- **#releases posts only the notes** (no install steps or checksum table) and can post a release again by hand
 - Self-test `--inicheck` also looks for the game and Steam members the mod list guard uses; 47 new unit tests for its rules
 
 ## 0.9.0 - 2026-12-03 - just Keel, compat packs, startup prep, start early, Options tab

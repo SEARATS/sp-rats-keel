@@ -72,8 +72,8 @@ public class StandDownTests
     public void The_menu_card_turns_amber_and_does_not_count_it_as_running()
     {
         var progress = new Progress(() => 0);
-        progress.Result("fine", PluginState.Running);
-        progress.Result("quiet", PluginState.StandingDown);
+        progress.Result("fine", "Fine 1.0", PluginState.Running);
+        progress.Result("quiet", "Quiet 1.0", PluginState.StandingDown);
         progress.SetStandingDown(1);
 
         Progress.Snapshot card = progress.Take(0);

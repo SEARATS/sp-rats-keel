@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SeaPowerKeel.Discovery;
+using SeaPowerKeel.Reporting;
 using SeaPowerKeel.UI;
 using UnityEngine;
 
@@ -12,6 +13,35 @@ namespace SeaPowerKeel;
 internal sealed partial class KeelHost
 {
     private string noListNote;      // "the game did not list its mod folders": replaced by the reason when Keel finds it
+    private List<ModFolder> justSwitchedOff = [];      // by the player, in one of the game's questions of this start (What's new)
+
+    // The game's questions during its load screen can switch mods off ("Disable All Mods" after a start that did not finish, the version
+    // question). It then loads again without them, but Keel's list is from before: this gives the folders that are still on.
+    private List<ModFolder> DropSwitchedOff(List<ModFolder> enabled)
+    {
+        List<ModFolder> off = ModListGuard.SwitchedOff(enabled, ModFolders.ReadLoadOrder());
+        if (off.Count == 0)
+            return enabled;
+        log.LogInfo($"Switched off while the game was loading: {off.Count} of {enabled.Count} mod folder(s).");
+        off.ForEach(f => f.Enabled = false);
+        justSwitchedOff = off;
+        List<PluginEntry> mods = Keel.Plugins.Where(p => off.Any(f => SameFolder(f, p.Folder))).ToList();
+        // A compat pack is done before the first mod starts: with early mods its changed copies are in use by now.
+        IEnumerable<string> packs = compatPacks.Where(d => off.Any(f => SameFolder(f, d.Folder)) && Keel.Plugins.Any(p => p.PreparedBy == d.Label))
+                                               .Select(d => $"{d.Label} (compat pack)");
+        string note = ModListText.SwitchedOffNote(
+            mods.Where(p => p.State is PluginState.Pending or PluginState.NotStarted).Select(p => p.Display).Distinct().ToList(),
+            mods.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Display).Concat(packs).Distinct().ToList());
+        TurnOff(off);
+        List<ModFolder> still = enabled.Except(off).ToList();
+        liveRunner?.ChangeFolders(off, [], still, skippedDlls);      // null: no mod has started yet, the index is made later
+        if (note.Length > 0)
+        {
+            notes.Add(note);
+            log.LogInfo(note);
+        }
+        return still;
+    }
 
     // Once per game, when the main menu is up: only then does Steam answer for every item and can the game show a box.
     private IEnumerator LookAfterModList()

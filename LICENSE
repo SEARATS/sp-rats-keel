@@ -46,6 +46,12 @@ ANCHOR CHAIN
    contributors may ship builds of the Work there that the author prepared or approved.
 3. What Anchor Chain's authors contributed to the Work before 2026-11-18 stays under the MIT license.
 
+NUGET PACKAGE
+
+1. The NuGet package Keel.ModLoader, published by the author on nuget.org, counts as an official release.
+2. You may reference it to build your own mods, also in automated builds, and share those mods under
+   any license you like. The package's own files are not to be shared with them.
+
 THIRD-PARTY PARTS
 
 Parts by others keep their own licenses and credits; the repository names them (e.g. THIRD-PARTY.txt,
