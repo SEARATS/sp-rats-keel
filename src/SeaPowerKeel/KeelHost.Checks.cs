@@ -176,11 +176,11 @@ internal sealed partial class KeelHost
     {
         log.Log(p.State switch
         {
-            PluginState.Running => LogLevel.Info,
+            PluginState.Running or PluginState.Skipped => LogLevel.Info,
             PluginState.NotStarted or PluginState.StandingDown => LogLevel.Warning,
             _ => LogLevel.Error,
         }, Report.ResultLine(p));
-        Window?.Result(CardId(p), $"{p.Display} {p.Version}", p.State);
+        Window?.Result(p.Id, $"{p.Display} {p.Version}", p.State);
         Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
     }
 
@@ -197,8 +197,6 @@ internal sealed partial class KeelHost
         if (done)
             WriteReport();
     }
-
-    private static string CardId(PluginEntry p) => $"{p.Guid}\n{Path.GetFullPath(p.Dll)}";
 
     private void Warn(string message)
     {

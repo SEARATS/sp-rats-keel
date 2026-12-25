@@ -84,4 +84,15 @@ public class ProgressTests
 
         Assert.Equal((0, 1, 1), (progress.Take(0).Running, progress.Take(0).NotStarted, progress.Take(0).Skipped));
     }
+
+    [Fact]
+    public void A_second_result_of_one_mod_takes_the_place_of_the_first()
+    {
+        progress.Result("a", "A 1.0", PluginState.Running);
+        progress.SwitchedOff("a", "A 1.0");
+        progress.Result("a", "A 1.0", PluginState.NotStarted);
+        progress.Result("a", "A 1.0", PluginState.NotStarted);
+
+        Assert.Equal((0, 0, 1), (progress.Take(0).Running, progress.Take(0).Skipped, progress.Take(0).NotStarted));
+    }
 }

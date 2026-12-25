@@ -18,6 +18,14 @@
   - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
   - no library is taken from a mod folder that is off, compat packs do not see it either
   - the card counts two copies of one mod as two, and an error of one stays when the other goes off
+- **Mods that need an early mod start**: a mod that needs one that started before the load screen no longer stays out
+  - why: Keel looked for the needed mod only among those still waiting to start
+  - a mod that does not work together with a running one stays out, also after a Reload
+- **After a Reload the report and the card say what needs a restart**
+  - a mod you switched off and on again counts as a problem on the card, not as skipped
+  - switching off a mod that others need names them (Radio off with its copy of Rigging: Sensor Views)
+  - switching one mod on again no longer removes another mod's copy from the report
+  - a mod that needs a newer version than the one running does not start, the report names both versions
 
 ### For mod authors
 

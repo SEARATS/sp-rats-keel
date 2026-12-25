@@ -731,7 +731,8 @@ internal sealed partial class KeelHost
     private Runner liveRunner;
     private List<ModFolder> liveFolders;
     private bool hotLoading;
-    private readonly HashSet<string> turnedOffDlls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> turnedOffIds = new();                                      // plugins that ran in this game and were
+    private readonly HashSet<string> turnedOffDlls = new(StringComparer.OrdinalIgnoreCase);     // switched off, and their files
 
     private static bool SameFolder(ModFolder a, ModFolder b) => a != null && b != null && ModFolders.SamePath(a.Path, b.Path);
 
@@ -754,7 +755,8 @@ internal sealed partial class KeelHost
         List<ModFolder> removed = liveFolders.Where(o => !now.Any(f => SameFolder(o, f))).ToList();
         log.LogInfo($"Reload from the Mods menu: {added.Count} mod folder(s) switched on, {removed.Count} switched off.");
 
-        int turnedOff = TurnOff(removed);
+        List<PluginEntry> turnedOff = TurnOff(removed);
+        List<PluginEntry> lost = WarnLostDependencies(turnedOff);
         if (added.Count == 0)
             liveRunner.ChangeFolders(removed, [], now, skippedDlls);
         liveFolders = now;
@@ -765,8 +767,14 @@ internal sealed partial class KeelHost
         if (added.Count > 0)
         {
             pass.Running = new HashSet<string>(Keel.Plugins.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Guid));
-            fresh = ScanAdded(added, removed, now, pass.Running, pass.Found);
+            fresh = ScanAdded(added, removed, now, pass.Found);
             pass.Fresh = fresh;
+        }
+        HashSet<string> disabledIds = DisabledIds();
+        List<PluginEntry> settled = Planner.SettleCopies(Keel.Plugins, p => now.Any(f => SameFolder(f, p.Folder)) && !disabledIds.Contains(p.Guid),
+            p => turnedOffIds.Contains(p.Guid) || turnedOffDlls.Contains(Path.GetFullPath(p.Dll)));
+        if (added.Count > 0)
+        {
             RuleAnchorChain(now, liveRunner);
             yield return StartPlugins(pass);
             reloadProgress = null;
@@ -774,27 +782,32 @@ internal sealed partial class KeelHost
             crash?.WriteModsFile(Keel.Plugins);
         }
 
+        // The other results were told as they came (NewSequence).
+        foreach (PluginEntry p in settled.Concat(fresh.Where(p => p.State == PluginState.NotStarted)).Distinct())
+            LogResult(p);
         UpdateLoadOrderWarnings();
-        string missed = string.Join(", ", fresh.Where(Report.IsProblem).Select(p => p.Display).Distinct());
-        string note = $"Mods menu reload: started {pass.Started} code mod(s), switched {turnedOff} off." +
+        string missed = string.Join(", ", fresh.Concat(settled).Where(Report.IsProblem).Select(p => p.Display).Distinct());
+        string note = $"Mods menu reload: started {pass.Started} code mod(s), switched {turnedOff.Count} off." +
                       (missed.Length > 0 ? $" Did not start: {missed} (see below)." : "") +
-                      (turnedOff > 0 ? " A switched-off mod is fully gone only after a restart." : "");
+                      (lost.Count > 0 ? $" Lost a mod they need: {string.Join(", ", lost.Select(p => p.Display).Distinct())} (restart the game)." : "") +
+                      (turnedOff.Count > 0 ? " A switched-off mod is fully gone only after a restart." : "");
         notes.Add(note);
         log.LogInfo(note);
         WriteReport();
         hotLoading = false;
     }
 
-    // Folders switched off in this game: their mods out as far as possible. Returns how many running mods were turned off.
-    private int TurnOff(List<ModFolder> removed)
+    // Folders switched off in this game: their mods out as far as possible. Returns the ones that were running.
+    private List<PluginEntry> TurnOff(List<ModFolder> removed)
     {
-        int turnedOff = 0;
+        var turnedOff = new List<PluginEntry>();
         foreach (PluginEntry p in Keel.Plugins.Where(p => removed.Any(f => SameFolder(f, p.Folder))).ToList())
         {
             if (ReportFormat.IsRunning(p.State))
             {
                 int patches = liveRunner.TurnOff(p);
-                turnedOff++;
+                turnedOff.Add(p);
+                turnedOffIds.Add(p.Guid);
                 turnedOffDlls.Add(Path.GetFullPath(p.Dll));
                 p.Stop(PluginState.Skipped, $"Switched off in the running game: Keel took {patches} patch(es) off{(p.Kind == PluginKind.BepInEx ? " and stopped the plugin" : "")}. What the mod set up itself stays until the game restarts.");
                 log.LogInfo($"TURNED OFF: {p.Display} {p.Version} ({p.Folder.Label}) - {patches} patch(es) removed");
@@ -808,32 +821,37 @@ internal sealed partial class KeelHost
             {
                 continue;
             }
-            Window?.SwitchedOff(CardId(p), $"{p.Display} {p.Version}");
+            Window?.SwitchedOff(p.Id, $"{p.Display} {p.Version}");
         }
         Window?.SetStandingDown(Report.CountStandingDown(Keel.Plugins));
         return turnedOff;
     }
 
-    // Folders switched on in the Mods menu: their plugins, minus those already running and those switched off earlier in this game.
-    private List<PluginEntry> ScanAdded(List<ModFolder> added, List<ModFolder> removed, List<ModFolder> now, HashSet<string> running, ScanFindings found)
+    // A running mod whose required mod is off now keeps running, but it may not work: said once, in the report and the log. The card shows it
+    // as a problem of the copy that waits for a restart; with no other copy there is no such row, so the card's alert says it.
+    private List<PluginEntry> WarnLostDependencies(List<PluginEntry> turnedOff)
+    {
+        List<(PluginEntry Mod, PluginEntry Needs)> lost = Planner.LostDependencies(Keel.Plugins, turnedOff, new HashSet<string>(Chainloader.PluginInfos.Keys));
+        foreach ((PluginEntry mod, PluginEntry needs) in lost)
+        {
+            string why = $"Needs {needs.Display}, which was switched off in the running game: it may not work until you restart.";
+            mod.Warnings.Add(why);
+            log.LogWarning($"{mod.Display} {mod.Version} ({mod.Folder.Label}): {why}");
+            if (!Keel.Plugins.Any(p => p.Guid == needs.Guid && p.DuplicateOf == needs))
+                Loading.LoadingWindow.Alert ??= $"{mod.Display} needs a mod you switched off: restart the game";
+        }
+        return lost.Select(l => l.Mod).ToList();
+    }
+
+    // Folders switched on in the Mods menu: their plugins, in place of what an earlier look at the same folders found.
+    private List<PluginEntry> ScanAdded(List<ModFolder> added, List<ModFolder> removed, List<ModFolder> now, ScanFindings found)
     {
         var scanSkipped = new List<SkippedDll>();
         List<PluginEntry> fresh = Scanner.Scan(added, gameBuild, Warn, scanSkipped, found, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
         skippedDlls.RemoveAll(old => added.Any(folder => SameFolder(folder, old.Folder)));
         skippedDlls.AddRange(scanSkipped);
         liveRunner.ChangeFolders(removed, added, now, skippedDlls);
-        foreach (PluginEntry p in fresh)
-        {
-            if (running.Contains(p.Guid))
-                p.Stop(PluginState.Skipped, "Already running from another folder.");
-            // Its code from the first start is still loaded, with whatever it remembers: a second start in the same game
-            // is not a clean one (seen with a mod: "already loaded, skipping"). A restart is.
-            else if (turnedOffDlls.Contains(Path.GetFullPath(p.Dll)))
-                p.Stop(PluginState.NotStarted, "Switched off and on again in this game: its code from the first start is still loaded, so it starts again only after a restart.");
-        }
-        // An entry of a mod switched off earlier in this game makes room for the new one.
-        Keel.Plugins.RemoveAll(old => old.State == PluginState.Skipped && fresh.Any(n => n.Guid == old.Guid));
-        Keel.Plugins.AddRange(fresh);
+        Planner.AddRescanned(Keel.Plugins, fresh);
         return fresh;
     }
 
