@@ -24,7 +24,7 @@ internal sealed partial class KeelHost
     private long newsSceneTicks;
     private Rect newsRect, newsCloseRect;
     private GUIStyle newsClose;
-    private GUIStyle newsTitle, newsName, newsLine, newsFoot;
+    private GUIStyle newsTitle, newsName, newsLine, newsPoint, newsHeading, newsVersion, newsMore, newsSign, newsDot, newsFolded, newsFoot;
     private readonly Dictionary<NewsKind, GUIStyle> newsPills = new();
 
     /// <summary>Right after the scan, on a worker thread: what changed since the last start, and the authors' notes for it.</summary>
@@ -119,6 +119,17 @@ internal sealed partial class KeelHost
         newsTitle = Text(13, KeelPalette.Muted);
         newsName = Text(14, KeelPalette.Text, below: 1);
         newsLine = Text(12, KeelPalette.Muted, below: 1);
+        newsPoint = Text(13, KeelPalette.Text, below: 4);
+        newsFolded = Text(12, KeelPalette.Muted);
+        newsFolded.alignment = TextAnchor.MiddleLeft;
+        newsDot = Text(12, KeelPalette.Muted);
+        newsDot.alignment = TextAnchor.MiddleCenter;
+        newsHeading = Text(12, KeelPalette.Text, FontStyle.Bold, below: 3);
+        newsHeading.margin.top = 6;
+        newsVersion = Text(12, KeelPalette.Blue, FontStyle.Bold, below: 2);
+        newsVersion.margin.top = 10;
+        newsMore = new GUIStyle(buttonStyle) { fontSize = 11, margin = new RectOffset(8, 0, 0, 0) };
+        newsSign = new GUIStyle(buttonStyle) { fontSize = 12, margin = new RectOffset(0, 0, 0, 0), padding = new RectOffset(0, 0, 0, 0) };
         newsFoot = Text(11, KeelPalette.Muted);
         newsFoot.margin = new RectOffset(0, 0, 6, 0);
         newsClose = new GUIStyle(buttonStyle) { padding = new RectOffset() };
@@ -130,11 +141,13 @@ internal sealed partial class KeelHost
             newsPills[kind] = StatusText(color);
     }
 
-    // His layout 2026-11-12: the card is a glance (one line per mod), the report window shows two lines per mod and a click on a
-    // mod opens all its notes there.
-    private const int NewsMods = 2, ReportNewsLines = 2;
-    private readonly HashSet<NewsItem> newsOpen = new();                      // mods opened in the report window
-    private readonly Dictionary<NewsItem, Rect> newsRowRects = new();         // their rows, in the scroll view's content
+    // His layout 2026-11-12: the card is a glance (one line per mod), the report window shows each mod's first points and a click on
+    // a mod opens all its notes there. His pick 2026-12-25: a point is its short title, "+" opens its details, notes for mod authors stay folded.
+    private const int NewsMods = 2, ReportNewsPoints = 3;
+    private const int NewsTagWidth = 74, NewsIndent = 14, NewsSignWidth = 16, PointGap = 3;
+    private const float SecondArrival = 0.15f;
+    private readonly HashSet<object> newsOpen = new();                        // mods, points and author sections opened in the report
+    private object newsToggled;                                               // the last one opened or closed
     private Rect newsScrollRect;                                              // the scroll view, in the window
 
     // A click at a GUI position: the X closes the card, anywhere else on it opens the report window at its What's new list
@@ -156,54 +169,114 @@ internal sealed partial class KeelHost
         return true;
     }
 
-    /// <summary>One mod in the report window's What's new list: two lines of its notes, all of them once clicked open.</summary>
+    /// <summary>One mod in the report window's What's new list: its first points, all of them once opened.</summary>
     private void NewsRow(NewsItem n)
     {
-        const int cut = 160;
-        bool open = newsOpen.Contains(n);
-        int maxLines = open ? int.MaxValue : ReportNewsLines;
-        // Clickable when anything is hidden: more lines than shown, or a shown line cut short.
-        bool more = n.Lines.Count > ReportNewsLines || n.Lines.Take(ReportNewsLines).Any(l => l.Length > cut);
         EnsureNewsStyles();
-        GUILayout.BeginHorizontal(rowStyle);
-        GUILayout.Label(n.Tag, newsPills[n.Kind], GUILayout.Width(74), GUILayout.Height(18));
-        GUILayout.BeginVertical();
+        bool open = newsOpen.Contains(n);
+        List<NotePoint> first = n.PlayerPoints.Take(ReportNewsPoints).ToList();
+        int hidden = n.PlayerPoints.Count() - first.Count;
+        bool more = n.Source.Length > 0 && (hidden > 0 || n.Sections.Any(s => s.ForAuthors || s.Version.Length > 0));
+        GUILayout.BeginVertical(rowStyle);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label(n.Tag, newsPills[n.Kind], GUILayout.Width(NewsTagWidth), GUILayout.Height(18));
         GUILayout.Label(n.VersionText.Length > 0 ? $"{n.Name}  <color=#{KeelPalette.Muted:X6}>{n.VersionText}</color>" : n.Name, newsName);
-        foreach (string line in n.Lines.Take(maxLines))
-            GUILayout.Label(maxLines < int.MaxValue && line.Length > cut ? line.Substring(0, cut - 3) + "…" : line, newsLine);
-        if (n.Lines.Count > maxLines)
-            Hint($"… {n.Lines.Count - maxLines} more line(s): click to read all");
-        if (open && more)
-            Hint("click to close");
-        else if (more && n.Lines.Count <= ReportNewsLines)
-            Hint("click to read all");
-        GUILayout.EndVertical();
+        if (more)
+            GUILayout.Label(open ? "Show less" : hidden > 0 ? $"Show all  (+{hidden})" : "Show all", newsMore, GUILayout.Width(110), GUILayout.Height(20));
         GUILayout.EndHorizontal();
         if (more)
-            NewsRowClick(n);
+            OpensOnClick(n);
+        // Keel's own words (a problem's reason, "Same version number ..."): never cut, nothing to open.
+        if (n.Source.Length == 0)
+            foreach (NoteLine line in n.Lines)
+                Indented("", line.Text, newsLine);
+        else if (more && open)
+            n.Sections.ForEach(SectionRows);
+        else
+            first.ForEach(PointRow);
+        GUILayout.EndVertical();
         GUILayout.Space(6);
     }
 
-    private void Hint(string text) => GUILayout.Label($"<color=#{KeelPalette.Faint:X6}>{text}</color>", newsLine);
-
-    private void NewsRowClick(NewsItem n)
+    private void SectionRows(NoteSection section)
     {
-        Rect r = GUILayoutUtility.GetLastRect();
-        if (Event.current.type == EventType.Repaint)
-            newsRowRects[n] = r;
-        else if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition))
+        if (section.Version.Length > 0)
+            Indented("", section.Version, newsVersion);
+        if (section.ForAuthors)
         {
-            ToggleNews(n);
+            bool open = newsOpen.Contains(section);
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(NewsTagWidth);
+            GUILayout.Label($"{section.Heading}  ({section.Points.Count})", newsFolded, GUILayout.Height(20));
+            GUILayout.Label(open ? "Hide" : "Show", newsMore, GUILayout.Width(110), GUILayout.Height(20));
+            GUILayout.EndHorizontal();
+            OpensOnClick(section);
+            if (!open)
+                return;
+        }
+        else if (section.Heading.Length > 0)
+        {
+            Indented("", section.Heading, newsHeading);
+        }
+        section.Points.ForEach(PointRow);
+    }
+
+    private void PointRow(NotePoint point)
+    {
+        bool open = newsOpen.Contains(point);
+        GUILayout.BeginHorizontal();
+        GUILayout.Space(NewsTagWidth);
+        if (point.HasMore)
+            GUILayout.Label(open ? "-" : "+", newsSign, GUILayout.Width(NewsSignWidth), GUILayout.Height(NewsSignWidth));
+        else
+            GUILayout.Label("•", newsDot, GUILayout.Width(NewsSignWidth), GUILayout.Height(NewsSignWidth));
+        GUILayout.Space(6);
+        GUILayout.Label(open ? point.OpenTitle : point.Title, newsPoint);
+        GUILayout.EndHorizontal();
+        if (point.HasMore)
+            OpensOnClick(point);
+        GUILayout.Space(PointGap);
+        if (!open)
+            return;
+        if (point.Rest.Length > 0)
+            Indented("", point.Rest, newsLine, NewsSignWidth + 6);
+        foreach (NoteLine line in point.Details)
+            Indented("-", line.Text, newsLine, NewsSignWidth + 6 + (line.Level - 1) * NewsIndent);
+        GUILayout.Space(4);
+    }
+
+    private static void Indented(string mark, string text, GUIStyle style, int indent = 0)
+    {
+        GUILayout.BeginHorizontal();
+        GUILayout.Space(NewsTagWidth + indent);
+        if (mark.Length > 0)
+            GUILayout.Label(mark, style, GUILayout.Width(NewsIndent));
+        GUILayout.Label(text, style);
+        GUILayout.EndHorizontal();
+    }
+
+    // The row just drawn opens and closes what it stands for, on its button and anywhere else on it.
+    private void OpensOnClick(object what)
+    {
+        Rect row = GUILayoutUtility.GetLastRect();
+        TrackRowButton(row, () => ToggleNews(what));
+        if (Event.current.type == EventType.MouseDown && row.Contains(Event.current.mousePosition))
+        {
+            ToggleNews(what);
             Event.current.Use();
         }
     }
 
-    private void ToggleNews(NewsItem n)
+    // One click arrives twice (FreshClick), but two rows opened quickly one after the other are two clicks.
+    private void ToggleNews(object what)
     {
-        if (!FreshClick())
+        if (what == newsToggled ? !FreshClick() : Time.realtimeSinceStartup - lastButton < SecondArrival)
             return;
-        if (!newsOpen.Remove(n))
-            newsOpen.Add(n);
+        newsToggled = what;
+        lastButton = Time.realtimeSinceStartup;
+        if (!newsOpen.Remove(what))
+            newsOpen.Add(what);
     }
 
     private bool HeldOffered => crash is { HeldActive: true };

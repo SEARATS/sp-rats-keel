@@ -380,7 +380,7 @@ internal sealed partial class KeelHost
                 : Fit(n.Name, oneName, tw);
             var headC = new GUIContent(head);
             float hh = oneName.CalcHeight(headC, tw);
-            string line = Fit(n.Lines.FirstOrDefault() ?? "", oneLine, tw);
+            string line = Fit(n.FirstWords, oneLine, tw);
             var lineC = new GUIContent(line);
             float lh = line.Length > 0 ? oneLine.CalcHeight(lineC, tw) : 0f;
             if (draw)
