@@ -56,6 +56,9 @@
 - **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
 - **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
 - **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
+- **Unit tests and self-test pass on Linux too**, and every pull request runs the unit tests on both systems
+  - why: six tests and seven self-test checks expected Windows paths, and the self-test stopped there before its last 60 checks
+  - KeelSetup's file work follows the system it runs on; on Windows and under Proton nothing changes
 
 ## 0.9.1 - 2026-12-22 - the mod list stays whole
 
