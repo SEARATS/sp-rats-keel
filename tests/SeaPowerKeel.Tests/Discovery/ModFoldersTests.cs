@@ -15,6 +15,9 @@ public class ModFoldersTests
     [InlineData(@"C:\Games\Mods\Radio", @"C:\Games\Mods\..\Mods\Radio")]
     public void The_same_folder_written_differently_is_the_same_path(string a, string b)
     {
+        // The game always sees Windows paths, also under Proton; on a Linux PC the tests run on the system's own.
+        a = a.Replace('\\', System.IO.Path.DirectorySeparatorChar);
+        b = b.Replace('\\', System.IO.Path.DirectorySeparatorChar);
         Assert.True(ModFolders.SamePath(a, b));
         Assert.True(ModFolders.SamePath(b, a));
     }

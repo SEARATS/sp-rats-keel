@@ -20,7 +20,7 @@ internal sealed class TempFolder : IDisposable
 
     public string Write(string name, string text, bool bom = false)
     {
-        string file = System.IO.Path.Combine(Path, name);
+        string file = System.IO.Path.Combine(Path, name.Replace('\\', System.IO.Path.DirectorySeparatorChar));
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file));
         File.WriteAllText(file, text, new UTF8Encoding(bom));
         return file;

@@ -125,7 +125,7 @@ internal static class Program
         IntPtr old = Native.SelectObject(mem, bmp);
         IntPtr f1 = Overlay.Font(Overlay.Layout.TextPoints, 400, scale), f3 = Overlay.Font(Overlay.Layout.SmallPoints, 400, scale);
         if (summary) Overlay.DrawSummary(mem, w, h, progress.Take(Overlay.Layout.Rows), scale, f3, Alert);
-        else Overlay.Draw(mem, w, h, progress.Take(Overlay.Layout.Rows), scale, f1, f3, null);
+        else Overlay.Draw(mem, w, h, progress.Take(Overlay.Layout.Rows), scale, f1, f3);
 
         var bi = new BITMAPINFO { biSize = Marshal.SizeOf(typeof(BITMAPINFO)), biWidth = w, biHeight = h, biPlanes = 1, biBitCount = 32 };
         var bits = new byte[w * h * 4];
@@ -151,7 +151,7 @@ internal static class LoadingWindow
 {
     public static bool MissionRunning, OnMenuSubPage;
     public static long SceneLoadedTicks;
-    public static string Alert, WaitingFor;
+    public static string Alert;
     public static bool SummaryReady, GameDrawsSummary, OverlayGone;
     public static int SummaryX, SummaryY, SummaryW, SummaryH;
     public static float SummaryScale;

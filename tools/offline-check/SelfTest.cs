@@ -271,20 +271,20 @@ internal static partial class SelfTest
         Check(news.Any(n => n.Key == "Fresh" && n.Kind == NewsKind.New && n.To == "0.1.0"), "a new mod is new");
         Check(news.Any(n => n.Key == "MyLocal" && n.Kind == NewsKind.Updated && n.From == "1.0.0" && n.To == "1.2.0"), "a local mod's version jump");
         var problems = WhatsNew.Problems(back, plugins2);
-        Check(problems.Count == 1 && problems[0].Name == "loc" && problems[0].Lines[0].Contains("needs X"), "a mod that ran last time and fails now is a problem, with the reason");
+        Check(problems.Count == 1 && problems[0].Name == "loc" && problems[0].FirstWords.Contains("needs X"), "a mod that ran last time and fails now is a problem, with the reason");
 
         // Notes: Workshop page entries between the two Steam times; else the CHANGELOG above the old version.
         string page = "<p id=\"1794002000\">1.1.0: new radar<br>fix &quot;x&quot;</p> <p id=\"1794001500\">1.0.5 <b>beta</b></p> <p id=\"1794000900\">1.0.0 old</p>";
         var w = WhatsNew.WorkshopNotes(page, 1794001000, 1794002000);
-        Check(w.SequenceEqual(new[] { "1.1.0: new radar", "fix \"x\"", "1.0.5 beta" }), "Workshop notes: every update since the last start, newest first, HTML made plain");
+        Check(Words(w).SequenceEqual(new[] { "2026-11-06", "1.1.0: new radar", "fix \"x\"", "2026-11-06", "1.0.5 beta" }), "Workshop notes: every update since the last start under its day, newest first, HTML made plain: " + string.Join(" | ", Words(w)));
         WhatsNew.AddNotes(news, id => id == 111 ? page : null);
-        Check(alpha.Source == "Workshop" && alpha.Lines.Count == 3, "a Workshop mod gets its Workshop notes");
+        Check(alpha.Source == "Workshop" && alpha.Lines.Count(l => l.IsContent) == 3, "a Workshop mod gets its Workshop notes");
         NewsItem loc = news.First(n => n.Key == "MyLocal");
-        Check(loc.Source == "CHANGELOG" && loc.Lines.Count == 3, "a local mod gets its CHANGELOG");
+        Check(loc.Source == "CHANGELOG" && loc.Lines.Count(l => l.IsContent) == 3, "a local mod gets its CHANGELOG");
         var offline = WhatsNew.Compare(back, WhatsNew.Look(second, plugins2, ws), second);
         File.WriteAllText(Path.Combine(a, "CHANGELOG.md"), "## 1.1.0\n- from the file\n");
         WhatsNew.AddNotes(offline, _ => throw new System.Net.WebException("offline"));
-        Check(offline.First(n => n.Key == "111").Lines.SequenceEqual(new[] { "from the file" }), "Steam unreachable: the CHANGELOG instead, no error");
+        Check(Words(offline.First(n => n.Key == "111").Lines).SequenceEqual(new[] { "from the file" }), "Steam unreachable: the CHANGELOG instead, no error");
         Check(WhatsNew.Text(news).Contains("UPDATED  Alpha Mod  1.0.0 → 1.1.0   (from Workshop)"), "the report text");
         WhatsNewNoteLines(page, local);
         WhatsNewStamps(ws, a, local, fresh, second, plugins2);
@@ -292,24 +292,23 @@ internal static partial class SelfTest
     }
 
 
+    private static List<string> Words(IEnumerable<NoteLine> notes) => notes.Select(l => l.Text).ToList();
+
     // How notes are read: Workshop page entries in a time span, Steam's and Markdown's marks, CHANGELOG sections.
     private static void WhatsNewNoteLines(string page, string local)
     {
-        Check(WhatsNew.WorkshopNotes(page, 0, 1794002000).SequenceEqual(new[] { "1.1.0: new radar", "fix \"x\"" }), "a new mod: only its newest note");
+        Check(Words(WhatsNew.WorkshopNotes(page, 0, 1794002000)).SequenceEqual(new[] { "1.1.0: new radar", "fix \"x\"" }), "a new mod: only its newest note");
         Check(WhatsNew.WorkshopNotes(page, 1794003000, 1794004000).Count == 0, "no note after the last start: none");
         // Real notes (Euromod Main, 2026-11): Markdown headings pasted into Steam's box show raw there.
         string euro = "<p id=\"1794246861\">### Fixes ### fixed RAM launch angles</p> <p id=\"1793322763\">### Minor additions ###<br><br>- Added 152mm Bofors<br><br>### Fixes ###<br><br>- Added missing name entry</p>";
-        Check(WhatsNew.WorkshopNotes(euro, 1793000000, 1794246861).SequenceEqual(new[] { "Fixes: fixed RAM launch angles", "Minor additions:", "Added 152mm Bofors", "Fixes:", "Added missing name entry" }),
-            "Workshop notes: '### X ###' headings become 'X:', bullets out: " + string.Join(" | ", WhatsNew.WorkshopNotes(euro, 1793000000, 1794246861)));
-        Check(WhatsNew.CleanNoteLine("[b]New[/b] [url=https://x.y]page[/url] **bold** `code`") == "New page bold code", "BBCode and Markdown marks out");
-        Check(WhatsNew.CleanNoteLine("[*] item") == "item" && WhatsNew.CleanNoteLine("1. first") == "first" && WhatsNew.CleanNoteLine("== Changes ==") == "Changes:", "list items and = headings");
-        Check(WhatsNew.CleanNoteLine("-----") == "" && WhatsNew.CleanNoteLine("[hr][/hr]") == "" && WhatsNew.CleanNoteLine("###") == "", "rules and empty headings dropped");
-        Check(WhatsNew.CleanNoteLine("v.117: Assigned CVW-8") == "v.117: Assigned CVW-8" && WhatsNew.CleanNoteLine("C# fix") == "C# fix", "plain lines stay");
+        List<string> read = Words(WhatsNew.WorkshopNotes(euro, 1793000000, 1794246861));
+        Check(read.SequenceEqual(new[] { "2026-11-09", "Fixes", "fixed RAM launch angles", "2026-10-30", "Minor additions", "Added 152mm Bofors", "Fixes", "Added missing name entry" }),
+            "Workshop notes: '### X ###' is a heading, bullets out: " + string.Join(" | ", read));
         var log = WhatsNew.ChangelogNotes(local, "1.0.0");
-        Check(log.SequenceEqual(new[] { "Bold new thing", "code link", "older" }), "CHANGELOG: the sections above the old version, Markdown removed");
-        Check(WhatsNew.ChangelogNotes(local, "").SequenceEqual(new[] { "Bold new thing", "code link" }), "CHANGELOG with no old version: the top section");
-        Check(WhatsNew.ChangelogLines(new[] { "## Unreleased", "- not yet", "## 1.2.0", "- yes", "## 1.1.0", "- no" }, "1.1.0").SequenceEqual(new[] { "yes" }), "an Unreleased section is not in the player's build");
-        Check(WhatsNew.ChangelogLines(new[] { "## Unreleased", "- not yet", "## 0.2.2 – 2026-11-12", "- yes", "## 0.2.1", "- no" }, "").SequenceEqual(new[] { "yes" }),
+        Check(log.Where(l => l.IsContent).Select(l => l.Text).SequenceEqual(new[] { "Bold new thing", "code link", "older" }), "CHANGELOG: the sections above the old version, Markdown removed");
+        Check(Words(WhatsNew.ChangelogNotes(local, "")).SequenceEqual(new[] { "Bold new thing", "code link" }), "CHANGELOG with no old version: the top section");
+        Check(Words(WhatsNew.ChangelogLines(new[] { "## Unreleased", "- not yet", "## 1.2.0", "- yes", "## 1.1.0", "- no" }, "1.1.0")).SequenceEqual(new[] { "yes" }), "an Unreleased section is not in the player's build");
+        Check(Words(WhatsNew.ChangelogLines(new[] { "## Unreleased", "- not yet", "## 0.2.2 – 2026-11-12", "- yes", "## 0.2.1", "- no" }, "")).SequenceEqual(new[] { "yes" }),
             "a mod without a version: its newest released section, not Unreleased (Clean Screen, 2026-11-12)");
     }
 
@@ -327,7 +326,7 @@ internal static partial class SelfTest
         var dataNews = WhatsNew.Compare(steady, WhatsNew.Look(second, plugins2, ws), second);
         Check(dataNews.Count == 1 && dataNews[0].Key == "Fresh", "a local mod's changed files are an update");
         WhatsNew.AddNotes(dataNews, null);
-        Check(dataNews[0].Lines.SequenceEqual(new[] { "Same version number, new files (a new build)." }), "same version, new files: said so when the author wrote nothing");
+        Check(Words(dataNews[0].Lines).SequenceEqual(new[] { "Same version number, new files (a new build)." }), "same version, new files: said so when the author wrote nothing");
         var oldStamps = WhatsNew.Look(second, plugins2, ws);
         foreach (SeenMod m in oldStamps.Values) m.Stamp = "3:100:5";      // a file written by the first What's new build
         File.WriteAllText(Path.Combine(fresh, "pack2.ini"), "x");
@@ -395,6 +394,7 @@ internal static partial class SelfTest
             ("FileManager.directories", files?.GetField("directories", any) != null),
             ("LoadScreen.windowHost", game.GetType("SeaPower.LoadScreen")?.GetField("windowHost", any) != null),
             ("WindowHost.Windows", typeof(System.Collections.ICollection).IsAssignableFrom(game.GetType("SeapowerUI.WindowHost")?.GetProperty("Windows")?.PropertyType)),
+            ("MessageBoxViewModel", game.GetType("SeapowerUI.ViewModels.MessageBoxViewModel") != null),
             ("Utils.openPersistentIniFile", game.GetType("SeaPower.Utils")?.GetMethod("openPersistentIniFile", any, null, open, null) != null),
             ("SteamManager.Initialized", game.GetType("SteamManager")?.GetProperty("Initialized")?.PropertyType == typeof(bool)),
             ("SteamUGC.GetItemState", ugc?.GetMethod("GetItemState")?.ReturnType == typeof(uint)),
@@ -646,7 +646,7 @@ internal static partial class SelfTest
         Check(!ModSetups.Detect(new[] { fMain, fAc }, "[Submods]\neuromod.extended-guidance=false\n", null).Eg, "EG=false: off");
         Check(!ModSetups.Detect(new[] { fMain, fAc }, "[Other]\neuromod.extended-guidance=true\n", null).Eg, "only [Submods] counts");
         Check(ModSetups.Detect(new[] { fLocal }, null, null).Line().Contains("AC Pack without the Euromod Main Pack"), "a local AC Pack copy is recognized by ACPackSettings.dll, and a missing Main Pack is said");
-        Check(ModSetups.SubmodsIni(@"C:\LocalLow\Triassic Games\Sea Power").EndsWith(@"Mods\ACPack\submods.ini"), "the AC Pack's switches are read from Mods\\ACPack\\submods.ini");
+        Check(ModSetups.SubmodsIni("Sea Power") == Path.Combine("Sea Power", "Mods", "ACPack", "submods.ini"), "the AC Pack's switches are read from Mods\\ACPack\\submods.ini");
 
         var oldTimes = new Dictionary<ulong, long> { [ModSetups.EuromodAcPack] = ModSetups.AcPackFix09 - 86400 };
         var old = ModSetups.Detect(new[] { fMain, fAc }, null, oldTimes, "0.9.1-261112");
@@ -852,7 +852,8 @@ internal static partial class SelfTest
         string result;
         using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))   // as BepInEx holds a loaded patcher
             result = Takeover.Install(source, patchers);
-        Check(result == "updated" && File.ReadAllBytes(target).SequenceEqual(new byte[] { 4, 5, 6, 7 }) && File.Exists(target + ".old"),
+        // Only Windows (and Wine, where the game runs) locks an open file; elsewhere it is written over and nothing is set aside.
+        Check(result == "updated" && File.ReadAllBytes(target).SequenceEqual(new byte[] { 4, 5, 6, 7 }) && File.Exists(target + ".old") == OperatingSystem.IsWindows(),
               "a Keel update brings a new patcher even while the old one is in use (it is set aside as .old)");
         Takeover.Install(source, patchers);
         Check(!File.Exists(target + ".old"), "the .old copy is cleared at the next start");

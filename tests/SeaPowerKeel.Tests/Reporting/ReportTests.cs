@@ -166,7 +166,7 @@ public class ReportTests
     [Fact]
     public void Skipped_dlls_are_listed_with_their_reason()
     {
-        var skipped = new List<SkippedDll> { new() { Path = @"C:\mods\x\Other.dll", Folder = Folder("x"), Reason = "duplicate copy" } };
+        var skipped = new List<SkippedDll> { new() { Path = System.IO.Path.Combine("mods", "x", "Other.dll"), Folder = Folder("x"), Reason = "duplicate copy" } };
 
         string text = Report.Text(new List<PluginEntry>(), "H", new string[0], skipped);
 

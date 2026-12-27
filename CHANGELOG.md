@@ -4,6 +4,12 @@
 
 ### For players
 
+- **What's New in the report is easier to read**: each point is one short title, its *+* button opens the details
+  - why: every note was one flat grey list, a big update was a wall of text
+  - a mod shows its first three points, its *Show all* button the rest under the author's headings
+  - notes for mod authors stay folded until you open them
+  - after several updates each one stands under its version or day
+  - `Keel-report.txt` and the log use the same layout
 - **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
 - **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
   - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
@@ -18,6 +24,9 @@
   - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
   - no library is taken from a mod folder that is off, compat packs do not see it either
   - the card counts two copies of one mod as two, and an error of one stays when the other goes off
+- **The loading window waits with you**: while the game or Keel asks you something during the start, it says "Waiting for your answer"
+  - why: at the question whether to disable all mods it said "Still loading" and counted the seconds since the last message
+  - that time no longer counts towards its 5 minutes (`Loading window.LongestSeconds`), so the Keel card comes up also after a long wait
 - **Mods that need an early mod start**: a mod that needs one that started before the load screen no longer stays out
   - why: Keel looked for the needed mod only among those still waiting to start
   - a mod that does not work together with a running one stays out, also after a Reload
@@ -34,6 +43,7 @@
 - **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
   - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
   - works with any mod, also without a reference to Keel
+- **`Keel.GetUiState().WaitingFor` names every open question of the start**, also the game's own message boxes; its texts are new, so test it for null, not for words
 - **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)
@@ -56,6 +66,9 @@
 - **Keel parts**: Keel loads DLLs next to it (Keel Audio first) before any mod; a missing or failing part is a note in the report, Keel runs on
 - **Offline check `--audiocheck`**: every game part Keel Audio hooks or reads, looked up in a game build's `Managed` folder
 - **Unity references** for builds and CI include the audio and web request modules (Keel Audio needs them)
+- **Unit tests and self-test pass on Linux too**, and every pull request runs the unit tests on both systems
+  - why: six tests and seven self-test checks expected Windows paths, and the self-test stopped there before its last 60 checks
+  - KeelSetup's file work follows the system it runs on; on Windows and under Proton nothing changes
 
 ## 0.9.1 - 2026-12-22 - the mod list stays whole
 
