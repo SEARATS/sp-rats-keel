@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-27 - Keel Audio, a What's New you can skim, Disable All Mods in the same start
+
 ### For players
 
+- **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
+  - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
+  - an own slider for sonar and sea life (the game ties them to its Environment slider)
 - **What's New in the report is easier to read**: each point is one short title, its *+* button opens the details
   - why: every note was one flat grey list, a big update was a wall of text
   - a mod shows its first three points, its *Show all* button the rest under the author's headings
@@ -11,9 +16,6 @@
   - after several updates each one stands under its version or day
   - `Keel-report.txt` and the log use the same layout
 - **A mod that does nothing for now is shown as STANDING DOWN, with its reason**: in the report, the log and as an amber line on the Keel card
-- **Keel's Options tab shows an Audio section** with one slider per sound bus a mod adds, and two extras, off until switched on:
-  - music from mod folders: tracks in a mod's `keel-music/<group>/` folder play among the game's own, the first menu track too (it starts before Keel)
-  - an own slider for sonar and sea life (the game ties them to its Environment slider)
 - **Disable All Mods works in the same start**: after a start that did not finish, Keel starts none of the mods you just switched off
   - why: Keel read the mod list before the game asked, so the mod that broke the last start ran once more
   - the same for mods you disable in the game's version question
@@ -27,7 +29,7 @@
 - **The loading window waits with you**: while the game or Keel asks you something during the start, it says "Waiting for your answer"
   - why: at the question whether to disable all mods it said "Still loading" and counted the seconds since the last message
   - that time no longer counts towards its 5 minutes (`Loading window.LongestSeconds`), so the Keel card comes up also after a long wait
-- **Mods that need an early mod start**: a mod that needs one that started before the load screen no longer stays out
+- **A mod that needs an early-starting mod no longer stays out**
   - why: Keel looked for the needed mod only among those still waiting to start
   - a mod that does not work together with a running one stays out, also after a Reload
 - **What's new shows a mod's own version**, not the one of a library in its folder
@@ -40,11 +42,7 @@
 
 ### For mod authors
 
-- **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
-  - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
-  - works with any mod, also without a reference to Keel
-- **`Keel.GetUiState().WaitingFor` names every open question of the start**, also the game's own message boxes; its texts are new, so test it for null, not for words
-- **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
+- **Keel Audio: the game's whole sound for mods, by name** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md))
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)
   - buses with their own slider, the game's sound state, one shared clip cache, playing a clip at a place or on a unit
@@ -53,11 +51,14 @@
   - replace, mute, shape, layer and take over the game's sounds, per point as far as the game lets Keel reach them
   - one speech net for every spoken line: priority, cut-in, stale lines, repeats, ducking of mod buses
   - speech channels, each with its own side (left, right, middle) and its own number of voices at once
-  - a warning also cuts a less urgent line of its own speaker, not only one on a full channel
-  - weapon sounds (booster, sustainer, exhaust, far, propeller) are found: the game's fields were read under wrong names
+  - a warning cuts a less urgent line, also one of its own speaker
   - `weapon.booster` is the drop weapons' own source (sonobuoys); a missile's booster is an effect, `effect.<booster effect>`
   - decoded clips that stay loaded while a mod builds a sound, sounds that play through pause, lines a cut-in never cuts
   - voice lines and radio sequences: replace their clips, mute them, or take them over and speak them yourself
+- **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
+  - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
+  - works with any mod, also without a reference to Keel
+- **`Keel.GetUiState().WaitingFor` names every open question of the start**, also the game's own message boxes; its texts are new, so test it for null, not for words
 - **After a start that did not finish, no mod code runs before the player has answered** the game's question whether to disable all mods
   - `StartEarly` and `BlockingStart` mods start with the others in that one start, `Prepare` helpers and compat packs run after the answer
 

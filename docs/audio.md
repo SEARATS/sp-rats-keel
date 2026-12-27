@@ -6,7 +6,7 @@ The game's whole sound for mods, by name, through Keel: one interface for every 
 |---|---|
 | Level | 4: the model, the services, the speech net and every verb (Observe, Replace, Mute, Shape, Layer, Take over) where the game lets Keel reach the sound |
 | DLL | `SeaPowerKeel.Audio.dll`, next to `SeaPowerKeel.dll` in Keel's folder; Keel starts it before any mod |
-| Needs | Keel with Keel Audio (the release after 0.9.0) |
+| Needs | Keel 0.10.0 or newer |
 | Costs | nothing until a mod asks: Keel hooks a game part only when a mod first wants a sound or event that needs it |
 | Game builds | every lookup is by name; a part a build lacks makes only its sounds unavailable, and Keel's report says which |
 | Source | `src/SeaPowerKeel.Audio/` |
