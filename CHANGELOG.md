@@ -24,6 +24,9 @@
   - a mod that shares a library with one you switched off still starts, with its own copy (Sensor Views without Radio)
   - no library is taken from a mod folder that is off, compat packs do not see it either
   - the card counts two copies of one mod as two, and an error of one stays when the other goes off
+- **The loading window waits with you**: while the game or Keel asks you something during the start, it says "Waiting for your answer"
+  - why: at the question whether to disable all mods it said "Still loading" and counted the seconds since the last message
+  - that time no longer counts towards its 5 minutes (`Loading window.LongestSeconds`), so the Keel card comes up also after a long wait
 - **Mods that need an early mod start**: a mod that needs one that started before the load screen no longer stays out
   - why: Keel looked for the needed mod only among those still waiting to start
   - a mod that does not work together with a running one stays out, also after a Reload
@@ -40,6 +43,7 @@
 - **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
   - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
   - works with any mod, also without a reference to Keel
+- **`Keel.GetUiState().WaitingFor` names every open question of the start**, also the game's own message boxes; its texts are new, so test it for null, not for words
 - **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)

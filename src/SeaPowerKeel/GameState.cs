@@ -168,19 +168,22 @@ internal static class GameState
     /// </summary>
     public static bool LastStartUnfinished() => File.Exists(Path.Combine(Application.persistentDataPath, "launch_incomplete.marker"));
 
-    /// <summary>
-    /// The load screen shows a box (a question to the player, the progress of a Workshop update): the game goes on only after it. Read from
-    /// the field, because the property would look for the box's place on a load screen that has none yet.
-    /// </summary>
-    public static bool LoadScreenHasBox()
+    /// <summary>The load screen shows a box (a question to the player, the progress of a Workshop update): the game goes on only after it.</summary>
+    public static bool LoadScreenHasBox() => LoadScreenBoxes() is { Count: > 0 };
+
+    /// <summary>One of those boxes waits for the player. The progress of a Workshop update does not: the game is at work behind it.</summary>
+    public static bool LoadScreenAsks() => LoadScreenBoxes()?.Cast<object>().Any(b => b?.GetType().Name == "MessageBoxViewModel") == true;
+
+    // Read from the field, because the property would look for the boxes' place on a load screen that has none yet.
+    private static ICollection LoadScreenBoxes()
     {
         try
         {
             object screen = Find(T("SeaPower.LoadScreen"));
             object host = screen?.GetType().GetField("windowHost", Any)?.GetValue(screen);
-            return host?.GetType().GetProperty("Windows")?.GetValue(host) is ICollection { Count: > 0 };
+            return host?.GetType().GetProperty("Windows")?.GetValue(host) as ICollection;
         }
-        catch (Exception) { return false; }
+        catch (Exception) { return null; }
     }
 
     private static System.Reflection.FieldInfo playerTaskforce;
