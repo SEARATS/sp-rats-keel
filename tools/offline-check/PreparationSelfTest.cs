@@ -107,7 +107,7 @@ internal static partial class SelfTest
         string slashed = Path.Combine(checkDir, "Slashed.dll");
         File.Copy(typeof(SelfTest).Assembly.Location, slashed);
         var spelled = new PreparedPreflight(managed, core, "0.9.3", [(slashed.Replace('\\', '/'), [])]);
-        Check(spelled.Completion.Wait(10000) && spelled.Take(slashed.Replace('/', '\\'), true, out was) != null && was == "used",
+        Check(spelled.Completion.Wait(10000) && spelled.Take(slashed.Replace('/', Path.DirectorySeparatorChar), true, out was) != null && was == "used",
               "prepared check: the same DLL with / from usersettings.ini and \\ from the game's list is one DLL");
     }
 

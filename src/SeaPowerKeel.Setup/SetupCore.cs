@@ -28,7 +28,8 @@ internal sealed class SetupCore
 
     public SetupCore(string gameFolder) => game = gameFolder;
 
-    private string At(string relative) => Path.Combine(game, relative);
+    // Paths are written the Windows way, in the code and in keel-setup.txt; on disk they follow the system the setup runs on.
+    private string At(string relative) => Path.Combine(game, relative.Replace('\\', Path.DirectorySeparatorChar));
     private string Plugins => At(@"BepInEx\plugins");
     private string Manifest => At(ManifestName);
 
@@ -58,7 +59,7 @@ internal sealed class SetupCore
     /// <summary>Alpine's Mod Loader on this PC: only one loader should be active.</summary>
     public bool HasAlpine =>
         Directory.Exists(At(@"Sea Power_Data\StreamingAssets\Alpine_Mod_Loader")) ||
-        Directory.Exists(Path.GetFullPath(Path.Combine(game, $@"..\..\workshop\content\{KeelNames.SteamAppId}\{KeelNames.AlpineWorkshopId}")));
+        Directory.Exists(Path.GetFullPath(At($@"..\..\workshop\content\{KeelNames.SteamAppId}\{KeelNames.AlpineWorkshopId}")));
 
     /// <summary>What the game needs from BepInEx's release zip: the Doorstop files and BepInEx\core. Nothing else leaves the zip.</summary>
     public static bool IsBepInExFile(string relative) =>
@@ -249,8 +250,8 @@ internal sealed class SetupCore
 
     private void RemoveEmptyParents(string folder)
     {
-        string root = Path.GetFullPath(game).TrimEnd('\\');
-        for (string d = Path.GetFullPath(folder).TrimEnd('\\'); d.Length > root.Length && Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d))
+        string root = Path.GetFullPath(game).TrimEnd('\\', '/');
+        for (string d = Path.GetFullPath(folder).TrimEnd('\\', '/'); d.Length > root.Length && Directory.Exists(d) && !Directory.EnumerateFileSystemEntries(d).Any(); d = Path.GetDirectoryName(d))
             Directory.Delete(d);
     }
 }

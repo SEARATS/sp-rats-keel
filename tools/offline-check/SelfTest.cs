@@ -637,7 +637,7 @@ internal static partial class SelfTest
         Check(!ModSetups.Detect(new[] { fMain, fAc }, "[Submods]\neuromod.extended-guidance=false\n", null).Eg, "EG=false: off");
         Check(!ModSetups.Detect(new[] { fMain, fAc }, "[Other]\neuromod.extended-guidance=true\n", null).Eg, "only [Submods] counts");
         Check(ModSetups.Detect(new[] { fLocal }, null, null).Line().Contains("AC Pack without the Euromod Main Pack"), "a local AC Pack copy is recognized by ACPackSettings.dll, and a missing Main Pack is said");
-        Check(ModSetups.SubmodsIni(@"C:\LocalLow\Triassic Games\Sea Power").EndsWith(@"Mods\ACPack\submods.ini"), "the AC Pack's switches are read from Mods\\ACPack\\submods.ini");
+        Check(ModSetups.SubmodsIni("Sea Power") == Path.Combine("Sea Power", "Mods", "ACPack", "submods.ini"), "the AC Pack's switches are read from Mods\\ACPack\\submods.ini");
 
         var oldTimes = new Dictionary<ulong, long> { [ModSetups.EuromodAcPack] = ModSetups.AcPackFix09 - 86400 };
         var old = ModSetups.Detect(new[] { fMain, fAc }, null, oldTimes, "0.9.1-261112");
@@ -843,7 +843,8 @@ internal static partial class SelfTest
         string result;
         using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))   // as BepInEx holds a loaded patcher
             result = Takeover.Install(source, patchers);
-        Check(result == "updated" && File.ReadAllBytes(target).SequenceEqual(new byte[] { 4, 5, 6, 7 }) && File.Exists(target + ".old"),
+        // Only Windows (and Wine, where the game runs) locks an open file; elsewhere it is written over and nothing is set aside.
+        Check(result == "updated" && File.ReadAllBytes(target).SequenceEqual(new byte[] { 4, 5, 6, 7 }) && File.Exists(target + ".old") == OperatingSystem.IsWindows(),
               "a Keel update brings a new patcher even while the old one is in use (it is set aside as .old)");
         Takeover.Install(source, patchers);
         Check(!File.Exists(target + ".old"), "the .old copy is cleared at the next start");

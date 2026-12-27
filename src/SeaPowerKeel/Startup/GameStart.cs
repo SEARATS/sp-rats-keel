@@ -18,7 +18,7 @@ internal static class GameStart
         bool steam = exe.Replace('\\', '/').IndexOf(SteamFolder, System.StringComparison.OrdinalIgnoreCase) >= 0;
         string start = steam && !onWine
             ? "start \"\" " + SteamLink + KeelNames.SteamAppId
-            : $"start \"\" /d {Quote(System.IO.Path.GetDirectoryName(exe))} {Quote(exe)}";
+            : $"start \"\" /d {Quote(exe.Substring(0, System.Math.Max(0, exe.LastIndexOfAny(new[] { '\\', '/' }))))} {Quote(exe)}";
         return $"/c timeout /t {delaySeconds} /nobreak >nul & " + start;
     }
 
