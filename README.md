@@ -5,8 +5,8 @@ Keel (by R.A.T.S.) is the mod loader for Sea Power's code mods and carries on An
 | | |
 | --- | --- |
 | Questions | [R.A.T.S. Discord](https://discord.gg/CzuHd4f8Yf): help, ideas, talk; the first place to ask |
-| Version | `0.9.1` |
-| Game | Sea Power 0.9.3 (public and beta) tested in the game with 0.6.0 (2026-11-18); `_info.ini` declares 0.9.0 up to, not including, 0.10.0 |
+| Version | `0.10.0` |
+| Game | Sea Power 0.9.3, tested in the game with 0.10.0 (2026-12-27); `_info.ini` declares 0.9.0 up to, not including, 0.10.0 |
 | Needs | [BepInEx 5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.2) (KeelSetup adds it); Keel is the loader itself and needs no other one |
 | Get it | [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3835527459) |
 | Settings | `BepInEx\config\dev.sewerlabs.seapowerkeel.cfg`, see [docs/settings.md](docs/settings.md) |
@@ -34,6 +34,7 @@ Mods made for [Anchor Chain](https://steamcommunity.com/sharedfiles/filedetails/
 - *Save logs* and *Send report* pack your logs for a bug report; *Send report* replaces your Windows user name first.
 - *Send report* tells you when the crash is a known one: fixed in a newer version, or already being looked at ([docs/crash-json.md](docs/crash-json.md)).
 - A timestamped log of the game, BepInEx and every mod (`BepInEx\Keel-log.txt`).
+- Keel Audio: one interface to the game's whole sound for mods, with a volume slider per mod in Options ([docs/audio.md](docs/audio.md)).
 - What's new card in the main menu after a start where mods changed, with the authors' change notes.
 - Loading window while the game starts: the mod being started and how long it took ([docs/loading-window.md](docs/loading-window.md)).
 - While Keel is on in Mods, it is the only loader that runs; Anchor Chain's and Alpine's files stay untouched ([docs/how-it-works.md](docs/how-it-works.md)).

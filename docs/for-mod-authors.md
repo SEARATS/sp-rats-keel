@@ -82,7 +82,7 @@ Write it as Anchor Chain describes: `[ACPlugin]` on an `IAnchorChainMod`, with `
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Keel.ModLoader" Version="0.9.1" />
+    <PackageReference Include="Keel.ModLoader" Version="0.10.0" />
     <PackageReference Include="SeaPower.GameLibs" Version="0.9.3" />
   </ItemGroup>
 </Project>
