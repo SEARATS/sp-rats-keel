@@ -168,13 +168,6 @@ internal sealed partial class KeelHost
                 return;
             }
         }
-        if (new Rect(window.x + newsScrollRect.x, window.y + newsScrollRect.y, newsScrollRect.width, newsScrollRect.height).Contains(gui))
-        {
-            // Screen GUI units -> the scroll view's content: minus the window, the scroll view's place in it, plus the scroll.
-            var inContent = new Vector2(gui.x - window.x - newsScrollRect.x + scroll.x, gui.y - window.y - newsScrollRect.y + scroll.y);
-            foreach (KeyValuePair<NewsItem, Rect> row in newsRowRects)
-                if (row.Value.Contains(inContent)) { ToggleNews(row.Key); break; }
-        }
     }
 
     // ---- in-game report (IMGUI: drawn on top of the game's own UI, needs nothing from the game) ----
