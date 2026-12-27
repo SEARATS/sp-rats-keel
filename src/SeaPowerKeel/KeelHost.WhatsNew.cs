@@ -148,6 +148,7 @@ internal sealed partial class KeelHost
     private const float SecondArrival = 0.15f;
     private readonly HashSet<object> newsOpen = new();                        // mods, points and author sections opened in the report
     private object newsToggled;                                               // the last one opened or closed
+    private int newsToggledFrame = -10;                                       // and the frame it happened in
     private Rect newsScrollRect;                                              // the scroll view, in the window
 
     // A click at a GUI position: the X closes the card, anywhere else on it opens the report window at its What's new list
@@ -261,19 +262,25 @@ internal sealed partial class KeelHost
     {
         Rect row = GUILayoutUtility.GetLastRect();
         TrackRowButton(row, () => ToggleNews(what));
-        if (Event.current.type == EventType.MouseDown && row.Contains(Event.current.mousePosition))
+        // The mouse is in the list's own coordinates: a row scrolled out of sight can lie under the window's bottom buttons.
+        Vector2 mouse = Event.current.mousePosition;
+        bool inView = mouse.y >= scroll.y && mouse.y <= scroll.y + newsScrollRect.height;
+        if (Event.current.type == EventType.MouseDown && inView && row.Contains(mouse))
         {
             ToggleNews(what);
             Event.current.Use();
         }
     }
 
-    // One click arrives twice (FreshClick), but two rows opened quickly one after the other are two clicks.
+    // One click arrives twice (FreshClick), but two rows opened quickly one after the other are two clicks. The second arrival can
+    // hit another row, because the list has moved; on a slow PC the next frame comes later than SecondArrival.
     private void ToggleNews(object what)
     {
-        if (what == newsToggled ? !FreshClick() : Time.realtimeSinceStartup - lastButton < SecondArrival)
+        bool sameClick = Time.frameCount - newsToggledFrame <= 1 || Time.realtimeSinceStartup - lastButton < SecondArrival;
+        if (what == newsToggled ? !FreshClick() : sameClick)
             return;
         newsToggled = what;
+        newsToggledFrame = Time.frameCount;
         lastButton = Time.realtimeSinceStartup;
         if (!newsOpen.Remove(what))
             newsOpen.Add(what);

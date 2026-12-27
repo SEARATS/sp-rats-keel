@@ -47,6 +47,31 @@ public class NoteReaderTests
         Assert.Equal(new[] { "Heading 0 B", "Bullet 0 x" }, Shape("### A", "### B", "- x", "### C"));
     }
 
+    [Fact]
+    public void Steam_bullets_need_no_space()
+    {
+        Assert.Equal(new[] { "Bullet 0 Fixed the crash", "Bullet 0 New: b" }, Shape("[list]", "[*]Fixed the crash", "[*][b]New[/b]: b", "[/list]"));
+    }
+
+    [Theory]
+    [InlineData("[b]Hotfix for the crash on load.[/b]", "Hotfix for the crash on load.")]
+    [InlineData("**Restart the game after this update.**", "Restart the game after this update.")]
+    public void A_bold_line_alone_is_text(string line, string text)
+    {
+        Assert.Equal(new[] { "Plain 0 " + text }, Shape(line));
+        Assert.Equal(new[] { "Heading 0 Fixes", "Bullet 0 x", "Heading 0 Note", "Plain 0 " + text }, Shape("### Fixes", "- x", "### Note", line));
+    }
+
+    [Theory]
+    [InlineData("### Fixes for C# mods", "Fixes for C# mods")]
+    [InlineData("### Fixes for C#", "Fixes for C#")]
+    [InlineData("## Keel == Anchor Chain now", "Keel == Anchor Chain now")]
+    [InlineData("==Fixes==", "Fixes")]
+    public void Marks_inside_a_heading_belong_to_it(string line, string heading)
+    {
+        Assert.Equal(new[] { "Heading 0 " + heading, "Bullet 0 x" }, Shape(line, "- x"));
+    }
+
     [Theory]
     [InlineData("[b]New[/b] [url=https://x.y]page[/url] **bold** `code`", "New page bold code")]
     [InlineData("[*] item", "item")]

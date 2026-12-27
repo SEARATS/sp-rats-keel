@@ -14,6 +14,7 @@ internal sealed class NoteLine
     public int Level;               // a bullet under a bullet is 1, and so on
     public string Text = "";
     public int Lead;                // how many characters of Text its opening words take ("Fixed:", a bold start), 0 = none
+    public bool MayBeText;          // a heading only by its bold type: with nothing under it, it is a sentence
 
     public NoteLine(NoteKind kind, string text)
     {
@@ -44,7 +45,7 @@ internal static class NoteReader
 {
     private const int MaxLead = 40, MaxLevel = 3, MaxBoldHeading = 60;
 
-    private static readonly Regex Bullet = new(@"^(\[\*\]|[-*+•]|\d+[.)])\s+");
+    private static readonly Regex Bullet = new(@"^(\[\*\]\s*|([-*+•]|\d+[.)])\s+)");
 
     public static List<NoteLine> Read(IEnumerable<string> raw)
     {
@@ -100,22 +101,25 @@ internal static class NoteReader
     // the same line ("### Fixes ### fixed x"): that is the heading and a line under it.
     private static bool AddHeading(List<NoteLine> lines, string s)
     {
-        Match inline = Regex.Match(s, @"^(#(?=\s)|#{2,6}(?!#)|={2,}(?!=))\s*([^#=].*?)\s*(#{1,6}(?!#)|={2,}(?!=))\s+(.+)$");
-        Match marked = Regex.Match(s, @"^(?:#(?=\s)|#{2,6}(?!#)|={2,}(?!=))\s*(.*?)\s*(?:#{1,6}|={2,})?$");
+        // The closing marks are the opening ones and "#" stands alone, so "### Fixes for C# mods" stays whole.
+        Match inline = Regex.Match(s, @"^(?:(?:#(?=\s)|#{2,6}(?!#))\s*(?<head>[^#].*?)\s+#{1,6}(?!#)|={2,}(?!=)\s*(?<head>[^=].*?)\s*={2,}(?!=))\s+(?<rest>.+)$");
+        Match marked = Regex.Match(s, @"^(?:(?:#(?=\s)|#{2,6}(?!#))\s*(.*?)(?:\s+#{1,6})?|={2,}(?!=)\s*(.*?)\s*(?:={2,})?)$");
         Match tagged = Regex.Match(s, @"^\[h[1-6]\](.*)\[/h[1-6]\]$", RegexOptions.IgnoreCase);
         Match bold = Regex.Match(s, @"^(?:\*\*|__|\[b\])((?:(?!\*\*|__|\[/b\]).)+)(?:\*\*|__|\[/b\]):?$", RegexOptions.IgnoreCase);
-        string text = inline.Success ? inline.Groups[2].Value
-            : marked.Success ? marked.Groups[1].Value
+        string text = inline.Success ? inline.Groups["head"].Value
+            : marked.Success ? marked.Groups[1].Value + marked.Groups[2].Value
             : tagged.Success ? tagged.Groups[1].Value
             : bold.Success && bold.Groups[1].Length <= MaxBoldHeading ? bold.Groups[1].Value
             : s.EndsWith(":") && s.Length <= MaxLead && !Bullet.IsMatch(s) ? s
             : null;
         if (text == null)
             return false;
-        text = Clean(text).TrimEnd(':').Trim();
+        text = Clean(text);
+        bool sentence = bold.Success && !text.EndsWith(":");
+        text = text.TrimEnd(':').Trim();
         if (text.Length > 0)
-            lines.Add(new NoteLine(NoteKind.Heading, text));
-        string rest = inline.Success ? Clean(inline.Groups[4].Value) : "";
+            lines.Add(new NoteLine(NoteKind.Heading, text) { MayBeText = sentence });
+        string rest = inline.Success ? Clean(inline.Groups["rest"].Value) : "";
         if (rest.Length > 0)
             lines.Add(new NoteLine(NoteKind.Plain, rest));
         return true;
@@ -132,6 +136,19 @@ internal static class NoteReader
         return colon > 0 && colon <= MaxLead ? colon + 1 : 0;
     }
 
-    private static List<NoteLine> WithoutEmptyHeadings(List<NoteLine> lines) =>
-        lines.Where((l, i) => l.IsContent || (i + 1 < lines.Count && lines[i + 1].IsContent)).ToList();
+    // A bold line with nothing under it was no heading but a sentence ("[b]Restart the game after this update.[/b]"): it stays as text.
+    private static List<NoteLine> WithoutEmptyHeadings(List<NoteLine> lines)
+    {
+        var kept = new List<NoteLine>();
+        bool content = false;                   // the line below, looked at from the end
+        foreach (NoteLine line in Enumerable.Reverse(lines))
+        {
+            NoteLine l = !line.IsContent && !content && line.MayBeText ? new NoteLine(NoteKind.Plain, line.Text) : line;
+            if (l.IsContent || content)
+                kept.Add(l);
+            content = l.IsContent;
+        }
+        kept.Reverse();
+        return kept;
+    }
 }
