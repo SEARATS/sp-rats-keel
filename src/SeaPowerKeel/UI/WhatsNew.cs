@@ -48,6 +48,7 @@ internal sealed class SeenMod
     public string Name;
     public long Updated;            // Steam's timeupdated (Workshop items), 0 = not known
     public string Stamp;            // file count, total size and newest write time: any change to the folder changes it
+    public string Main;                // the plugin that carries the mod's own name; not saved, null = none does
     public readonly Dictionary<string, string> Versions = new();   // plugin id -> version
     public readonly HashSet<string> Ok = new();                    // plugin ids that ran without a problem
 }
@@ -85,6 +86,8 @@ internal static class WhatsNew
             if (p.Folder == null || !mods.TryGetValue(KeyOf(p.Folder), out SeenMod m))
                 continue;
             m.Versions[p.Guid] = p.Version.ToString();
+            if (string.Equals(p.Display, m.Name, StringComparison.OrdinalIgnoreCase))
+                m.Main = p.Guid;
             if (p.Folder.Title.Length == 0 && m.Name == p.Folder.Label)
                 m.Name = p.Display;
         }
@@ -243,7 +246,7 @@ internal static class WhatsNew
             byKey.TryGetValue(m.Key, out ModFolder f);
             var item = new NewsItem
             {
-                Key = m.Key, Name = m.Name, To = MainVersion(m, null), SteamId = f?.SteamId ?? 0, Folder = f?.Path, Updated = m.Updated,
+                Key = m.Key, Name = m.Name, To = MainVersion(m, null, m.Main), SteamId = f?.SteamId ?? 0, Folder = f?.Path, Updated = m.Updated,
             };
             if (!last.TryGetValue(m.Key, out SeenMod was))
             {
@@ -263,18 +266,21 @@ internal static class WhatsNew
                 continue;
             item.Kind = NewsKind.Updated;
             item.PrevUpdated = was.Updated;
-            item.To = MainVersion(m, was);
-            item.From = MainVersion(was, m);
+            item.To = MainVersion(m, was, m.Main);
+            item.From = MainVersion(was, m, m.Main);
             news.Add(item);
         }
         foreach (SeenMod was in last.Values.Where(w => !now.ContainsKey(w.Key)))
-            news.Add(new NewsItem { Kind = NewsKind.Gone, Key = was.Key, Name = was.Name, From = MainVersion(was, null), To = "" });
+            news.Add(new NewsItem { Kind = NewsKind.Gone, Key = was.Key, Name = was.Name, From = MainVersion(was, null, null), To = "" });
         return news;
     }
 
-    /// <summary>The version to show: of the plugin whose version changed against <paramref name="other"/>, else the first one.</summary>
-    private static string MainVersion(SeenMod m, SeenMod other)
+    /// <summary>The version to show: of the plugin named like the mod (a library in its folder, like Rigging, has its own number),
+    /// else of the one whose version changed against <paramref name="other"/>, else the first one.</summary>
+    private static string MainVersion(SeenMod m, SeenMod other, string main)
     {
+        if (main != null && m.Versions.TryGetValue(main, out string own))
+            return own;
         if (m.Versions.Count == 0)
             return "";
         if (other != null)

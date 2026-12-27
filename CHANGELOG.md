@@ -21,6 +21,8 @@
 - **Mods that need an early mod start**: a mod that needs one that started before the load screen no longer stays out
   - why: Keel looked for the needed mod only among those still waiting to start
   - a mod that does not work together with a running one stays out, also after a Reload
+- **What's new shows a mod's own version**, not the one of a library in its folder
+  - why: Keel took the first DLL of the folder; with R.A.T.S. Rigging in it, a mod like RTB Highlight 0.1.0 showed as 1.1.0
 - **After a Reload the report and the card say what needs a restart**
   - a mod you switched off and on again counts as a problem on the card, not as skipped
   - switching off a mod that others need names them (Radio off with its copy of Rigging: Sensor Views)

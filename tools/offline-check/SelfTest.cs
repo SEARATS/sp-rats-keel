@@ -242,6 +242,15 @@ internal static partial class SelfTest
         Check(back.Count == 3 && back["111"].Updated == 1794001000 && back["111"].Ok.Contains("alpha") && back["MyLocal"].Versions["loc"] == "1.0.0", "the file reads back what was written");
         Check(WhatsNew.Compare(back, WhatsNew.Look(first, plugins1, ws), first).Count == 0, "nothing changed: no news");
 
+        // A mod with a library in its folder that sorts before its own DLL (Rigging in RTB Highlight): the mod's version counts.
+        var own1 = new List<PluginEntry> { Plug(fa, "lib", "1.1.0", PluginState.Running), Plug(fa, "main", "0.1.0", PluginState.Running) };
+        own1[1].Name = "Alpha Mod";
+        var own2 = new List<PluginEntry> { Plug(fa, "lib", "1.2.0", PluginState.Running), Plug(fa, "main", "0.2.0", PluginState.Running) };
+        own2[1].Name = "Alpha Mod";
+        var libSeen = WhatsNew.Look(first, own1, ws);
+        Check(WhatsNew.Compare(new Dictionary<string, SeenMod>(), libSeen, first).Any(n => n.Key == "111" && n.To == "0.1.0"), "a new mod shows its own version, not its library's");
+        Check(WhatsNew.Compare(libSeen, WhatsNew.Look(first, own2, ws), first).Any(n => n.Key == "111" && n.From == "0.1.0" && n.To == "0.2.0"), "an updated mod shows its own versions, not its library's");
+
         // Second start: alpha updated on the Workshop, b unsubscribed, local updated, a new local mod, loc now fails.
         File.WriteAllText(Path.Combine(a, "a.dll"), "v2 longer");
         Acf(1794002000);
