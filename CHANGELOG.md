@@ -35,6 +35,7 @@
 - **A mod can say that it stands down** (`Keel.StandDown(guid, reason)`, `Keel.Resume(guid)`, [docs/for-mod-authors.md](docs/for-mod-authors.md#standing-down-your-mod-runs-but-does-nothing-for-now))
   - why: a mod that switched itself off was still shown as RUNNING, only the log said otherwise
   - works with any mod, also without a reference to Keel
+- **`Keel.GetUiState().WaitingFor` names every open question of the start**, also the game's own message boxes; its texts are new, so test it for null, not for words
 - **Keel Audio, level 4** (`SeaPowerKeel.Audio.dll` next to Keel, [docs/audio.md](docs/audio.md)): the game's whole sound by name
   - 45 sound points (units, weapons, effects, environment, weather, voice, radio, music, interface, video): observe when each starts, changes and stops
   - 28 game events (alerts, orders, air operations, weapons, hits, threats, fire, flooding, repair, loss)

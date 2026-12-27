@@ -53,7 +53,8 @@ Unity redraws**, IMGUI included (Keel's own report window and notice are IMGUI f
 - **Waits with the player.** While a message box is open on the game's load screen (the question whether to disable all mods, the version
   question, an error box) or Keel asks about a compat pack, the last line says "Waiting for your answer", and that time does not count
   towards the longest time. Keel looks for such a box four times a second (`KeelHost.LookForQuestion`). The progress box of a Workshop
-  update is no question.
+  update is no question. An error box counts from the moment Keel sees it, although the game loads on behind it: at the end
+  it waits for the click too.
 
 What it gets: from Keel, its start, the mod list, the load screen's end, the folders that are on, the plugins found, each `Starting`, each
 mod's result (`ReportFormat.Tag`: RUNNING, ERRORS, FAILED, NOT STARTED, SKIPPED, OTHER LOADER) and `Done`; from the logs, Anchor Chain's
