@@ -31,7 +31,6 @@ internal static class Native
     public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
     public const uint DT_RIGHT = 0x2, DT_VCENTER = 0x4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000;
     public const int TRANSPARENT = 1;
-    public const uint WM_RBUTTONDOWN = 0x204;
     public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4;
     public const int GWLP_HWNDPARENT = -8, SM_CXSCREEN = 0, SM_CYSCREEN = 1, HALFTONE = 4;
     public static readonly IntPtr HWND_TOP = IntPtr.Zero;

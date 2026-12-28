@@ -80,8 +80,6 @@ internal static class LoadingWindow
                 new ConfigDescription("The full window stays this long after Keel reports that every mod has started, then glides to the corner.", new AcceptableValueRange<float>(0f, 60f)));
             ConfigEntry<float> max = config.Bind("Loading window", "LongestSeconds", 300f,
                 new ConfigDescription("The full window is done after this many seconds of loading, counted from the start of the game process. Time a question to you is open does not count.", new AcceptableValueRange<float>(30f, 1800f)));
-            ConfigEntry<bool> click = config.Bind("Loading window", "ClickHides", true,
-                "A click on the full window hides it. A click on the summary opens Keel's report; its x leaves a small report button on the main menu, which closes with its own x. (The window never takes the keyboard focus from the game.)");
             if (!show.Value)
                 return;
             if (Environment.OSVersion.Platform != PlatformID.Win32NT)
@@ -97,7 +95,7 @@ internal static class LoadingWindow
             new Overlay(progress, new OverlayOptions
             {
                 Spot = s, Scale = scale.Value, Opacity = opacity.Value, LingerSeconds = linger.Value, SummarySeconds = 0,
-                MaxSeconds = max.Value, ClickToHide = click.Value, OnSummaryClick = () => ReportRequested = true,
+                MaxSeconds = max.Value, OnSummaryClick = () => ReportRequested = true,
             }).Start(m => log.LogWarning(m));
             Shown = true;
         }

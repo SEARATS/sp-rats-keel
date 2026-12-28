@@ -18,7 +18,6 @@ internal sealed class OverlayOptions
     public double MaxSeconds = 300;        // the loading window is gone (or a summary) after this much loading since the game process started
     public double LingerSeconds = 2.0;     // how long the full window stays once the mods are all started, before it moves to the corner
     public double SummarySeconds = 0;      // 0 = the summary stays until clicked away (Keel always; >0 only for the preview tool)
-    public bool ClickToHide = true;
     public bool Offscreen;                 // tests: the window is made far off every monitor
     public Action OnSummaryClick;          // a click on the summary (Keel opens its report)
 }
@@ -140,9 +139,6 @@ internal sealed class Overlay
             case Native.WM_LBUTTONDOWN:
                 OnClick((short)((long)lParam & 0xFFFF), (short)(((long)lParam >> 16) & 0xFFFF));
                 return IntPtr.Zero;
-            case Native.WM_RBUTTONDOWN:
-                if (options.ClickToHide) Begin(Stage.Fading);
-                return IntPtr.Zero;
             case Native.WM_TIMER:
                 try { OnTick(); }
                 catch (Exception) { Close(); }
@@ -154,18 +150,16 @@ internal sealed class Overlay
         return Native.DefWindowProcW(h, msg, wParam, lParam);
     }
 
-    // A click on the summary opens Keel's report, on its credit the author's profile; on the full window it hides it.
+    // A click on the summary opens Keel's report, on its credit the author's profile; the full window takes no clicks.
     private void OnClick(int x, int y)
     {
-        if (stage == Stage.Summary)
+        if (stage != Stage.Summary)
+            return;
+        if (Layout.CreditSpot(scale).Contains(x, y))
         {
-            if (Layout.CreditSpot(scale).Contains(x, y))
-            {
-                try { Process.Start(new ProcessStartInfo(Layout.ProfileUrl) { UseShellExecute = true }); } catch (Exception) { /* no browser: nothing to do */ }
-            }
-            else options.OnSummaryClick?.Invoke();
+            try { Process.Start(new ProcessStartInfo(Layout.ProfileUrl) { UseShellExecute = true }); } catch (Exception) { /* no browser: nothing to do */ }
         }
-        else if (options.ClickToHide && stage == Stage.Full) Begin(Stage.Fading);
+        else options.OnSummaryClick?.Invoke();
     }
 
     private void Begin(Stage next)
@@ -576,7 +570,7 @@ internal sealed class Overlay
             return ("Waiting for your answer: " + s.WaitingFor, Amber);
         if (s.Idle >= 2.5)
             return ("Still loading  -  " + s.Idle.ToString("0") + " s since the last message" + (string.IsNullOrEmpty(s.LastEvent) ? "" : ": " + Shorten(s.LastEvent, 34)), Amber);
-        return ("Click to hide.", Dim);
+        return ("Loading the game.", Dim);
     }
 
     /// <summary>The summary card: what Keel did, how long the game took, what to look at. <paramref name="alert"/>: a crash note, or null.</summary>

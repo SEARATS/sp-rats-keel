@@ -11,6 +11,8 @@
 - **The tooltip of an added volume slider names the sound**, not the mod's DLL file
 - **Mods no longer stay off after a start on Linux**: now and then Keel's start stopped before the first mod, and nothing loaded
   - why: Keel asked the system for the game's program name, and under Proton that can fail; it uses the name BepInEx already has
+- **A click no longer hides the loading window**: it stays until every mod has started
+  - its setting *ClickHides* is gone
 
 ## 0.10.0 - 2026-12-27 - Keel Audio, a What's New you can skim, Disable All Mods in the same start
 
