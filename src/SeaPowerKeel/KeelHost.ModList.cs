@@ -32,7 +32,7 @@ internal sealed partial class KeelHost
         string note = ModListText.SwitchedOffNote(
             mods.Where(p => p.State is PluginState.Pending or PluginState.NotStarted).Select(p => p.Display).Distinct().ToList(),
             mods.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Display).Concat(packs).Distinct().ToList());
-        TurnOff(off);
+        WarnLostDependencies(TurnOff(off));
         List<ModFolder> still = enabled.Except(off).ToList();
         liveRunner?.ChangeFolders(off, [], still, skippedDlls);      // null: no mod has started yet, the index is made later
         if (note.Length > 0)
