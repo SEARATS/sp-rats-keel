@@ -79,10 +79,14 @@ internal sealed class ModsLook
         foreach (string value in values)
             box.Items.Add(value);
         box.SelectedIndex = selected;
+        // The box also reports the line it starts with, once it is on the page: only another line is a choice.
+        int chosen = selected;
         box.SelectionChanged += (_, _) =>
         {
-            if (box.SelectedIndex >= 0)
-                choose(box.SelectedIndex);
+            if (box.SelectedIndex < 0 || box.SelectedIndex == chosen)
+                return;
+            chosen = box.SelectedIndex;
+            choose(chosen);
         };
         return box;
     }
