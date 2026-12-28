@@ -10,6 +10,9 @@ internal sealed class Need
     public ulong WorkshopId;
     public string PluginId = "";
     public string Name = "";
+    /// <summary>The version its code asks for: at least this one, and in words ("1.1.0 or newer"). Null when any will do.</summary>
+    public Version Min;
+    public string Range = "";
 }
 
 /// <summary>One plugin of a mod as Keel started it (or not).</summary>
@@ -36,6 +39,12 @@ internal sealed class ModEntry
     public string Version => Code.Count > 0 ? Code[0].Version : Facts?.Version ?? "";
 
     public DateTime? Updated => Steam?.Updated ?? Facts?.Changed;
+
+    /// <summary>It is what is needed, but in an older version than the one asked for.</summary>
+    public bool TooOldFor(Need need) => VersionOf(need) is { } here && need.Min != null && here < need.Min;
+
+    /// <summary>The version of the needed plugin in this mod, null while its code is not known.</summary>
+    public Version VersionOf(Need need) => System.Version.TryParse(Code.Find(c => c.Id == need.PluginId)?.Version, out Version v) ? v : null;
 
     public bool Provides(Need need) =>
         need.WorkshopId != 0 && need.WorkshopId == SteamId

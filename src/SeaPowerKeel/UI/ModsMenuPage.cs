@@ -4,6 +4,7 @@ using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
+using SeaPowerKeel.Discovery;
 using SeaPowerKeel.ModsMenu;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ internal static class ModsMenuPage
     private static GameMods game;
     private static object menuPage, shownIn;
     private static float nextDraw;
+    private static int newsSeen;
 
     /// <summary>Null when hooked, else why not.</summary>
     public static string Install(ConfigEntry<bool> useKeelsPage, ConfigEntry<bool> askSteam, Func<IEnumerable<string>, ProfileStart> start)
@@ -103,9 +105,11 @@ internal static class ModsMenuPage
             Lane.Deliver();
             if (page.Busy)
                 nextDraw = Time.unscaledTime + AfterClick;
-            if (Time.unscaledTime < nextDraw || !page.Stale && !game.Changed && !game.RequiredItemsArrived())
+            if (Time.unscaledTime < nextDraw || !page.Stale && !game.Changed && newsSeen == ItemGet.News && !game.RequiredItemsArrived())
                 return;
             nextDraw = Time.unscaledTime + DrawPause;
+            newsSeen = ItemGet.News;
+            game.PlaceArrived();
             page.Refresh();
             game.Changed = false;
         }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using System;
+using System.Linq;
 using HarmonyLib;
 using SeaPowerKeel.Checks;
 
@@ -21,6 +22,19 @@ internal sealed class GameMessage
 
     /// <summary>True while the box is on screen.</summary>
     public bool IsOpen => host != null && Declared(host, "Windows") is IList windows && windows.Contains(box);
+
+    public void SetText(string text) => Traverse.Create(box).Property("Message").SetValue(text);
+
+    /// <summary>A message box of the game or of a mod is open where Keel's would come: two would cover each other.</summary>
+    public static bool AnotherIsOpen()
+    {
+        try
+        {
+            object host = Traverse.Create(Reflected.Singleton("SeapowerUI.WindowHostManager")).Property("CurrentHost").GetValue();
+            return host != null && Declared(host, "Windows") is IList windows && windows.Cast<object>().Any(w => w.GetType().Name == "MessageBoxViewModel");
+        }
+        catch (Exception) { return false; }
+    }
 
     /// <summary>
     /// Opens a warning box with up to three buttons (right to left: <paramref name="labels"/>[0], [1], [2]). Null when the game cannot
@@ -85,6 +99,9 @@ internal sealed class GameMessage
                 return;
             }
     }
+
+    /// <summary>Closes it without an answer.</summary>
+    public void Close() => Close(-1);
 
     private void Close(int answer)
     {

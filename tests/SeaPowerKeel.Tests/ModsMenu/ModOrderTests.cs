@@ -93,4 +93,43 @@ public class ModOrderTests
         mods[2].Needs[0] = new Need { WorkshopId = 2, Name = "Library" };
         Assert.Empty(ModOrder.Issues(mods));
     }
+
+    private static List<ModEntry> WithOldLibrary(string here)
+    {
+        var mods = new List<ModEntry> { Mod(2, true), Mod(1, true, 2) };
+        mods[0].Code.Add(new ModCode { Id = "lib", Version = here });
+        Need need = mods[1].Needs[0];
+        (need.PluginId, need.Min, need.Range) = ("lib", new System.Version("1.1.0"), "1.1.0 or newer");
+        return mods;
+    }
+
+    [Fact]
+    public void Says_when_what_is_needed_is_too_old()
+    {
+        Issue issue = Assert.Single(ModOrder.Issues(WithOldLibrary("1.0.1")));
+        Assert.Equal((IssueKind.TooOld, true), (issue.Kind, issue.CanGet));
+        Assert.Equal("Mod 2 1.0.1 is too old, needs 1.1.0 or newer", issue.Text);
+        Assert.Empty(ModOrder.Issues(WithOldLibrary("1.1.0")));
+    }
+
+    [Fact]
+    public void Of_two_copies_the_new_enough_one_counts()
+    {
+        List<ModEntry> mods = WithOldLibrary("1.0.1");
+        var local = new ModEntry { Name = "Mod 2", On = true, Folder = "local" };
+        local.Code.Add(new ModCode { Id = "lib", Version = "1.2" });
+        mods.Insert(1, local);
+        Assert.Empty(ModOrder.Issues(mods));
+    }
+
+    [Fact]
+    public void Fix_gets_what_is_missing_or_too_old_from_the_Workshop()
+    {
+        List<ModEntry> mods = WithOldLibrary("1.0.1");
+        mods.Add(Mod(3, true, 9));
+        ModPlan plan = ModOrder.Fix(mods);
+        Assert.Equal(new[] { IssueKind.TooOld, IssueKind.Missing }, plan.Missing.Select(i => i.Kind));
+        Assert.False(plan.ChangesNothing);
+        Assert.True(ModOrder.Sort(mods).ChangesNothing);
+    }
 }

@@ -62,7 +62,8 @@ internal sealed partial class ModsView
         }
         part("Switch on", plan.TurnOn.Select(t => $"{t.mod.Name}, needed by {t.neededBy.Name}"));
         part("Move up", plan.MoveUp.Select(m => $"{m.mod.Name}, from place {data.Mods.IndexOf(m.mod) + 1} to {plan.Order.IndexOf(m.mod) + 1}, needed by {m.neededBy.Name}"));
-        part("Not installed: get it with Sync, or from its Workshop page", plan.Missing.Select(i => $"{i.Name}, needed by {i.Mod.Name}"));
+        part("Get from the Steam Workshop and switch on", Needed(plan.Missing.Where(i => i.CanGet && !i.IsComing)));
+        part("Not installed, and the mod does not name a Workshop page", Needed(plan.Missing.Where(i => !i.CanGet)));
         part("Look at these: both bring the same files, and after the move the other one's are used", Reversed(plan).Select(s =>
             $"{s.Upper.Name} and {s.Lower.Name}, {s.Count} file{(s.Count == 1 ? "" : "s")} such as {s.Example}"));
         if (plan.ChangesNothing)
@@ -72,9 +73,13 @@ internal sealed partial class ModsView
             ShowCard(title, text, ("OK", null));
             return;
         }
-        text.Children.Add(ModsLook.Text("All other mods keep their order. Undo puts it back.", look.Dim, 14, wrap: true));
+        text.Children.Add(ModsLook.Text("All other mods keep their order. Undo puts ticks and order back" + (plan.Missing.Exists(i => i.CanGet && !i.IsComing) ? "; what came from the Workshop stays subscribed." : "."), look.Dim, 14, wrap: true));
         ShowCard(title, text, ("Do it", () => Apply(plan)), ("Cancel", null));
     }
+
+    // One line per needed mod, however many need it.
+    private static IEnumerable<string> Needed(IEnumerable<Issue> issues) => issues.GroupBy(i => i.Name).Select(g =>
+        $"{g.Key}{(g.First().Kind == IssueKind.TooOld ? $" {g.First().Need.Range}" : "")}, needed by {string.Join(", ", g.Select(i => i.Mod.Name).Distinct())}");
 
     // Pairs with files in common whose order the plan turns round: the author may have wanted the old one.
     private IEnumerable<SameFiles> Reversed(ModPlan plan) => data.Same.Where(s => plan.Order.IndexOf(s.Upper) > plan.Order.IndexOf(s.Lower));
@@ -85,6 +90,8 @@ internal sealed partial class ModsView
         foreach ((ModEntry mod, _) in plan.TurnOn)
             game.SetOn(mod, true);
         game.SetOrder(plan.Order);
+        foreach (Issue issue in plan.Missing.Where(i => i.CanGet && !i.IsComing).GroupBy(i => i.Need.WorkshopId).Select(g => g.First()))
+            game.Get(issue);
         Refresh();
     }
 

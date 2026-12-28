@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.ModsMenu;
 
-internal enum IssueKind { Missing, Off, Below }
+internal enum IssueKind { Missing, Off, TooOld, Below }
 
-/// <summary>Something a switched-on mod needs that is not there, not on, or below it in the list.</summary>
+/// <summary>Something a switched-on mod needs that is not there, not on, too old, or below it in the list.</summary>
 internal sealed class Issue
 {
     public IssueKind Kind;
@@ -18,8 +19,15 @@ internal sealed class Issue
     {
         IssueKind.Missing => $"Needs {Name}, which is not installed",
         IssueKind.Off => $"Needs {Name}, which is off",
+        IssueKind.TooOld => $"{Name} {Other.VersionOf(Need)} is too old, needs {Need.Range}",
         _ => $"Has to be below {Name}",
     };
+
+    /// <summary>Keel can get it from the Workshop.</summary>
+    public bool CanGet => Kind is IssueKind.Missing or IssueKind.TooOld && Need.WorkshopId != 0;
+
+    /// <summary>Asked for already: on its way, or here and waiting for the restart.</summary>
+    public bool IsComing => CanGet && ItemGet.Of(Need.WorkshopId) is { Problem: null };
 
     public string Name => Other?.Name ?? (Need.Name.Length > 0 ? Need.Name : $"Workshop item {Need.WorkshopId}");
 }
@@ -29,10 +37,10 @@ internal sealed class ModPlan
 {
     public readonly List<(ModEntry mod, ModEntry neededBy)> TurnOn = new();
     public readonly List<(ModEntry mod, ModEntry neededBy)> MoveUp = new();
-    public readonly List<Issue> Missing = new();
+    public readonly List<Issue> Missing = new();        // or too old
     public List<ModEntry> Order = new();
 
-    public bool ChangesNothing => TurnOn.Count == 0 && MoveUp.Count == 0;
+    public bool ChangesNothing => TurnOn.Count == 0 && MoveUp.Count == 0 && !Missing.Exists(i => i.CanGet && !i.IsComing);
 }
 
 /// <summary>
@@ -49,16 +57,17 @@ internal static class ModOrder
                 foreach (Need need in mods[i].Needs)
                 {
                     ModEntry other = Find(mods, need, mods[i]);
-                    IssueKind? kind = other == null ? IssueKind.Missing : !other.On ? IssueKind.Off : mods.IndexOf(other) > i ? IssueKind.Below : null;
+                    IssueKind? kind = other == null ? IssueKind.Missing : !other.On ? IssueKind.Off
+                        : other.TooOldFor(need) ? IssueKind.TooOld : mods.IndexOf(other) > i ? IssueKind.Below : null;
                     if (kind is IssueKind k)
                         issues.Add(new Issue { Kind = k, Mod = mods[i], Need = need, Other = other });
                 }
         return issues;
     }
 
-    /// <summary>The mod that has what is needed; of two copies the one that is on.</summary>
+    /// <summary>The mod that has what is needed; of two copies the one that is on, then one that is new enough.</summary>
     public static ModEntry Find(IEnumerable<ModEntry> mods, Need need, ModEntry asking) =>
-        mods.Where(m => m != asking && m.Provides(need)).OrderByDescending(m => m.On).FirstOrDefault();
+        mods.Where(m => m != asking && m.Provides(need)).OrderByDescending(m => m.On).ThenBy(m => m.TooOldFor(need)).FirstOrDefault();
 
     /// <summary>The switched-on mods that need this one, directly or through another mod.</summary>
     public static List<ModEntry> NeededBy(IList<ModEntry> mods, ModEntry mod)
@@ -81,7 +90,7 @@ internal static class ModOrder
     /// <summary>Only the order: every needed mod goes right above the first mod that needs it.</summary>
     public static ModPlan Sort(IList<ModEntry> mods) => Plan(mods, turnOn: false);
 
-    /// <summary>Also switches on what is needed and installed, and names what is missing.</summary>
+    /// <summary>Also switches on what is needed and installed, and names what is missing or too old.</summary>
     public static ModPlan Fix(IList<ModEntry> mods) => Plan(mods, turnOn: true);
 
     private static ModPlan Plan(IList<ModEntry> mods, bool turnOn)
@@ -99,8 +108,12 @@ internal static class ModOrder
                     ModEntry other = Find(mods, need, mod);
                     if (other == null)
                         plan.Missing.Add(new Issue { Kind = IssueKind.Missing, Mod = mod, Need = need });
-                    else if (on.Add(other))
+                    else
                     {
+                        if (other.TooOldFor(need))
+                            plan.Missing.Add(new Issue { Kind = IssueKind.TooOld, Mod = mod, Need = need, Other = other });
+                        if (!on.Add(other))
+                            continue;
                         plan.TurnOn.Add((other, mod));
                         open.Enqueue(other);
                     }

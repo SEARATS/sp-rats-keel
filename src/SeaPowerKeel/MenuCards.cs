@@ -465,14 +465,13 @@ internal sealed partial class KeelHost
 
     /// <summary>
     /// The card's last line: the credit (a click opens his Steam profile), or, while a mod waits for a Workshop item it needs,
-    /// that item's name and a "Get it" button that opens its page.
+    /// that item's name and a "Get it" button.
     /// </summary>
     private void DrawLastRow(Rect r, float y, float pad, float u, float lineH, float tw)
     {
         getItRect = Rect.zero;
         getItItem = null;
-        List<(RequiredItem item, int mods)> missing = RequiredItems.Missing(Keel.Plugins);
-        if (missing.Count == 0)
+        if (missingMods.Count == 0)
         {
             creditRect = new Rect(r.x + pad, y, Overlay.Layout.CreditWidth * u, lineH);
             GUI.Label(creditRect, Overlay.Layout.Credit, cardCredit);      // quiet; a click opens his Steam profile
@@ -480,15 +479,21 @@ internal sealed partial class KeelHost
         }
         EnsureStyles();
         creditRect = Rect.zero;
-        RequiredItem item = missing[0].item;
+        MissingMod missing = missingMods.Find(m => ItemGet.Of(m.Item.WorkshopId) is not { Problem: null }) ?? missingMods[0];
+        RequiredItem item = missing.Item;
+        cardSmall.normal.textColor = CardAmber;
+        if (ItemGet.Of(item.WorkshopId) is { Problem: null } get)
+        {
+            GUI.Label(new Rect(r.x + pad, y, tw, lineH), Fit($"{item.Name}: {(get.Running ? get.Text : "after a restart")}", cardSmall, tw), cardSmall);
+            return;
+        }
         float button = 64f * u;
         getItRect = new Rect(r.x + r.width - pad - button, y, button, lineH);
         getItItem = item;
-        cardSmall.normal.textColor = CardAmber;
         // The card is narrow: only the item's name stands here (a longer sentence was cut off in the VM, 2026-11-21). The report's rows
         // say which mods wait for it, and how many is in the card's problem count above.
         GUI.Label(new Rect(r.x + pad, y, tw - button - 6f, lineH), Fit(item.Name, cardSmall, tw - button - 6f), cardSmall);
-        GUI.Label(getItRect, "Get it", buttonStyle);
+        GUI.Label(getItRect, missing.TooOld ? "Update" : "Get it", buttonStyle);
     }
 
     /// <summary>A click on the Keel card: its × collapses it to a report button (whose own × closes it), the credit opens his Steam profile, anywhere else opens the report.
@@ -516,7 +521,7 @@ internal sealed partial class KeelHost
         }
         if (getItItem != null && getItRect.Contains(gui))
         {
-            OpenItem(getItItem);
+            GetItem(getItItem);
             return true;
         }
         if (creditRect.Contains(gui))

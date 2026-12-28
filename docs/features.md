@@ -71,6 +71,18 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 - Not covered: load order profiles you save in the Mods menu while mods are missing.
 - Off: `Loading.KeepModList = false`.
 
+## Mods your mods need
+
+- **A needed mod is missing or too old**: a message box at the main menu names it, the mods that need it and both versions.
+  - *Get it*: Keel subscribes, Steam downloads it (the box shows how far, *Hide* lets you go on), Keel switches it on and offers the restart
+  - *Not now*, or closed with X: Keel asks again at the next start
+  - *Don't ask again*: only the card, the report and the Mods menu name it from then on (`Loading.DontAskForItems`)
+  - Steam offline, or no newer version yet: the box says which, and what to do
+- **Same button** on the Keel card, in the report and on Keel's Mods menu page.
+- **What Keel knows at the main menu**: what a mod names in its `_info.ini` ([for mod authors](for-mod-authors.md#required-workshop-items)).
+  A needed mod named only on the Workshop page shows in the Mods menu.
+- Keel subscribes to nothing without your click.
+
 ## The Mods menu
 
 - **Keel's page in the game's Mods menu**, drawn by the game. It works on the game's own list: *Accept*, *Sync*, *Create Mod* and the
@@ -79,12 +91,13 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   changed the menu so that Keel's page cannot be drawn.
 - **The list**: state, what each mod needs, version, last update, size. Filters: all, on, off, problems, updated in the last 7 days.
 - **An open row**:
-  - *Overview*: picture, description, needs (with *Switch on*, *Move above* or *Get it*), needed by, same files, the last change notes
+  - *Overview*: picture, description, needs (with *Switch on*, *Move above*, *Get it* or *Update*), needed by, same files, the last change notes
   - *Change notes*: all of them, from the Workshop, else from the mod's CHANGELOG
   - *Workshop page*: pictures and text
   - *Settings and files*: folder, code and its state, the settings file
 - **What a mod needs** comes from its Workshop page's required items, its `_info.ini` and its code.
-- **Fix all**: switches on needed mods that are off and moves them above the mods that need them. What is not installed is only named.
+- **Fix all**: switches on needed mods that are off and moves them above the mods that need them. What is missing or too old it
+  gets from the Workshop.
   **Sort**: only moves. All other mods keep their order; a card shows every step first, *Undo* takes the last change back.
 - **Same files**: when two mods that are on bring the same file, the game uses the one higher up. Files that only add to another
   (`#!append` and the like) do not count. Keel only says it: which one should win is your choice.

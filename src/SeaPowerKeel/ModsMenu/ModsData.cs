@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using SeaPowerKeel.Discovery;
 using SeaPowerKeel.Reporting;
 using SeaPowerKeel.UI;
 
@@ -88,10 +89,10 @@ internal sealed class ModsData
         bool runs = mod.Code.Any(c => ReportFormat.IsRunning(c.State));
         if (!mod.On)
             return (null, runs ? "Off after Accept" : "Off");
-        if (Issues.FirstOrDefault(i => i.Mod == mod) is { } issue)
-            return (Tone.Problem, issue.Text);
+        if (FirstIssue(mod) is { } issue)
+            return issue.CanGet && ItemGet.Of(issue.Need.WorkshopId) is { } get ? OnItsWay(issue, get) : (Tone.Problem, issue.Text);
         if (mod.Code.FirstOrDefault(c => ReportFormat.IsProblem(c.State)) is { } code)
-            return (Tone.Problem, code.State switch
+            return code.State == PluginState.NotStarted && WaitsForNewMod(mod) ? (Tone.Warning, "Starts after Accept") : (Tone.Problem, code.State switch
             {
                 PluginState.RunningWithErrors => "Runs with errors",
                 PluginState.Failed => "Failed to start",
@@ -103,6 +104,17 @@ internal sealed class ModsData
             return (Tone.Warning, "Starts after Accept");
         return mod.OtherGameVersion ? (Tone.Warning, "On, made for another game version") : (Tone.Good, "On");
     }
+
+    // It did not start because of a mod that is in the list and on by now, but not in the game yet.
+    private bool WaitsForNewMod(ModEntry mod) => mod.Needs.Exists(n => ModOrder.Find(Mods, n, mod) is { On: true } other && other.Code.Count == 0 && other.Facts?.Dlls.Count > 0);
+
+    /// <summary>What its row says and offers: a mod that is not there comes before one that is only off or in the wrong place.</summary>
+    public Issue FirstIssue(ModEntry mod) => Issues.Where(i => i.Mod == mod).OrderByDescending(i => i.CanGet).FirstOrDefault();
+
+    private static (Tone?, string) OnItsWay(Issue issue, ItemGet get) =>
+        get.Problem != null ? (Tone.Problem, $"{issue.Name}: {get.Problem}")
+        : get.Running ? (Tone.Warning, $"Getting {issue.Name}: {get.Text}")
+        : (Tone.Warning, $"{issue.Name} is here: Accept, then Restart");
 
     /// <summary>The change notes of a mod: its Workshop page's, else its CHANGELOG's.</summary>
     public static List<ChangeNote> Notes(ModEntry mod) => mod.Steam?.Notes is { Count: > 0 } notes ? notes : mod.Facts?.Notes ?? new List<ChangeNote>();

@@ -23,9 +23,6 @@ namespace SeaPowerKeel.ModsMenu;
 /// </summary>
 internal sealed class GameMods : IModsGame, IDisposable
 {
-    // Loaders a mod may name as required. Keel does their work, and the game leaves them out of its own warnings too.
-    private static readonly ulong[] Loaders = { 3380210757, 3390724600, KeelNames.AlpineWorkshopId };
-
     private static readonly Dictionary<string, List<RequiredItem>> required = new();
 
     private readonly object view, menu;
@@ -129,8 +126,12 @@ internal sealed class GameMods : IModsGame, IDisposable
                 Add(mod, new Need { WorkshopId = IdOf(id) });
         IEnumerable<Dependency> hard = Keel.Plugins.Where(p => mod.Code.Exists(c => c.Id == p.Guid)).SelectMany(p => p.Dependencies).Where(d => d.Hard);
         foreach (Dependency d in hard)
+        {
             if (Keel.Plugins.FirstOrDefault(p => p.Guid == d.Guid && p.Folder != null) is { } other && !ModFolders.SamePath(other.Folder.Path, mod.Folder))
                 Add(mod, new Need { WorkshopId = other.Folder.SteamId, PluginId = d.Guid, Name = other.Display });
+            if (mod.Needs.Find(n => n.PluginId == d.Guid) is { } need && d.Min != null && (need.Min == null || need.Min < d.Min))
+                (need.Min, need.Range) = (d.Min, d.Range.Trim());
+        }
     }
 
     private static void Add(ModEntry mod, Need need)
@@ -139,7 +140,7 @@ internal sealed class GameMods : IModsGame, IDisposable
         if (need.WorkshopId == KeelNames.KeelWorkshopId)
             need.PluginId = Keel.Guid;
         bool known = mod.Needs.Exists(n => n.WorkshopId != 0 && n.WorkshopId == need.WorkshopId || n.PluginId.Length > 0 && n.PluginId == need.PluginId);
-        if (!known && !Loaders.Contains(need.WorkshopId) && (need.WorkshopId == 0 || need.WorkshopId != mod.SteamId))
+        if (!known && !KeelNames.OtherLoaders.Contains(need.WorkshopId) && (need.WorkshopId == 0 || need.WorkshopId != mod.SteamId))
             mod.Needs.Add(need);
     }
 
@@ -180,6 +181,30 @@ internal sealed class GameMods : IModsGame, IDisposable
             case GameAction.CreateMod: Command("CreateModCommand", null); break;
             case GameAction.Sync: Command("SyncDependenciesCommand", null); break;
             case GameAction.Accept: Command("WriteLoadOrderCommand", null); break;
+        }
+    }
+
+    public void Get(Issue issue) => SteamItems.Get(issue.Need.WorkshopId, issue.Name,
+        issue.Other == null ? null : Keel.Plugins.FirstOrDefault(p => p.Guid == issue.Need.PluginId && p.Folder != null && ModFolders.SamePath(p.Folder.Path, issue.Other.Folder)));
+
+    /// <summary>Items that arrived since the last look go into the list, switched on, right above the first mod that needs them.</summary>
+    public void PlaceArrived()
+    {
+        foreach (ItemGet get in ItemGet.Arrived())
+        {
+            get.Placed = true;
+            object item = list.Cast<object>().FirstOrDefault(i => IdOf(Traverse.Create(i).Field("steamId").GetValue()) == get.Id)
+                ?? (SteamItems.FolderOf(get.Id) is { } same ? list.Cast<object>().Where(IsMod).FirstOrDefault(i => ModFolders.SamePath(((DirectoryInfo)Get(i, "DirectoryInfo")).FullName, same)) : null);
+            if (item == null && SteamItems.FolderOf(get.Id) is { } folder)
+            {
+                ModEntry first = Read().FirstOrDefault(m => m.On && m.Needs.Exists(n => n.WorkshopId == get.Id));
+                int place = list.IndexOf(first?.Item ?? list.Cast<object>().FirstOrDefault(IsMod));
+                ConstructorInfo made = AccessTools.TypeByName("SeaPower.SearchDirectory").GetConstructors().First(c => c.GetParameters().Length == 4);
+                object id = Activator.CreateInstance(made.GetParameters()[3].ParameterType, get.Id);
+                item = made.Invoke(new[] { new DirectoryInfo(folder), true, true, id });
+                list.Insert(Math.Max(place, 0), item);
+            }
+            item?.GetType().GetProperty("IsChecked")?.SetValue(item, true);
         }
     }
 

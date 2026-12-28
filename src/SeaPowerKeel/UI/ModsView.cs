@@ -217,7 +217,13 @@ internal sealed partial class ModsView
             name.Children.Add(Badge("local"));
         ModsLook.Put(line, 3, name);
         (Reporting.Tone? tone, string state) = data.State(mod);
-        ModsLook.Put(line, 4, ModsLook.Text(state, look.Of(tone)));
+        Grid says = ModsLook.Columns("*", "auto");
+        TextBlock text = ModsLook.Put(says, 0, ModsLook.Text(state, look.Of(tone)));
+        text.ToolTip = state;
+        text.Margin = new Thickness(0, 0, 8, 0);
+        if (data.FirstIssue(mod) is { } issue && GetButton(issue) is { } get)
+            ModsLook.Put(says, 1, get);
+        ModsLook.Put(line, 4, says);
         ModsLook.Put(line, 5, ModsLook.Text(string.Join(", ", mod.Needs.Select(n => NameOf(n, mod))), look.Dim)).Margin = new Thickness(0, 0, 12, 0);
         ModsLook.Put(line, 6, ModsLook.Text(mod.Version, look.Normal));
         ModsLook.Put(line, 7, ModsLook.Text(mod.Updated is { } day ? ChangeNote.DayText(day) : "", look.Normal));
@@ -303,12 +309,12 @@ internal sealed partial class ModsView
         if ((said ?? data.SteamProblem) is { } line)
             ModsLook.Put(bottom, 1, ModsLook.Text(line, said != null ? look.Good : look.Dim, 14)).Margin = new Thickness(12, 0, 12, 0);
         StackPanel right = ModsLook.Side();
-        int problems = data.Issues.Select(i => i.Mod).Distinct().Count();
+        int problems = data.Issues.Where(i => !i.IsComing).Select(i => i.Mod).Distinct().Count();
         if (problems > 0)
         {
             TextBlock count = ModsLook.Text(problems == 1 ? "1 mod needs a look  " : $"{problems} mods need a look  ", look.ProblemText);
             right.Children.Add(count);
-            right.Children.Add(ModsLook.Button("Fix all ...", () => ShowPlan("FIX ALL", ModOrder.Fix(data.Mods)), "Shows first what it would switch on and move"));
+            right.Children.Add(ModsLook.Button("Fix all ...", () => ShowPlan("FIX ALL", ModOrder.Fix(data.Mods)), "Shows first what it would get, switch on and move"));
         }
         if (undo != null)
             right.Children.Add(ModsLook.Button("Undo", Undo, "Puts the ticks and the order back to before the last change"));

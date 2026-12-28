@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using HarmonyLib;
@@ -14,6 +15,9 @@ internal static class SteamItems
 {
     // Steam's EItemState.
     private const uint Subscribed = 1, Installed = 4, NeedsUpdate = 8, Downloading = 16, DownloadPending = 32, DisabledLocally = 64;
+
+    // The game asks with the same length.
+    private const uint LongestPath = 1024;
 
     private const BindingFlags Static = BindingFlags.Public | BindingFlags.Static;
 
@@ -65,10 +69,72 @@ internal static class SteamItems
         try
         {
             MethodInfo state = Ugc?.GetMethod("GetItemState", Static);
-            return state == null ? null : Call(state, Activator.CreateInstance(state.GetParameters()[0].ParameterType, id)) as uint?;
+            return state == null ? null : Call(state, ItemId(state, id)) as uint?;
         }
         catch (Exception) { return null; }
     }
+
+    /// <summary>Where Steam has put the item, or null.</summary>
+    public static string FolderOf(ulong id)
+    {
+        try
+        {
+            MethodInfo info = Ugc?.GetMethod("GetItemInstallInfo", Static);
+            object[] args = info == null ? null : new[] { ItemId(info, id), null, null, LongestPath, null };
+            return args != null && info.Invoke(null, args) is true && args[2] is string folder && Directory.Exists(folder) ? folder : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Starts getting an item. <paramref name="here"/>: the plugin of it that is too old, null when the item is missing.</summary>
+    public static ItemGet Get(ulong id, string name, PluginEntry here)
+    {
+        // Only the item's own copy can get newer; one that came inside another mod does not count.
+        Func<bool> changed = here?.Folder?.SteamId == id ? () => FileHash.Sha256(here.Dll) is { Length: > 0 } now && now != here.Sha256 : null;
+        return ItemGet.Start(id, name, downloads, UnityEngine.Time.realtimeSinceStartup, changed);
+    }
+
+    private static readonly Downloads downloads = new();
+
+    // Getting items through the game's Steam connection.
+    private sealed class Downloads : ISteamDownloads
+    {
+        public bool Connected => SteamItems.Connected;
+
+        public bool Online
+        {
+            get
+            {
+                try { return AccessTools.TypeByName("Steamworks.SteamUser")?.GetMethod("BLoggedOn", Static)?.Invoke(null, null) is true; }
+                catch (Exception) { return false; }
+            }
+        }
+
+        public bool Ready(ulong id) => SteamItems.Ready(id) && State(id) is uint state && (state & Subscribed) != 0 && FolderOf(id) != null;
+
+        public void Get(ulong id)
+        {
+            MethodInfo subscribe = Ugc?.GetMethod("SubscribeItem", Static), download = Ugc?.GetMethod("DownloadItem", Static);
+            if (subscribe == null || download == null)
+                throw new MissingMethodException("this game build cannot get Workshop items");
+            if (State(id) is not uint state || (state & Subscribed) == 0)
+                Call(subscribe, ItemId(subscribe, id));
+            Call(download, ItemId(download, id), true);
+        }
+
+        public int? Percent(ulong id)
+        {
+            try
+            {
+                MethodInfo info = Ugc?.GetMethod("GetItemDownloadInfo", Static);
+                object[] args = info == null ? null : new[] { ItemId(info, id), null, null };
+                return args != null && info.Invoke(null, args) is true && args[1] is ulong done && args[2] is ulong total && total > 0 ? (int)(done * 100 / total) : null;
+            }
+            catch (Exception) { return null; }
+        }
+    }
+
+    private static object ItemId(MethodInfo call, ulong id) => Activator.CreateInstance(call.GetParameters()[0].ParameterType, id);
 
     // A newer Steamworks.NET has optional arguments at the end of some calls.
     private static object Call(MethodInfo method, params object[] args) =>

@@ -4,6 +4,15 @@
 
 ### For players
 
+- **A mod your mods need is missing or too old? Keel says so and gets it**: a message at the main menu, one click on *Get it*
+  - why: such a mod just did not start, and one small line on the Keel card was all you saw
+  - Keel subscribes, shows how far the download is, switches the mod on and offers the restart
+  - names who needs it, and both versions when yours is too old
+  - also for mods without code, which said nothing at all before
+  - the same button on the Keel card, in the report and in the new Mods menu, where *Fix all* gets everything that is missing
+  - *Don't ask again* if you want to play without it
+- **Reload in the Mods menu also starts mods that were waiting for the one you just added**
+  - why: Keel only looked at the new mod, the one that needed it stayed out until a restart
 - **A new Mods menu**: the whole page shows your mods, made for finding, checking and repairing a long list
   - why: the game's list says little about a mod, and what it needs you had to know yourself
   - every row says whether the mod runs, what it needs, its version, date and size; search and filters on top

@@ -176,7 +176,7 @@ internal sealed partial class KeelHost
             Row(p, p.Display);
     }
 
-    /// <summary>Opens a required item's Workshop page in the Steam client (the card's and the report's "Get it").</summary>
+    /// <summary>Opens a required item's Workshop page in the Steam client.</summary>
     private void OpenItem(RequiredItem item)
     {
         try
@@ -216,7 +216,7 @@ internal sealed partial class KeelHost
         if (p.LoadOrderWarning != null)
             GUILayout.Label(p.LoadOrderWarning, warnStyle);
         if (p.MissingItem != null && Report.IsProblem(p))
-            RowButton("Get it", 90, () => OpenItem(p.MissingItem));
+            RowButton("Get it", 90, () => GetItem(p.MissingItem));
         if (p.LaterErrors > 0)
             GUILayout.Label($"{p.LaterErrors} error(s) since it started; first: {p.FirstLaterError}", warnStyle);
         GUILayout.EndVertical();

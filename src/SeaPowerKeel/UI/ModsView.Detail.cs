@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Noesis;
+using SeaPowerKeel.Discovery;
 using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Reporting;
 
@@ -134,10 +135,14 @@ internal sealed partial class ModsView
         ModEntry other = ModOrder.Find(data.Mods, need, mod);
         if (other != null)
             ModsLook.Put(row, 0, PictureOf(other, 44, 26));
-        ModsLook.Put(row, 1, ModsLook.Text(NameOf(need, mod), look.Bright, 15));
-        UIElement state;
+        TextBlock name = ModsLook.Put(row, other == null ? 0 : 1, ModsLook.Text(NameOf(need, mod), look.Bright, 15));
+        name.ToolTip = name.Text;
+        // No picture yet: the name takes its place.
         if (other == null)
-            state = need.WorkshopId == 0 ? ModsLook.Text("not installed", look.ProblemText) : ModsLook.Button("Get it", () => game.Open(SteamPage(need.WorkshopId)), "Opens its Workshop page in Steam");
+            Grid.SetColumnSpan(name, 2);
+        UIElement state;
+        if (other == null || other.On && other.TooOldFor(need))
+            state = NotThere(new Issue { Kind = other == null ? IssueKind.Missing : IssueKind.TooOld, Mod = mod, Need = need, Other = other });
         else if (!other.On)
             state = ModsLook.Button("Switch on", () => Switch(other, true));
         else if (mod.On && data.Mods.IndexOf(other) > data.Mods.IndexOf(mod))
@@ -146,6 +151,39 @@ internal sealed partial class ModsView
             state = ModsLook.Text("on", look.Good);
         ModsLook.Put(row, 2, state);
         return row;
+    }
+
+    // Missing or too old: how far its download is, or the button for it, and its page to look at first.
+    private StackPanel NotThere(Issue issue)
+    {
+        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
+        string said = get == null ? issue.Kind == IssueKind.TooOld ? $"{issue.Other.VersionOf(issue.Need)}, too old" : issue.CanGet ? "" : "not installed"
+            : get.Problem != null ? "" : get.Running ? get.Text : "after a restart";
+        TextBlock text = ModsLook.Text(said, get == null ? look.ProblemText : look.Warning);
+        text.Margin = new Thickness(0, 0, 8, 0);
+        text.ToolTip = get?.Problem ?? issue.Text;
+        StackPanel all = ModsLook.Side(text);
+        if (GetButton(issue) is { } button)
+            all.Children.Add(button);
+        if (issue.CanGet)
+            all.Children.Add(ModsLook.Button("Page", () => game.Open(SteamPage(issue.Need.WorkshopId)), "Opens its Workshop page in Steam"));
+        return all;
+    }
+
+    // Null while it is on its way or here.
+    private Button GetButton(Issue issue)
+    {
+        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
+        if (!issue.CanGet || issue.IsComing)
+            return null;
+        void click()
+        {
+            Remember();
+            game.Get(issue);
+            Refresh();
+        }
+        return ModsLook.Button(get?.Problem != null ? "Try again" : issue.Kind == IssueKind.TooOld ? "Update" : "Get it", click,
+            $"Gets {issue.Name} from the Steam Workshop and switches it on");
     }
 
     private StackPanel Notes(ModEntry mod, int most)

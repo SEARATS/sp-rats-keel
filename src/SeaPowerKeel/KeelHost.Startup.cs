@@ -730,6 +730,7 @@ internal sealed partial class KeelHost
         if (CompatDialog.SkipNote != null)
             notes.Add(CompatDialog.SkipNote);
         UpdateLoadOrderWarnings();
+        LookForMissingMods();
         log.LogInfo($"Started {pass.Started} plugin(s) in {pass.Ms} ms, one per frame.");
         Window?.StartedIn(pass.Ms);
         string summary = $"Done: {Report.Summary(Keel.Plugins)}. Report: {reportPath} or {hotkey.Value} in the game.";
@@ -742,8 +743,7 @@ internal sealed partial class KeelHost
             Loading.LoadingWindow.Alert ??= "Keel set up its takeover: restart once, then Keel runs every mod";
         wantNotice = notice.Value && !Loading.LoadingWindow.Shown && (crashNotice != null || restartForTakeover || Keel.Plugins.Any(Report.IsProblem));
         // Errors that come later show up in the window; the file is rewritten when the window opens and at quit.
-        if (keepModList.Value)
-            StartCoroutine(LookAfterModList());
+        StartCoroutine(TellAfterStartUp());
     }
 
     private HashSet<string> DisabledIds() => new(disabled.Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0));
@@ -788,6 +788,8 @@ internal sealed partial class KeelHost
         {
             pass.Running = new HashSet<string>(Keel.Plugins.Where(p => ReportFormat.IsRunning(p.State)).Select(p => p.Guid));
             fresh = ScanAdded(added, removed, now, pass.Found);
+            // What was kept out because a mod it needs was missing gets a new try: that mod may have come now.
+            fresh.AddRange(Planner.Reconsider(Keel.Plugins, p => p.DuplicateOf == null && !fresh.Contains(p) && now.Any(f => SameFolder(f, p.Folder)), liveRunner.HasLoaded));
             pass.Fresh = fresh;
         }
         HashSet<string> disabledIds = DisabledIds();
@@ -813,8 +815,10 @@ internal sealed partial class KeelHost
                       (turnedOff.Count > 0 ? " A switched-off mod is fully gone only after a restart." : "");
         notes.Add(note);
         log.LogInfo(note);
+        LookForMissingMods();
         WriteReport();
         hotLoading = false;
+        yield return AskForMissingMods();
     }
 
     // Folders switched off in this game: their mods out as far as possible. Returns the ones that were running.

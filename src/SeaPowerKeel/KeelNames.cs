@@ -9,6 +9,9 @@ internal static class KeelNames
     public const ulong SteamAppId = 1286220;
     public const ulong KeelWorkshopId = 3835527459;
     public const ulong AlpineWorkshopId = 3832006068;          // Alpine's Mod Loader: a mod loader, not a pack
+
+    /// <summary>Loaders a mod may name as required. Keel does their work, and the game leaves them out of its own warnings too.</summary>
+    public static readonly ulong[] OtherLoaders = { 3380210757, 3390724600, AlpineWorkshopId };
     public const string AlpineGuid = "alpine.seapower.modloader";
     public const string StubGuid = "dev.sewerlabs.seapowerkeel.stub";
     /// <summary>AppDomain data slot: the stub's preloader failures (string[]) for Keel's report; older stubs leave it empty.</summary>

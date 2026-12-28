@@ -261,6 +261,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         keepModList = config.Bind(Takeover.ConfigSection, "KeepModList", true,
             "Keep Workshop mods in the game's mod list, with their place and tick, while Steam has not finished downloading them (the game drops them " +
             "when it saves the list), and offer to put the list back when most of it is gone. Off: Keel leaves the list to the game.");
+        BindMissingModSettings(config);
         BindProfileSettings(config);
         keelsModsPage = config.Bind("Mods menu", "KeelPage", true,
             "Show Keel's page in the game's Mods menu: search, filters, what each mod needs, change notes and Workshop pages. Off: the game's own page.");
@@ -397,6 +398,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         {
             nextQuestionLook = Time.unscaledTime + PollSeconds;
             LookForQuestion();
+            ItemGet.LookAtAll(Time.realtimeSinceStartup);
         }
         if (Loading.LoadingWindow.ReportRequested)      // a click on the loading window's summary
         {

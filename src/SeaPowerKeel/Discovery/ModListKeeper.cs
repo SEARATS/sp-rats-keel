@@ -104,6 +104,23 @@ internal static class ModListKeeper
         return null;
     }
 
+    /// <summary>Items that arrived in this game, on in the list for the next start. Null when done, else why not.</summary>
+    public static string SwitchOn(IList<ulong> items)
+    {
+        try
+        {
+            List<(string Dir, bool On, ulong Id)> list = ModListGuard.WithItemsOn(Read(ModFolders.UserSettings) ?? new(), items);
+            Write(list);
+            if (!holdCopy)
+                SaveCopy(list);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return Reflected.Unwrap(ex).Message;
+        }
+    }
+
     /// <summary>The list as it is now is the right one.</summary>
     public static void KeepThisList()
     {
