@@ -82,9 +82,10 @@ internal static class AudioBoot
     // One slider per bus a mod added (the game's own sliders stay on the game's audio tab), then Keel's sound extras.
     private static void Options(OptionsRows rows)
     {
-        rows.Header("Audio");
+        if (KeelAudio.Buses.All.Any())
+            rows.Header("Mod volumes");
         foreach (SoundBus bus in KeelAudio.Buses.All)
-            rows.Slider(bus.Name, $"Added by {bus.Owner}; plays on top of the game's {bus.Parent} slider.", bus.Entry, 0f, 1f, 0.05f, v => $"{v * 100f:0} %");
+            rows.Slider(bus.Name, $"Volume of {bus.Name}, on top of the game's {bus.Parent} slider.", bus.Entry, 0f, 1f, 0.05f, v => $"{v * 100f:0} %");
         AudioExtras.Options(rows);
     }
 }

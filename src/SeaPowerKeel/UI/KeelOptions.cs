@@ -279,10 +279,11 @@ internal sealed class OptionsRows
         if (entry == null)
             return;
         Grid row = Row(label, tip);
+        // No MinWidth: the column is about 178 wide, and a wider slider loses its right end, the handle at full with it.
         var slider = new Noesis.Slider
         {
             Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true,
-            Value = Math.Max(min, Math.Min(max, entry.Value)), MinWidth = 200,
+            Value = Math.Max(min, Math.Min(max, entry.Value)),
         };
         Grid.SetColumn(slider, 1);
         var value = new TextBlock { Text = format(slider.Value), MinWidth = 64, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

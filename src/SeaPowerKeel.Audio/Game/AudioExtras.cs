@@ -51,6 +51,7 @@ internal static class AudioExtras
 
     public static void Options(OptionsRows rows)
     {
+        rows.Header("Sound extras");
         rows.Check("Music from mod folders", modMusic,
             "Tracks in a mod's keel-music/<group>/ folder play among the game's own (the game itself reads music only from its own folders).");
         rows.Check("Own slider for sonar and sea life", ownSonar,
