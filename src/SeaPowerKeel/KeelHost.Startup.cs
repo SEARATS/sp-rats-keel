@@ -365,7 +365,8 @@ internal sealed partial class KeelHost
         var elsewhere = new HashSet<string>(Chainloader.PluginInfos.Keys);
         elsewhere.UnionWith(pass.Running);
         elsewhere.UnionWith(Keel.Plugins.Where(p => p.State == PluginState.LeftToAnchorChain).Select(p => p.Guid));
-        List<PluginEntry> order = Planner.Plan(Keel.Plugins, elsewhere, DisabledIds(), Process.GetCurrentProcess().ProcessName);
+        // BepInEx's own name for the process: asking the system can throw under Proton, and that ended the start with no mod loaded.
+        List<PluginEntry> order = Planner.Plan(Keel.Plugins, elsewhere, DisabledIds(), Paths.ProcessName);
 
         // Anchor Chain may have started in the meantime (the version check took frames): then it starts its mods, not Keel.
         if (LeaveToAnchorChain(liveRunner, elsewhere, "before Keel loaded the mods"))
@@ -408,7 +409,7 @@ internal sealed partial class KeelHost
             yield break;
         log.LogInfo($"Planned again without the mods you switched off: {string.Join(", ", again.Select(p => $"{p.Display} {p.Version} ({p.Folder.Label})"))}.");
         yield return Check(again.Contains);
-        List<PluginEntry> order = Planner.Plan(Keel.Plugins, elsewhere, DisabledIds(), Process.GetCurrentProcess().ProcessName);
+        List<PluginEntry> order = Planner.Plan(Keel.Plugins, elsewhere, DisabledIds(), Paths.ProcessName);
         PrepareAcConfigs(pass.Enabled, pass.All, order.Where(again.Contains).ToList());
     }
 
