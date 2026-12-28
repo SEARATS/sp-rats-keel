@@ -54,6 +54,7 @@ internal sealed class Overlay
     private int snapW, snapH;
     private Progress.Snapshot summary;
     public volatile bool Opened, Closed;
+    public bool Visible => Native.IsWindowVisible(hwnd);
 
     public Overlay(Progress progress, OverlayOptions options)
     {
@@ -200,13 +201,20 @@ internal sealed class Overlay
 
     // Each stage's step; false when the window is gone or hidden (nothing to paint).
 
-    private bool handedOffFull;
+    private bool handedOffFull, madeWay;
 
     private bool TickFull()
     {
         Progress.Snapshot s = progress.Take(0);
         if (LoadingWindow.ExternalProgress)
             return TickHandedOff(s);
+        if (madeWay != LoadingWindow.MakeWay)
+        {
+            madeWay = !madeWay;
+            Native.ShowWindow(hwnd, madeWay ? Native.SW_HIDE : Native.SW_SHOWNOACTIVATE);
+        }
+        if (madeWay)
+            return false;
         if (s.Done && s.SinceDone > options.LingerSeconds) Begin(Stage.Moving);
         else if (s.Loading > options.MaxSeconds) Begin(s.Done ? Stage.Moving : Stage.Fading);
         return true;

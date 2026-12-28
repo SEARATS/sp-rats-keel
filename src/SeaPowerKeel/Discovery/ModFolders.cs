@@ -181,7 +181,11 @@ internal static class ModFolders
     /// <c>Mod1Directory</c> to <c>ModNDirectory</c>. Lines past that count are left over from a longer list, and the game
     /// never reads them, so Keel must not either; without the count the game reads no list at all.
     /// </summary>
-    internal static List<(string Dir, bool On, ulong Id)> ParseLoadOrder(IEnumerable<string> lines)
+    /// <param name="lines">The lines of the file.</param>
+    /// <param name="section">The section to read: the mod list, or one of the player's profiles, which have the same keys.</param>
+    /// <param name="how">How the section's name is compared.</param>
+    internal static List<(string Dir, bool On, ulong Id)> ParseLoadOrder(IEnumerable<string> lines, string section = "[LoadOrder]",
+        StringComparison how = StringComparison.OrdinalIgnoreCase)
     {
         var values = new Dictionary<string, string>();
         bool inSection = false;
@@ -190,7 +194,7 @@ internal static class ModFolders
             string line = raw.Trim();
             if (line.StartsWith("["))
             {
-                inSection = line.Equals("[LoadOrder]", StringComparison.OrdinalIgnoreCase);
+                inSection = line.Equals(section, how);
                 continue;
             }
             int eq = line.IndexOf('=');

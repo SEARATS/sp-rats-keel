@@ -4,6 +4,21 @@
 
 ### For players
 
+- **A new Mods menu**: the whole page shows your mods, made for finding, checking and repairing a long list
+  - why: the game's list says little about a mod, and what it needs you had to know yourself
+  - every row says whether the mod runs, what it needs, its version, date and size; search and filters on top
+  - open a row for pictures, change notes, the Workshop page, its files and settings, and who needs it
+  - *Fix all* switches on what is needed and moves it above; *Sort* only moves; both show first what they would do, *Undo* takes it back
+  - drag a mod by its grip, or use Top, Up, Down, Bottom; switching off a mod others need asks first
+  - says when two mods bring the same file, and whose the game uses
+  - do not like it? *Normal menu* on the page, or Options > Keel, brings the game's own page back
+- **Start with a mod profile**: Keel uses the profiles you save in the game's Mods menu when the game starts
+  - why: the game can save and load them, but only by hand in that menu, after it has loaded your mods once
+  - *Ask me which profile*: a window lists your profiles while the game loads, one click starts with it
+  - *Always: <profile>*: every start uses that one, without a question and without a second load
+  - choose it under Options > Keel or on the new Mods menu page; off until you do
+  - after a Restart from the Mods menu the list you just made is kept for that start
+  - What's new does not call mods gone or new when you only switched the profile
 - **Sliders on Keel's Options tab show their handle at full**
   - why: the slider was wider than its place, so its right end was cut off, and at 100 % the handle with it
 - **New sound extra: *Everything goes quiet in pause*** (Options > Keel > Sound extras, off until you tick it)

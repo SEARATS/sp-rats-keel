@@ -31,6 +31,8 @@ internal static class LoadingWindow
     internal static volatile bool Shown;
     /// <summary>A mod draws its own start-up progress (Keel.HandOffStartupWindow): the full window hides, the summary still comes.</summary>
     internal static volatile bool ExternalProgress;
+    /// <summary>Keel's own question is on screen: the full window lies above everything the game draws, so it hides until the answer.</summary>
+    internal static volatile bool MakeWay;
     private static volatile string preparationStatus;
 
     /// <summary>A preparation DLL's line for the full window (any thread); null clears it.</summary>

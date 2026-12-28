@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
+using SeaPowerKeel.Discovery;
+using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Startup;
 
 namespace SeaPowerKeel.UI;
@@ -21,12 +25,14 @@ internal static class KeelOptions
 {
     private const string Tag = "SeaPowerKeel.Options";
     private static ConfigFile config;
+    private static Func<IEnumerable<string>, ProfileStart> profileStart;
     private static bool reported;
 
     /// <summary>Null when hooked, else why not.</summary>
-    public static string Install(ConfigFile file)
+    public static string Install(ConfigFile file, Func<IEnumerable<string>, ProfileStart> start)
     {
         config = file;
+        profileStart = start;
         try
         {
             Type view = AccessTools.TypeByName("SeapowerUI.OptionsMenuView");
@@ -95,6 +101,8 @@ internal static class KeelOptions
     {
         rows.Note("Most settings apply at the next start: Keel reads them while the game starts. Everything else is in BepInEx\\config\\dev.sewerlabs.seapowerkeel.cfg.");
 
+        ModsMenuRows(rows);
+
         rows.Header("Mod checks");
         VersionQuestionRows(rows);
         rows.Choice("Game version check", Entry<string>(Takeover.ConfigSection, "GameVersionCheck"), new[] { "Standard", "Strict", "Off" },
@@ -133,6 +141,20 @@ internal static class KeelOptions
                 Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
             }
         }
+    }
+
+    private static void ModsMenuRows(OptionsRows rows)
+    {
+        List<string> names = ModProfiles.Read(File.ReadAllLines(ModFolders.UserSettings)).Select(p => p.Name).ToList();
+        rows.Header("Mods menu");
+        rows.Check("Use Keel's Mods menu", Entry<bool>("Mods menu", "KeelPage"),
+            "Search, filters, what each mod needs, change notes and Workshop pages. Off: the game's own page. Applies when you open the Mods menu.");
+        rows.Check("Load pictures and texts from Steam there", Entry<bool>("Mods menu", "SteamInfo"),
+            "Only while the Mods menu is open, from Steam's public Workshop pages. Off: only what the mods' folders say.");
+        if (names.Count == 0)
+            rows.Note("No mod profile saved yet: in the Mods menu, tick your mods and save them under a name.");
+        ProfileStart start = profileStart(names);
+        rows.Choice("When the game starts", start.Choices, start.Selected, start.Choose, "Which of the profiles saved in the Mods menu the game starts with.");
     }
 
     // One setting, two boxes: the first switches Keel's answer on (Auto), the second, only open while the first is on, widens it to
@@ -255,18 +277,22 @@ internal sealed class OptionsRows
 
     public void Choice(string label, ConfigEntry<string> entry, IList<string> values, string tip)
     {
-        if (entry == null)
-            return;
+        if (entry != null)
+            Choice(label, values, Math.Max(0, values.IndexOf(entry.Value)), i => entry.Value = values[i], tip);
+    }
+
+    /// <summary>A drop-down list; <paramref name="selected"/> -1 shows none of them as chosen.</summary>
+    public void Choice(string label, IList<string> values, int selected, Action<int> changed, string tip)
+    {
         Grid row = Row(label, tip);
         var combo = new ComboBox { MinWidth = 240, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (string v in values)
             combo.Items.Add(v);
-        combo.SelectedIndex = Math.Max(0, values.IndexOf(entry.Value));
+        combo.SelectedIndex = selected;
         combo.SelectionChanged += (s, e) =>
         {
-            int i = combo.SelectedIndex;
-            if (i >= 0 && entry.Value != values[i])
-                entry.Value = values[i];
+            if (combo.SelectedIndex >= 0)
+                changed(combo.SelectedIndex);
         };
         Grid.SetColumn(combo, 1);
         row.Children.Add(combo);

@@ -109,8 +109,8 @@ internal static class ModListGuard
         return string.Join(newline, lines);
     }
 
-    private static bool Has(IEnumerable<(string Dir, bool On, ulong Id)> list, (string Dir, bool On, ulong Id) mod) => list.Any(m => Same(m, mod));
+    internal static bool Has(IEnumerable<(string Dir, bool On, ulong Id)> list, (string Dir, bool On, ulong Id) mod) => list.Any(m => Same(m, mod));
 
     // A Workshop mod is its item id, a local one its folder name, as in the game.
-    private static bool Same((string Dir, bool On, ulong Id) a, (string Dir, bool On, ulong Id) b) => a.Id == b.Id && (a.Id != 0 || a.Dir == b.Dir);
+    internal static bool Same((string Dir, bool On, ulong Id) a, (string Dir, bool On, ulong Id) b) => a.Id == b.Id && (a.Id != 0 || a.Dir == b.Dir);
 }

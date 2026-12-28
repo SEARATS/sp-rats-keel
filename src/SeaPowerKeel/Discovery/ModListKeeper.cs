@@ -159,7 +159,7 @@ internal static class ModListKeeper
 
     // The game keeps one copy of the file in memory for all its settings, and the next saved option writes that copy's list over the
     // file: after a change the game has to read the file again, or the change is lost.
-    private static void Write(List<(string Dir, bool On, ulong Id)> mods)
+    internal static void Write(List<(string Dir, bool On, ulong Id)> mods)
     {
         File.WriteAllText(ModFolders.UserSettings, ModListGuard.WithList(File.ReadAllText(ModFolders.UserSettings), mods));
         Reopen.Invoke(null, new object[] { "", Settings, true, false });

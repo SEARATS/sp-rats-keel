@@ -7,6 +7,7 @@ namespace SeaPowerKeel;
 internal static class KeelNames
 {
     public const ulong SteamAppId = 1286220;
+    public const ulong KeelWorkshopId = 3835527459;
     public const ulong AlpineWorkshopId = 3832006068;          // Alpine's Mod Loader: a mod loader, not a pack
     public const string AlpineGuid = "alpine.seapower.modloader";
     public const string StubGuid = "dev.sewerlabs.seapowerkeel.stub";
@@ -30,6 +31,8 @@ internal static class KeelNames
     public const string PackOffFile = "Keel-packoff.txt";
     /// <summary>Written by the crash window: the player chose to keep this mod on.</summary>
     public const string KeepFile = "Keel-keep.txt";
+    /// <summary>Written when Keel restarts the game for a changed mod list: that one start uses it as it is, whatever the mod profile setting.</summary>
+    public const string KeepListFile = "Keel-keep-list.txt";
     /// <summary>Preparation DLLs running now, and those held after the game died while one ran (Preparation).</summary>
     public const string PrepareFile = "Keel-prepare.txt";
 

@@ -69,7 +69,7 @@ internal sealed partial class KeelHost
         string why = ModListKeeper.Restore();
         if (why == null)
         {
-            RestartGame();
+            RestartGame(keepList: true);
             return true;
         }
         log.LogWarning($"Mod list: Keel could not put it back: {why}");
@@ -95,6 +95,6 @@ internal sealed partial class KeelHost
         while (box != null && box.IsOpen)
             yield return null;
         if (box?.Answer == 1)
-            RestartGame();
+            RestartGame(keepList: true);
     }
 }

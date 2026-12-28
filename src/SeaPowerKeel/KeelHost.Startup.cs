@@ -103,11 +103,17 @@ internal sealed partial class KeelHost
         // BlockingStart was found only after the game's own list, ~8 s later, when the load screen was already up).
         // Not when the game is going to ask whether to disable all mods: until the player has answered, no mod's code runs.
         bool gameAsks = GameState.LastStartUnfinished();
-        listed = EarlyModList(gameAsks, out EarlyScan scan);
+        bool keelAsks = profilePending;     // which mod profile to use: the same, the mods to start are not known yet
+        listed = EarlyModList(gameAsks || keelAsks, out EarlyScan scan);
         if (listed != null && scan.Plugins.Any(p => p.BlockingStart && p.State == PluginState.Pending))
             HoldFirstLoadScreen();
         // One frame first: every plugin in BepInEx\plugins (Anchor Chain's preloader too) has had its Awake by then.
         yield return null;
+
+        while (profilePending && !GameState.StartupDone())
+            yield return null;
+        if (keelAsks && !gameAsks)
+            StartPreparations(ModFolders.FromDisk().Where(f => f.Enabled).ToList());
 
         // 1. The game's mod list, which the game has only after a while; failing that, the same list from disk.
         if (listed == null)
@@ -163,9 +169,9 @@ internal sealed partial class KeelHost
     // A mod that asked to start early (rgreat 2026-11-12: "could be a bit earlier", he replaces the load-screen pictures) does not
     // wait for the game's own list, which comes about 8 s after Keel: Keel reads the same list from usersettings.ini at once and
     // looks at its plugins, so early mods start before the first load-screen picture. Everything else still waits for the load
-    // screen. Null: no mod asked, or none may (<paramref name="gameAsks"/>); the scan is kept in <paramref name="scan"/> for step 2 and is
+    // screen. Null: no mod asked, or none may (<paramref name="asks"/>: a question about the mods comes first); the scan is kept in <paramref name="scan"/> for step 2 and is
     // null when there is no list.
-    private List<ModFolder> EarlyModList(bool gameAsks, out EarlyScan scan)
+    private List<ModFolder> EarlyModList(bool asks, out EarlyScan scan)
     {
         scan = null;
         List<ModFolder> disk;
@@ -173,7 +179,7 @@ internal sealed partial class KeelHost
         {
             disk = ModFolders.FromDisk();
             List<ModFolder> enabled = disk.Where(f => f.Enabled).ToList();
-            if (!gameAsks)
+            if (!asks)
                 StartPreparations(enabled);
             scan = EarlyScan.Of(enabled, gameBuild, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
         }
@@ -186,9 +192,10 @@ internal sealed partial class KeelHost
         PrepareChecks(scan.Plugins);
         if (!scan.Plugins.Any(p => p.StartEarly && p.State == PluginState.Pending))
             return null;
-        if (gameAsks)
+        if (asks)
         {
-            const string why = "The last start did not finish, so the game asks first whether to disable all mods: no mod starts early this time.";
+            string why = profilePending ? "Keel asks for a mod profile first: mods that ask to start early start after the answer."
+                : "The last start did not finish, so the game asks first whether to disable all mods: no mod starts early this time.";
             notes.Add(why);
             log.LogInfo(why);
             return null;
@@ -261,10 +268,15 @@ internal sealed partial class KeelHost
     // Tells the loading window whether a question is open. Looked up and not told by each box: the game has several, and closes them in
     // several ways (a button, the X, a new load). Only while the game loads: later it can be without a load screen, and the search for
     // one costs a frame. A box left behind on a load screen that is done is not on screen any more.
-    private void LookForQuestion() => Loading.LoadingWindow.Waiting(
-        packQuestion != null ? "Keel asks about a compat pack"
-        : (!done || hotLoading) && GameState.LoadScreenAsks() && !GameState.StartupDone() ? "a message box in the game window"
-        : null);
+    private void LookForQuestion()
+    {
+        Loading.LoadingWindow.MakeWay = picking;
+        Loading.LoadingWindow.Waiting(
+            packQuestion != null ? "Keel asks about a compat pack"
+            : picking ? "Keel asks which mod profile to use"
+            : (!done || hotLoading) && GameState.LoadScreenAsks() && !GameState.StartupDone() ? "a message box in the game window"
+            : null);
+    }
 
     // Before any mod is touched: the mod setups, What's new, what the last session left (so a mod that took the game down cannot
     // do it again), and the pack check on its own thread (on a first start it reads the head of every picture and sound).
@@ -602,7 +614,7 @@ internal sealed partial class KeelHost
             return;
         }
         log.LogInfo($"Play without {decl.Label} ({decl.Id}): the game starts again once without it.");
-        RestartGame();
+        RestartGame(keepList: true);
     }
 
     // The check made during the splash, when it can stand for this DLL: never for a prepared one, which is checked as its image

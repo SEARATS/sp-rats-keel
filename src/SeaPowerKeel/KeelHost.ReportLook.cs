@@ -271,7 +271,7 @@ internal sealed partial class KeelHost
         if (Event.current.type == EventType.Repaint)
             buttonSpots.Clear();
         var close = new Rect(window.width - 25, 2, 23, 24);
-        DrawCaption(close);
+        DrawCaption(close, "KEEL  ·  MOD REPORT", CloseWindow);
         GUILayout.Label(done ? Coloured(Report.SummaryParts(Keel.Plugins)) : "Still starting mods …", statsStyle);
         GUILayout.Box(GUIContent.none, lineStyle, GUILayout.Height(1), GUILayout.ExpandWidth(true));
         foreach (string n in notes.Where(n => !Footnote(n) && !OnCard(n)))
@@ -303,17 +303,17 @@ internal sealed partial class KeelHost
         GUI.DragWindow(new Rect(0, 0, close.x, HeaderHeight));
     }
 
-    private void DrawCaption(Rect close)
+    private void DrawCaption(Rect close, string title, Action shut)
     {
         if (Event.current.type == EventType.Repaint)
         {
             GUI.DrawTexture(new Rect(0, 0, window.width, HeaderHeight), headerBack);
-            buttonSpots.Add((new Rect(window.x + close.x, window.y + close.y, close.width, close.height), CloseWindow));
+            buttonSpots.Add((new Rect(window.x + close.x, window.y + close.y, close.width, close.height), shut));
         }
-        GUI.Label(new Rect(9, 0, window.width - 45, HeaderHeight), "KEEL  ·  MOD REPORT", headStyle);
+        GUI.Label(new Rect(9, 0, window.width - 45, HeaderHeight), title, headStyle);
         GUI.Label(new Rect(0, 0, window.width - 34, HeaderHeight), $"{Keel.Version}  ·  {GameState.BuildName}", metaStyle);
         if (GUI.Button(close, "×", buttonStyle))
-            CloseWindow();
+            shut();
     }
 
     private void CloseWindow() => showWindow = false;
