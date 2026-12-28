@@ -43,6 +43,10 @@
 - **A click no longer hides the loading window**: it stays until every mod has started
   - its setting *ClickHides* is gone
 
+### Under the hood
+
+- **No release without a clean virus scan**: GitHub checks every file of a release on VirusTotal; if one is flagged or has no result, or there is no file to check, the release becomes a draft again and nothing goes to nuget.org
+
 ## 0.10.0 - 2026-12-27 - Keel Audio, a What's New you can skim, Disable All Mods in the same start
 
 ### For players
@@ -557,7 +561,6 @@ Fixed after the first run in the game (2026-11-07):
 - The notice ran out during the start-up load screen; it now appears when the main menu is up.
 - The report window was tiny on 4K: scaled by screen height (`Report.Scale`).
 - Phase timings in the log; the summary counts failed and not started apart.
-
 
 - Stub 1.0.0 for `BepInEx\plugins`: finds `SeaPowerKeel.dll` in the enabled mod folders (newest wins) and starts it.
 - Loader: the game's mod list (or `usersettings.ini`), plugin discovery without loading (Mono.Cecil), game-version check
