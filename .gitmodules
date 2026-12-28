@@ -1,3 +1,6 @@
 [submodule "external/sp-method-history"]
 	path = external/sp-method-history
 	url = https://github.com/SEARATS/sp-method-history.git
+[submodule "external/keel-contract"]
+	path = external/keel-contract
+	url = https://github.com/SEARATS/keel-contract.git

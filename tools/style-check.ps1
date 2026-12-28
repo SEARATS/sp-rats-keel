@@ -15,7 +15,6 @@ $env:BepInExCore = $public.BepInExCore
 
 $projects = @(
     'src\SeaPowerKeel\SeaPowerKeel.csproj',
-    'src\SeaPowerKeel.Audio\SeaPowerKeel.Audio.csproj',
     'src\SeaPowerKeel.Stub\SeaPowerKeel.Stub.csproj',
     'src\SeaPowerKeel.Patcher\SeaPowerKeel.Patcher.csproj',
     'src\SeaPowerKeel.Setup\SeaPowerKeel.Setup.csproj',
@@ -24,6 +23,9 @@ $projects = @(
     'tools\loading-preview\LoadingPreview.csproj',
     'tests\SeaPowerKeel.Tests\SeaPowerKeel.Tests.csproj'
 )
+# Keel's parts in this repository; one under external\ is checked in its own.
+. (Join-Path $PSScriptRoot 'parts.ps1')
+$projects += Get-KeelParts $root | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.Project) } | Where-Object { $_ -like 'src*' }
 $verify = @()
 if (-not $Fix) { $verify += '--verify-no-changes' }
 $failed = @()

@@ -57,7 +57,7 @@ internal static class UnitHooks
         }
         catch (Exception ex)
         {
-            Keel.Log.LogWarning($"Audio: unit sounds of {__instance?.name} not watched: {ex.Message}");
+            AudioPart.Host.Log.Warn($"Audio: unit sounds of {__instance?.name} not watched: {ex.Message}");
         }
     }
 
