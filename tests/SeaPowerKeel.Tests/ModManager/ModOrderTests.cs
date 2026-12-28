@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using SeaPowerKeel.ModsMenu;
+using SeaPowerKeel.ModManager;
 using Xunit;
 
-namespace SeaPowerKeel.Tests.ModsMenu;
+namespace SeaPowerKeel.Tests.ModManager;
 
 public class ModOrderTests
 {

@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using Noesis;
 using SeaPowerKeel.Reporting;
+using SeaPowerKeel.UI;
 
-namespace SeaPowerKeel.UI;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>The pieces of Keel's Mods menu in the game's own colours and control styles.</summary>
 internal sealed class ModsLook

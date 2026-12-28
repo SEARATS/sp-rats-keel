@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Noesis;
-using SeaPowerKeel.ModsMenu;
+using SeaPowerKeel.UI;
 
-namespace SeaPowerKeel.UI;
+namespace SeaPowerKeel.ModManager;
 
 // The questions the page asks on top of itself, and moving a mod by its grip.
 internal sealed partial class ModsView

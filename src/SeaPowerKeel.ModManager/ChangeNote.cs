@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using SeaPowerKeel.UI;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>One update of a mod in its author's words: a title to click, and what is under it.</summary>
 internal sealed class ChangeNote

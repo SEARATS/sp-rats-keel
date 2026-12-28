@@ -6,8 +6,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using SeaPowerKeel.Discovery;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>What Steam says about a Workshop item, from its public web interface (no account, no key).</summary>
 internal sealed class WorkshopItem

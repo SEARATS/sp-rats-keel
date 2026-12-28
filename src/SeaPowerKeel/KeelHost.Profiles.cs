@@ -6,7 +6,6 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Startup;
 using SeaPowerKeel.UI;
 using UnityEngine;

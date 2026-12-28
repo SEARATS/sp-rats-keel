@@ -3,10 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
+using SeaPowerKeel.Discovery;
 using UnityEngine;
 using ImageSource = Noesis.ImageSource;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>Pictures for the Mods menu: read in the background, made small on the graphics card, and given back when the menu closes.</summary>
 internal sealed class GamePictures : IDisposable

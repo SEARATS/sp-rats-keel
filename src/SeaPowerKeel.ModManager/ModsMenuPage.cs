@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
+using SeaPowerKeel.UI;
 using UnityEngine;
 
-namespace SeaPowerKeel.UI;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>
 /// Puts Keel's page (<see cref="ModsView"/>) into the game's Mods menu. The game's page stays loaded under it, only hidden: its dialogs,
@@ -26,9 +25,6 @@ internal static class ModsMenuPage
     // The click itself comes after the mouse is up.
     private const float AfterClick = 0.1f;
 
-    private static ConfigEntry<bool> on, steamInfo;
-    private static Func<IEnumerable<string>, ProfileStart> profileStart;
-
     private static ModsView page;
     private static GameMods game;
     private static object menuPage, shownIn;
@@ -36,25 +32,16 @@ internal static class ModsMenuPage
     private static int newsSeen;
     private static bool sortWhenShown;
 
-    /// <summary>Null when hooked, else why not.</summary>
-    public static string Install(ConfigEntry<bool> useKeelsPage, ConfigEntry<bool> askSteam, Func<IEnumerable<string>, ProfileStart> start)
+    /// <summary>Keel calls this once the game's UI is up (Parts.Start) and names what it throws.</summary>
+    internal static void Start()
     {
-        on = useKeelsPage;
-        steamInfo = askSteam;
-        profileStart = start;
-        try
-        {
-            Type view = AccessTools.TypeByName("SeapowerUI.ModMenuView");
-            ConstructorInfo made = view == null ? null : AccessTools.Constructor(view, Type.EmptyTypes);
-            if (made == null)
-                return "the game's Mods menu is not in this build";
-            new Harmony("dev.sewerlabs.seapowerkeel.modspage").Patch(made, postfix: new HarmonyMethod(typeof(ModsMenuPage), nameof(ViewCreated)));
-            return null;
-        }
-        catch (Exception ex)
-        {
-            return $"{ex.GetType().Name}: {ex.Message}";
-        }
+        Type view = AccessTools.TypeByName("SeapowerUI.ModMenuView");
+        ConstructorInfo made = view == null ? null : AccessTools.Constructor(view, Type.EmptyTypes);
+        if (made == null)
+            throw new MissingMemberException("the game's Mods menu is not in this build");
+        new Harmony("dev.sewerlabs.seapowerkeel.modspage").Patch(made, postfix: new HarmonyMethod(typeof(ModsMenuPage), nameof(ViewCreated)));
+        ModsMenuLink.Tick = Tick;
+        ModsMenuLink.OpenSort = OpenSort;
     }
 
     private static void ViewCreated(object __instance)
@@ -73,7 +60,7 @@ internal static class ModsMenuPage
     private static void Attach(UserControl view)
     {
         Detach();
-        if (!on.Value)
+        if (!ModsMenuLink.UsePage.Value)
             return;
         try
         {
@@ -81,7 +68,7 @@ internal static class ModsMenuPage
             menuPage = view.Content;
             if (menuPage?.GetType().Name != "MenuPage")
                 throw new MissingMemberException("the game's page is built in another way");
-            game = new GameMods(view, view.DataContext, steamInfo, profileStart(ProfileNames(view.DataContext)), UseGameMenu);
+            game = new GameMods(view, view.DataContext, ModsMenuLink.SteamInfo, ModsMenuLink.StartChoice(ProfileNames(view.DataContext)), UseGameMenu);
             page = new ModsView(game, view);
             Part("BackgroundPane").SetValue(menuPage, page.Root);
             ShowGameParts(false);
@@ -100,20 +87,16 @@ internal static class ModsMenuPage
         }
     }
 
-    /// <summary>Opens the Mods menu with the Sort card on it. Not with the game's own page: its Sort does not know what the mods' code declares.</summary>
-    public static void OpenSort()
+    private static void OpenSort()
     {
         sortWhenShown = true;
         GameState.OpenModsMenu();
     }
 
-    /// <summary>Keel's page comes up when the Mods menu is opened.</summary>
-    public static bool IsOn => on?.Value == true;
-
     private static IEnumerable<string> ProfileNames(object menu) => Traverse.Create(menu).Property("ProfileNames").GetValue() as IEnumerable<string> ?? Array.Empty<string>();
 
-    /// <summary>Every frame, from Keel: hands over what was loaded and draws again when something changed.</summary>
-    public static void Tick()
+    // Every frame, from Keel: hands over what was loaded and draws again when something changed.
+    private static void Tick()
     {
         if (page == null)
             return;
@@ -139,7 +122,7 @@ internal static class ModsMenuPage
 
     private static void UseGameMenu()
     {
-        on.Value = false;
+        ModsMenuLink.UsePage.Value = false;
         Detach();
         Keel.Log.LogInfo("Mods menu: switched to the game's own page.");
     }

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Noesis;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Reporting;
+using SeaPowerKeel.UI;
 
-namespace SeaPowerKeel.UI;
+namespace SeaPowerKeel.ModManager;
 
 // The open row of a mod: what it is, what it needs, what changed, its Workshop page and its files.
 internal sealed partial class ModsView

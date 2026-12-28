@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using SeaPowerKeel.Discovery;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>Order: only the place is not what the authors declared, nothing it needs is missing.</summary>
 internal enum IssueKind { Missing, Off, TooOld, Below, Order }

@@ -7,7 +7,6 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Reporting;
 
 namespace SeaPowerKeel.UI;

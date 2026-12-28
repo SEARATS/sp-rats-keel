@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using SeaPowerKeel.Reporting;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>Another mod a mod needs. The Workshop names it by item, a mod's code by plugin id: either one finds it.</summary>
 internal sealed class Need

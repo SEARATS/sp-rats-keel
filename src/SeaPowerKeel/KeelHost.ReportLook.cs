@@ -227,15 +227,15 @@ internal sealed partial class KeelHost
         GUILayout.EndHorizontal();
     }
 
-    // Only on the main menu: the game has its Mods menu nowhere else.
-    private bool CanSortMods => drawModsPage != null && ModsMenuPage.IsOn && !Loading.LoadingWindow.MissionRunning && !Loading.LoadingWindow.OnMenuSubPage;
+    // Only on the main menu, where the game has its Mods menu, and with Keel's page: the game's own Sort does not know what the mods' code declares.
+    private bool CanSortMods => ModsMenuLink.OpenSort != null && keelsModsPage.Value && !Loading.LoadingWindow.MissionRunning && !Loading.LoadingWindow.OnMenuSubPage;
 
     private void SortMods()
     {
         try
         {
             SetReportOpen(false);
-            ModsMenuPage.OpenSort();
+            ModsMenuLink.OpenSort();
         }
         catch (Exception ex)
         {

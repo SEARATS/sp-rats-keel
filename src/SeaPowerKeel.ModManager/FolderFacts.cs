@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using SeaPowerKeel.Discovery;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>What a mod's folder says about it. Reading it can take a while (voice packs have 100 000 files): never on the game's thread.</summary>
 internal sealed class FolderFacts

@@ -6,7 +6,7 @@ using SeaPowerKeel.Discovery;
 using SeaPowerKeel.Reporting;
 using SeaPowerKeel.UI;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 internal enum ModFilter { All, On, Off, Problems, Updated }
 

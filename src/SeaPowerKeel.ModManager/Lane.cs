@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Threading.Tasks;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>Work done one after the other beside the game, with the results handed over on the game's thread (<see cref="Deliver"/>).</summary>
 internal sealed class Lane

@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
+using SeaPowerKeel.ModManager;
 using Xunit;
 
-namespace SeaPowerKeel.Tests.ModsMenu;
+namespace SeaPowerKeel.Tests.ModManager;
 
 public class ModFactsTests : IDisposable
 {

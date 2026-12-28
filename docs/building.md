@@ -5,6 +5,7 @@ How to test a change (offline checks, test VM, game run): [how-to-test.md](how-t
 ```
 dotnet build src/SeaPowerKeel/SeaPowerKeel.csproj -c Release          # -p:Deploy=true copies it into StreamingAssets\SeaPowerKeel
 dotnet build src/SeaPowerKeel.Audio/SeaPowerKeel.Audio.csproj -c Release  # Keel Audio; -p:Deploy=true puts it next to SeaPowerKeel.dll
+dotnet build src/SeaPowerKeel.ModManager/SeaPowerKeel.ModManager.csproj -c Release  # the mod manager; -p:Deploy=true as for Keel Audio
 dotnet build src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj -c Release
 ```
 
@@ -47,6 +48,7 @@ dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 | `src/SeaPowerKeel/` | The loader (`SeaPowerKeel.dll`) |
 | `src/SeaPowerKeel/<Topic>/` | The loader's parts, one folder and namespace each (below) |
 | `src/SeaPowerKeel.Audio/` | [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
+| `src/SeaPowerKeel.ModManager/` | The mod manager (`SeaPowerKeel.ModManager.dll`), Keel's page for the game's Mods menu: `ModsMenuPage` puts it in, `ModsView` draws it, `IModsGame` is all it knows of the game, `ModOrder` has the rules. Keel and it meet in `UI/ModsMenuLink.cs` |
 | `src/SeaPowerKeel.Stub/` | The starter file for `BepInEx\plugins` |
 | `src/SeaPowerKeel.Patcher/` | The takeover patcher |
 | `src/SeaPowerKeel.Setup/` | `KeelSetup.exe` |
@@ -66,7 +68,7 @@ One folder per topic, its namespace named after it (`SeaPowerKeel.Crash` ...). `
 |---|---|
 | *(root)* | `Keel.cs` (public API, KeelHost's fields, Awake, Update), `KeelHost.<Topic>.cs` (its parts), `MenuCards.cs`, log, names, model, game state |
 | `Startup/` | Early start, load-screen gate and end, takeover, Mods menu restart |
-| `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, pack check |
+| `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, mod profiles, Steam's pages, pack check |
 | `Checks/` | Each DLL against the game build: preflight, method history, preparations |
 | `Running/` | Start order (planner, sequencer) and the runner |
 | `AcBridge/` | Anchor Chain mods: entry, configs, loader shim |

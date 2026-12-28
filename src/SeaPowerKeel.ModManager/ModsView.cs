@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Noesis;
-using SeaPowerKeel.ModsMenu;
 
-namespace SeaPowerKeel.UI;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>
 /// Keel's page for the game's Mods menu: search and filters, a list whose rows open, profiles, and repairs that are shown before they

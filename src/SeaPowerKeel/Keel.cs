@@ -172,7 +172,6 @@ internal sealed partial class KeelHost : MonoBehaviour
     private ConfigEntry<bool> timedLog;
     private ConfigEntry<int> keepSessions;
     private ConfigEntry<bool> keelsModsPage, modsSteamInfo;
-    private Action drawModsPage;                // set once the game's UI is up: the page's class touches Noesis
     private KeelLog keelLog;
     private CrashGuard crash;
     private ConfigEntry<bool> holdCrashers;
@@ -385,7 +384,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         }
         PollReportInput();
         PollHotkey();
-        drawModsPage?.Invoke();
+        ModsMenuLink.Tick?.Invoke();
         if (Time.unscaledTime > nextMissionCheck)
         {
             nextMissionCheck = Time.unscaledTime + 0.5f;
@@ -443,11 +442,13 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
-        string modsPage = ModsMenuPage.Install(keelsModsPage, modsSteamInfo, StartChoice);
+        ModsMenuLink.UsePage = keelsModsPage;
+        ModsMenuLink.SteamInfo = modsSteamInfo;
+        ModsMenuLink.StartChoice = StartChoice;
+        // Only now, unlike Keel Audio: its classes touch Noesis.
+        string modsPage = Parts.Start(KeelNames.ModManagerFile, "SeaPowerKeel.ModManager.ModsMenuPage", "Start");
         if (modsPage != null)
-            log.LogWarning($"The Mods menu stays the game's own: {modsPage}");
-        else
-            drawModsPage = ModsMenuPage.Tick;
+            Warn($"The Mods menu stays the game's own: {modsPage}");
         string options = KeelOptions.Install(config, StartChoice);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");

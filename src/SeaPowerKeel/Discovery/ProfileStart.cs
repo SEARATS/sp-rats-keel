@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SeaPowerKeel.Discovery;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.Discovery;
 
 /// <summary>
 /// "When the game starts" as one list to choose from: keep the mod list, ask, or one profile for every start. Two settings behind it;

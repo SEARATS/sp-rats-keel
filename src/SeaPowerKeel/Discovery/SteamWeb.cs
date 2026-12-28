@@ -3,7 +3,7 @@ using System.IO;
 using System.Net;
 using System.Text;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.Discovery;
 
 /// <summary>Reads public Steam pages and pictures. Sends nothing but the item asked for. Runs on worker threads.</summary>
 internal static class SteamWeb

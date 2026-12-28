@@ -7,8 +7,8 @@ using SeaPowerKeel.UI;
 namespace SeaPowerKeel;
 
 /// <summary>
-/// Keel's parts: DLLs next to SeaPowerKeel.dll that plug into the loader (Keel Audio, docs/audio.md). Each one starts before any
-/// mod; one that is missing or fails leaves Keel and the other parts running, and the report says so. A part adds its own
+/// Keel's parts: DLLs next to SeaPowerKeel.dll that plug into the loader: Keel Audio (docs/audio.md) starts before any mod, the
+/// mod manager once the game's UI is up. One that is missing or fails leaves Keel and the other parts running, and the report says so. A part adds its own
 /// section to the report and its own rows to Keel's Options tab.
 /// </summary>
 internal static class Parts
@@ -24,7 +24,7 @@ internal static class Parts
     {
         string path = Path.Combine(Path.GetDirectoryName(typeof(Keel).Assembly.Location) ?? "", file);
         if (!File.Exists(path))
-            return $"{file} is not in Keel's folder: its part of Keel is off (mods that use it get nothing).";
+            return $"{file} is not in Keel's folder: its part of Keel is off.";
         try
         {
             MethodInfo start = Assembly.LoadFrom(path).GetType(type, true)

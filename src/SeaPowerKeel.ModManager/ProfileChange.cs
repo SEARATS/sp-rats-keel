@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>
 /// What loading a profile would do to the list as it is now, shown before it happens. It follows the game's own Load: the profile's mods

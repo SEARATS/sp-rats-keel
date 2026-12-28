@@ -7,7 +7,6 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
 using SeaPowerKeel.Discovery;
-using SeaPowerKeel.ModsMenu;
 using SeaPowerKeel.Startup;
 
 namespace SeaPowerKeel.UI;

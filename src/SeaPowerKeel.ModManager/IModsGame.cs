@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Noesis;
+using SeaPowerKeel.Discovery;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>What the game's Mods menu can do itself: Keel's page only offers it, so dialogs, saving and downloads stay the game's.</summary>
 internal enum GameAction { Back, Accept, Sync, CreateMod, ModdingTools }

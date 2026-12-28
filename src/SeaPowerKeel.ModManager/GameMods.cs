@@ -15,7 +15,7 @@ using SeaPowerKeel.Reporting;
 using UnityEngine;
 using ImageSource = Noesis.ImageSource;
 
-namespace SeaPowerKeel.ModsMenu;
+namespace SeaPowerKeel.ModManager;
 
 /// <summary>
 /// The game's Mods menu behind Keel's page: its list, profiles and commands, found by name. Changes go into the game's own list, so
