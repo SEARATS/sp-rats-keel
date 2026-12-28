@@ -7,11 +7,8 @@ using System.Linq;
 using System.Reflection;
 using System.Windows.Input;
 using BepInEx;
-using BepInEx.Configuration;
 using HarmonyLib;
-using SeaPowerKeel.Checks;
-using SeaPowerKeel.Discovery;
-using SeaPowerKeel.Reporting;
+using SeaPowerKeel.Contract;
 using UnityEngine;
 using ImageSource = Noesis.ImageSource;
 
@@ -23,28 +20,29 @@ namespace SeaPowerKeel.ModManager;
 /// </summary>
 internal sealed class GameMods : IModsGame, IDisposable
 {
-    private static readonly Dictionary<string, List<RequiredItem>> required = new();
+    private static readonly Dictionary<string, IReadOnlyList<IRequiredItem>> required = new();
 
     private readonly object view, menu;
     private readonly IList list;
     private readonly IDictionary children;          // the Workshop's required items per mod, filled by the game some time after the menu opened
     private readonly Action switchOff;
-    private readonly ConfigEntry<bool> steamInfo;
     private readonly GamePictures pictures = new();
     private int childrenSeen;
 
-    public ProfileStart Start { get; }
-    public bool SteamInfo => steamInfo.Value;
+    private static IKeelMods Mods => ModManagerPart.Host.Mods;
+    private static IWorkshop Workshop => ModManagerPart.Host.Workshop;
+
+    public IStartChoice Start { get; }
+    public bool SteamInfo => ModManagerPart.SteamInfo.Value;
 
     /// <summary>The game's list changed: by a click here, a profile, or the game's Sync.</summary>
     public bool Changed;
 
     /// <summary>Throws when this game build's menu is not the one Keel knows.</summary>
-    public GameMods(object view, object menu, ConfigEntry<bool> steamInfo, ProfileStart start, Action switchOff)
+    public GameMods(object view, object menu, IStartChoice start, Action switchOff)
     {
         this.view = view;
         this.menu = menu;
-        this.steamInfo = steamInfo;
         this.switchOff = switchOff;
         Start = start;
         list = Get(menu, "Directories") as IList ?? throw new MissingMemberException("the game's mod list");
@@ -99,13 +97,11 @@ internal sealed class GameMods : IModsGame, IDisposable
 
     private static void AddCode(ModEntry mod)
     {
-        if (ModFolders.SamePath(mod.Folder, Path.GetDirectoryName(typeof(Keel).Assembly.Location)))
-            mod.Code.Add(new ModCode { Id = Keel.Guid, Name = Keel.Name, Version = Keel.Version, File = KeelNames.LoaderFile, State = PluginState.Running, ConfigFile = ConfigOf(Keel.Guid) });
-        foreach (PluginEntry p in Keel.Plugins.Where(p => p.Folder != null && ModFolders.SamePath(p.Folder.Path, mod.Folder)))
+        foreach (IKeelPlugin p in Mods.Plugins.Prepend(Mods.Keel).Where(p => p.Folder != null && Mods.SameFolder(p.Folder, mod.Folder)))
             mod.Code.Add(new ModCode
             {
-                Id = p.Guid, Name = p.Display, Version = p.Version.ToString(), File = Path.GetFileName(p.Dll), State = p.State,
-                Reason = p.Reason.Length > 0 ? p.Reason : p.FirstStartupError ?? p.FirstLaterError ?? "", ConfigFile = ConfigOf(p.Guid),
+                Id = p.Id, Name = p.Name, Version = p.Version.ToString(), File = Path.GetFileName(p.File), Status = p.Status, StatusText = p.StatusText,
+                IsRunning = p.IsRunning, IsProblem = p.IsProblem, Reason = p.Reason, ConfigFile = ConfigOf(p.Id),
             });
     }
 
@@ -118,42 +114,44 @@ internal sealed class GameMods : IModsGame, IDisposable
     // From the Workshop page's required items, the mod's own _info.ini and its code: a local copy or an offline start knows only the last two.
     private void AddNeeds(ModEntry mod, object steamId)
     {
-        if (!required.TryGetValue(mod.Folder, out List<RequiredItem> named))
-            required[mod.Folder] = named = RequiredItems.OfFolder(mod.Folder);
-        foreach (RequiredItem item in named)
+        if (!required.TryGetValue(mod.Folder, out IReadOnlyList<IRequiredItem> named))
+            required[mod.Folder] = named = Mods.RequiredItems(mod.Folder);
+        foreach (IRequiredItem item in named)
             Add(mod, new Need { WorkshopId = item.WorkshopId, PluginId = item.PluginId, Name = item.Name });
         if (mod.SteamId != 0 && children != null && children.Contains(steamId) && children[steamId] is IEnumerable ids)
             foreach (object id in ids)
                 Add(mod, new Need { WorkshopId = IdOf(id) });
-        IEnumerable<Dependency> hard = Keel.Plugins.Where(p => mod.Code.Exists(c => c.Id == p.Guid)).SelectMany(p => p.Dependencies).Where(d => d.Hard);
-        foreach (Dependency d in hard)
+        IEnumerable<IPluginNeed> hard = CodeOf(mod).SelectMany(p => p.Needs).Where(n => n.Required);
+        foreach (IPluginNeed d in hard)
         {
-            if (Keel.Plugins.FirstOrDefault(p => p.Guid == d.Guid && p.Folder != null) is { } other && !ModFolders.SamePath(other.Folder.Path, mod.Folder))
-                Add(mod, new Need { WorkshopId = other.Folder.SteamId, PluginId = d.Guid, Name = other.Display });
-            if (mod.Needs.Find(n => n.PluginId == d.Guid) is { } need && d.Min != null && (need.Min == null || need.Min < d.Min))
-                (need.Min, need.Range) = (d.Min, d.Range.Trim());
+            if (Mods.Plugins.FirstOrDefault(p => p.Id == d.Id && p.Folder != null) is { } other && !Mods.SameFolder(other.Folder, mod.Folder))
+                Add(mod, new Need { WorkshopId = other.WorkshopId, PluginId = d.Id, Name = other.Name });
+            if (mod.Needs.Find(n => n.PluginId == d.Id) is { } need && d.Min != null && (need.Min == null || need.Min < d.Min))
+                (need.Min, need.Range) = (d.Min, d.Range);
         }
     }
+
+    private static IEnumerable<IKeelPlugin> CodeOf(ModEntry mod) => Mods.Plugins.Where(p => mod.Code.Exists(c => c.Id == p.Id));
 
     // The same rules as Keel's load order warning (Planner.Prerequisites): both speak of the same list.
     private static void AddOrder(ModEntry mod)
     {
-        foreach (PluginEntry p in Keel.Plugins.Where(p => mod.Code.Exists(c => c.Id == p.Guid)))
+        foreach (IKeelPlugin p in CodeOf(mod))
         {
-            foreach (Dependency d in p.Dependencies)
-                mod.LoadsAfter.Add(Keel.Plugins.FirstOrDefault(o => o.Guid == d.Guid || o.AlsoKnownAs.Contains(d.Guid))?.Guid ?? d.Guid);
-            foreach (PluginEntry first in Keel.Plugins.Where(o => o.LoadBefore.Exists(id => id == p.Guid || p.AlsoKnownAs.Contains(id))))
-                mod.LoadsAfter.Add(first.Guid);
+            foreach (IPluginNeed d in p.Needs)
+                mod.LoadsAfter.Add(Mods.Plugins.FirstOrDefault(o => o.Id == d.Id || o.AlsoKnownAs.Contains(d.Id))?.Id ?? d.Id);
+            foreach (IKeelPlugin first in Mods.Plugins.Where(o => o.LoadsBefore.Any(id => id == p.Id || p.AlsoKnownAs.Contains(id))))
+                mod.LoadsAfter.Add(first.Id);
         }
     }
 
     private static void Add(ModEntry mod, Need need)
     {
         // A local copy of Keel has no Workshop id, and another name than its Workshop page.
-        if (need.WorkshopId == KeelNames.KeelWorkshopId)
-            need.PluginId = Keel.Guid;
+        if (need.WorkshopId == Mods.Keel.WorkshopId)
+            need.PluginId = Mods.Keel.Id;
         bool known = mod.Needs.Exists(n => n.WorkshopId != 0 && n.WorkshopId == need.WorkshopId || n.PluginId.Length > 0 && n.PluginId == need.PluginId);
-        if (!known && !KeelNames.OtherLoaders.Contains(need.WorkshopId) && (need.WorkshopId == 0 || need.WorkshopId != mod.SteamId))
+        if (!known && !Mods.IsOtherLoader(need.WorkshopId) && (need.WorkshopId == 0 || need.WorkshopId != mod.SteamId))
             mod.Needs.Add(need);
     }
 
@@ -185,40 +183,25 @@ internal sealed class GameMods : IModsGame, IDisposable
 
     public void DeleteProfile(string name) => Command("DeleteProfileCommand", name);
 
-    // The game cannot rename one: its section is written again under the new name, through the game's own handler as its Save and Delete do.
     public string RenameProfile(string old, string name)
     {
         try
         {
-            Rename(old, name);
+            ModManagerPart.Host.Profiles.Rename(old, name);
+            AccessTools.Method(menu.GetType(), "RefreshProfileNames").Invoke(menu, null);
+            menu.GetType().GetProperty("ProfileName")?.SetValue(menu, name);
             return null;
         }
         catch (Exception ex)
         {
-            Exception inner = Reflected.Unwrap(ex);
-            Keel.Log.LogWarning($"Mods menu: the profile \"{old}\" was not renamed: {inner}");
+            Exception inner = ex is TargetInvocationException { InnerException: not null } t ? t.InnerException : ex;
+            ModManagerPart.Host.Log.Warn($"Mods menu: the profile \"{old}\" was not renamed: {inner}");
             return inner.Message;
         }
     }
 
-    private void Rename(string old, string name)
-    {
-        object settings = ModListKeeper.OpenSettings();
-        Type type = settings.GetType();
-        string from = ModProfiles.Prefix + old, to = ModProfiles.Prefix + name;
-        MethodInfo write = AccessTools.Method(type, "writeValue", new[] { typeof(string), typeof(string), typeof(string) });
-        var lines = (Dictionary<string, string>)AccessTools.Method(type, "GetSectionKeyValues", new[] { typeof(string) }).Invoke(settings, new object[] { from });
-        foreach (KeyValuePair<string, string> line in lines.ToList())
-            write.Invoke(settings, new object[] { to, line.Key, line.Value });
-        AccessTools.Method(type, "RemoveSection", new[] { typeof(string) }).Invoke(settings, new object[] { from });
-        AccessTools.Method(type, "saveFile", new[] { typeof(bool) }).Invoke(settings, new object[] { true });
-        AccessTools.Method(menu.GetType(), "RefreshProfileNames").Invoke(menu, null);
-        menu.GetType().GetProperty("ProfileName")?.SetValue(menu, name);
-        Start.Renamed(old, name);
-    }
-
     public List<(string Dir, bool On, ulong Id)> ProfileMods(string name) =>
-        ModProfiles.Read(File.ReadAllLines(ModFolders.UserSettings)).Where(p => p.Name == name).Select(p => p.Mods).FirstOrDefault() ?? new();
+        ModManagerPart.Host.Profiles.Mods(name).Select(m => (m.Folder, m.On, m.WorkshopId)).ToList();
 
     public void Do(GameAction action)
     {
@@ -232,18 +215,18 @@ internal sealed class GameMods : IModsGame, IDisposable
         }
     }
 
-    public void Get(Issue issue) => SteamItems.Get(issue.Need.WorkshopId, issue.Name,
-        issue.Other == null ? null : Keel.Plugins.FirstOrDefault(p => p.Guid == issue.Need.PluginId && p.Folder != null && ModFolders.SamePath(p.Folder.Path, issue.Other.Folder)));
+    public void Get(Issue issue) => Workshop.Get(issue.Need.WorkshopId, issue.Name,
+        issue.Other == null ? null : Mods.Plugins.FirstOrDefault(p => p.Id == issue.Need.PluginId && p.Folder != null && Mods.SameFolder(p.Folder, issue.Other.Folder)));
 
     /// <summary>Items that arrived since the last look go into the list, switched on, right above the first mod that needs them.</summary>
     public void PlaceArrived()
     {
-        foreach (ItemGet get in ItemGet.Arrived())
+        foreach (IWorkshopDownload get in Workshop.Arrived())
         {
-            get.Placed = true;
+            get.Placed();
             object item = list.Cast<object>().FirstOrDefault(i => IdOf(Traverse.Create(i).Field("steamId").GetValue()) == get.Id)
-                ?? (SteamItems.FolderOf(get.Id) is { } same ? list.Cast<object>().Where(IsMod).FirstOrDefault(i => ModFolders.SamePath(((DirectoryInfo)Get(i, "DirectoryInfo")).FullName, same)) : null);
-            if (item == null && SteamItems.FolderOf(get.Id) is { } folder)
+                ?? (Workshop.FolderOf(get.Id) is { } same ? list.Cast<object>().Where(IsMod).FirstOrDefault(i => Mods.SameFolder(((DirectoryInfo)Get(i, "DirectoryInfo")).FullName, same)) : null);
+            if (item == null && Workshop.FolderOf(get.Id) is { } folder)
             {
                 ModEntry first = Read().FirstOrDefault(m => m.On && m.Needs.Exists(n => n.WorkshopId == get.Id));
                 int place = list.IndexOf(first?.Item ?? list.Cast<object>().FirstOrDefault(IsMod));
@@ -266,7 +249,7 @@ internal sealed class GameMods : IModsGame, IDisposable
 
     private void Command(string name, object parameter) => (Get(menu, name) as ICommand)?.Execute(parameter);
 
-    private void Handler(string name) => Reflected.Invoke(AccessTools.Method(view.GetType(), name), view, new object[] { null, null });
+    private void Handler(string name) => AccessTools.Method(view.GetType(), name).Invoke(view, new object[] { null, null });
 
     private static object Get(object from, string property) =>
         from.GetType().GetProperty(property, BindingFlags.Public | BindingFlags.Instance)?.GetValue(from);

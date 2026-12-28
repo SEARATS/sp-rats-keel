@@ -9,7 +9,7 @@ Follow that file; this one adds Keel's own part. Build commands and the layout: 
 | Step | How |
 |---|---|
 | Tools | .NET SDK 8 (`global.json` pins 8.0.4xx), git, PowerShell 5.1+, Python 3 for `tools/release-check.py` |
-| Clone | `git clone https://github.com/SEARATS/sp-rats-keel`, then `git submodule update --init` (method history) |
+| Clone | `git clone https://github.com/SEARATS/sp-rats-keel`, then `git submodule update --init` (the contract Keel is built against, method history) |
 | Game files | Sea Power on the current main (public) branch: its `Sea Power_Data\Managed` folder; BepInEx 5.4.23.2 via `tools/bepinex.ps1` (hash checked) |
 | Test machine | [R.A.T.S. Test Rig](https://github.com/SEARATS/sp-testrig): Windows VM or `linux/rig.sh` |
 

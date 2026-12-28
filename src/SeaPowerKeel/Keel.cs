@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System;
 using BepInEx.Configuration;
@@ -10,6 +11,7 @@ using SeaPowerKeel.Checks;
 using SeaPowerKeel.Crash;
 using SeaPowerKeel.Discovery;
 using SeaPowerKeel.CompatPacks;
+using SeaPowerKeel.Parts;
 using SeaPowerKeel.Reporting;
 using SeaPowerKeel.Running;
 using SeaPowerKeel.Startup;
@@ -115,6 +117,14 @@ public static class Keel
         if (AppDomain.CurrentDomain.GetData(marker) != null)
             return;
         AppDomain.CurrentDomain.SetData(marker, path);
+        // First of all, and by its path: the runtime does not look next to this DLL. Nothing up to here may need it (BootTests).
+        System.Reflection.Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(Keel).Assembly.Location) ?? "", KeelNames.ContractFile));
+        StartHost(stubVersion, path);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]      // the runtime loads KeelHost, which uses the contract, with this method
+    private static void StartHost(string stubVersion, string path)
+    {
         // Awake runs inside AddComponent, so what it needs is handed over first.
         KeelHost.PendingStubVersion = stubVersion;
         KeelHost.PendingPath = path;
@@ -171,7 +181,7 @@ internal sealed partial class KeelHost : MonoBehaviour
     private ConfigEntry<float> uiScale;
     private ConfigEntry<bool> timedLog;
     private ConfigEntry<int> keepSessions;
-    private ConfigEntry<bool> keelsModsPage, modsSteamInfo;
+    private PartHost partHost;
     private KeelLog keelLog;
     private CrashGuard crash;
     private ConfigEntry<bool> holdCrashers;
@@ -201,10 +211,10 @@ internal sealed partial class KeelHost : MonoBehaviour
         InstallTakeover();
         // As early as possible: a crash in the game's own start-up load is caught too, and the files it opens are on the list.
         InstallCrashCatchers();
-        // Before any mod starts: mods reference Keel Audio and use it from their first line.
-        string audio = Parts.Start(KeelNames.AudioFile, "SeaPowerKeel.Audio.Game.AudioBoot", "Start");
-        if (audio != null)
-            notes.Add(audio);
+        // Before any mod starts: mods use such a part from their first line.
+        partHost = new PartHost(config, StartChoice);
+        KeelParts.Find(Path.GetDirectoryName(typeof(Keel).Assembly.Location));
+        KeelParts.Start(PartMoment.BeforeMods, partHost, Warn);
         string compat = CompatDialog.Install(versionQuestion.Value);
         if (compat != null)
             log.LogInfo($"Game version dialog stays the game's own: {compat}");
@@ -262,11 +272,6 @@ internal sealed partial class KeelHost : MonoBehaviour
             "when it saves the list), and offer to put the list back when most of it is gone. Off: Keel leaves the list to the game.");
         BindMissingModSettings(config);
         BindProfileSettings(config);
-        keelsModsPage = config.Bind("Mods menu", "KeelPage", true,
-            "Show Keel's page in the game's Mods menu: search, filters, what each mod needs, change notes and Workshop pages. Off: the game's own page.");
-        modsSteamInfo = config.Bind("Mods menu", "SteamInfo", true,
-            "Keel's Mods menu page reads titles, texts, pictures and change notes of your Workshop mods from Steam's public pages while it is open " +
-            "(it sends only the items' ids). Off: only what the mods' folders say.");
         disabled = config.Bind(Takeover.ConfigSection, "DisabledPlugins", "",
             "Plugin ids (comma separated) Keel does not start, even though their mod folder is on.");
         trustedCompatPacks = config.Bind(Takeover.ConfigSection, "TrustedCompatPacks", "",
@@ -384,7 +389,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         }
         PollReportInput();
         PollHotkey();
-        ModsMenuLink.Tick?.Invoke();
+        KeelParts.Update();
         if (Time.unscaledTime > nextMissionCheck)
         {
             nextMissionCheck = Time.unscaledTime + 0.5f;
@@ -442,13 +447,7 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
-        ModsMenuLink.UsePage = keelsModsPage;
-        ModsMenuLink.SteamInfo = modsSteamInfo;
-        ModsMenuLink.StartChoice = StartChoice;
-        // Only now, unlike Keel Audio: its classes touch Noesis.
-        string modsPage = Parts.Start(KeelNames.ModManagerFile, "SeaPowerKeel.ModManager.ModsMenuPage", "Start");
-        if (modsPage != null)
-            Warn($"The Mods menu stays the game's own: {modsPage}");
+        KeelParts.Start(PartMoment.MainMenu, partHost, Warn);
         string options = KeelOptions.Install(config, StartChoice);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");

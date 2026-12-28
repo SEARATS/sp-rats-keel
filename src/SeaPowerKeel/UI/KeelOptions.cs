@@ -6,7 +6,9 @@ using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
+using SeaPowerKeel.Contract;
 using SeaPowerKeel.Discovery;
+using SeaPowerKeel.Parts;
 using SeaPowerKeel.Startup;
 
 namespace SeaPowerKeel.UI;
@@ -22,7 +24,7 @@ namespace SeaPowerKeel.UI;
 /// </summary>
 internal static class KeelOptions
 {
-    private const string Tag = "SeaPowerKeel.Options";
+    private const string Tag = "SeaPowerKeel.Options", ModsMenuHeading = "Mods menu";
     private static ConfigFile config;
     private static Func<IEnumerable<string>, ProfileStart> profileStart;
     private static bool reported;
@@ -129,27 +131,14 @@ internal static class KeelOptions
         rows.Check("Write the timestamped log", Entry<bool>("Logging", "TimestampedLog"),
             "BepInEx\\Keel-log.txt: every log line with its time and the mod an exception came from.");
 
-        foreach (Action<OptionsRows> part in Parts.OptionsSections)
-        {
-            try
-            {
-                part(rows);
-            }
-            catch (Exception ex)
-            {
-                Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
-            }
-        }
+        KeelParts.OptionRows(null, rows);
     }
 
     private static void ModsMenuRows(OptionsRows rows)
     {
         List<string> names = ModProfiles.Read(File.ReadAllLines(ModFolders.UserSettings)).Select(p => p.Name).ToList();
-        rows.Header("Mods menu");
-        rows.Check("Use Keel's Mods menu", Entry<bool>("Mods menu", "KeelPage"),
-            "Search, filters, what each mod needs, change notes and Workshop pages. Off: the game's own page. Applies when you open the Mods menu.");
-        rows.Check("Load pictures and texts from Steam there", Entry<bool>("Mods menu", "SteamInfo"),
-            "Only while the Mods menu is open, from Steam's public Workshop pages. Off: only what the mods' folders say.");
+        rows.Header(ModsMenuHeading);
+        KeelParts.OptionRows(ModsMenuHeading, rows);
         if (names.Count == 0)
             rows.Note("No mod profile saved yet: in the Mods menu, tick your mods and save them under a name.");
         ProfileStart start = profileStart(names);
@@ -221,7 +210,7 @@ internal static class KeelOptions
 }
 
 /// <summary>Adds rows to Keel's tab, in the page's own styles where it has them. A row whose setting is missing is left out.</summary>
-internal sealed class OptionsRows
+internal sealed class OptionsRows : IOptionsRows
 {
     private readonly StackPanel panel;
     private readonly Style headerStyle, labelStyle;
@@ -264,6 +253,8 @@ internal sealed class OptionsRows
             Check(label, entry.Value, on => entry.Value = on, tip);
     }
 
+    void IOptionsRows.Check(string label, bool value, Action<bool> changed, string tip) => Check(label, value, changed, tip);
+
     public CheckBox Check(string label, bool value, Action<bool> changed, string tip, float indent = 0f)
     {
         var box = new CheckBox { Content = label, Margin = new Thickness(indent, 0, 0, 12), IsChecked = value, ToolTip = tip };
@@ -298,17 +289,21 @@ internal sealed class OptionsRows
         panel.Children.Add(row);
     }
 
-    /// <summary>A slider in steps of <paramref name="step"/>, its value shown through <paramref name="format"/>.</summary>
     public void Slider(string label, string tip, ConfigEntry<float> entry, float min, float max, float step, Func<float, string> format)
     {
-        if (entry == null)
-            return;
+        if (entry != null)
+            Slider(label, entry.Value, min, max, step, v => entry.Value = v, format, tip);
+    }
+
+    /// <summary>A slider in steps of <paramref name="step"/>, its value shown through <paramref name="format"/>.</summary>
+    public void Slider(string label, float now, float min, float max, float step, Action<float> changed, Func<float, string> format, string tip)
+    {
         Grid row = Row(label, tip);
         // No MinWidth: the column is about 178 wide, and a wider slider loses its right end, the handle at full with it.
         var slider = new Noesis.Slider
         {
             Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true,
-            Value = Math.Max(min, Math.Min(max, entry.Value)),
+            Value = Math.Max(min, Math.Min(max, now)),
         };
         Grid.SetColumn(slider, 1);
         var value = new TextBlock { Text = format(slider.Value), MinWidth = 64, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -319,8 +314,10 @@ internal sealed class OptionsRows
         {
             float v = (float)(Math.Round(slider.Value / step) * step);
             value.Text = format(v);
-            if (Math.Abs(entry.Value - v) > step * 0.01f)
-                entry.Value = v;
+            if (Math.Abs(now - v) <= step * 0.01f)
+                return;
+            now = v;
+            changed(v);
         };
         row.Children.Add(slider);
         row.Children.Add(value);

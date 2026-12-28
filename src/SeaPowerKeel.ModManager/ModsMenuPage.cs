@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Noesis;
-using SeaPowerKeel.Discovery;
-using SeaPowerKeel.UI;
 using UnityEngine;
 
 namespace SeaPowerKeel.ModManager;
@@ -12,7 +10,7 @@ namespace SeaPowerKeel.ModManager;
 /// <summary>
 /// Puts Keel's page (<see cref="ModsView"/>) into the game's Mods menu. The game's page stays loaded under it, only hidden: its dialogs,
 /// commands and list are the ones used, and it comes back at once when the player switches Keel's page off or this one fails.
-/// Noesis is touched here only after the game's UI is up, like <see cref="KeelOptions"/>.
+/// Noesis is touched here only after the game's UI is up, like Keel's Options tab.
 /// </summary>
 internal static class ModsMenuPage
 {
@@ -32,16 +30,14 @@ internal static class ModsMenuPage
     private static int newsSeen;
     private static bool sortWhenShown;
 
-    /// <summary>Keel calls this once the game's UI is up (Parts.Start) and names what it throws.</summary>
-    internal static void Start()
+    /// <summary>Hooks the game's menu; throws when this build has another one.</summary>
+    internal static void Install()
     {
         Type view = AccessTools.TypeByName("SeapowerUI.ModMenuView");
         ConstructorInfo made = view == null ? null : AccessTools.Constructor(view, Type.EmptyTypes);
         if (made == null)
             throw new MissingMemberException("the game's Mods menu is not in this build");
         new Harmony("dev.sewerlabs.seapowerkeel.modspage").Patch(made, postfix: new HarmonyMethod(typeof(ModsMenuPage), nameof(ViewCreated)));
-        ModsMenuLink.Tick = Tick;
-        ModsMenuLink.OpenSort = OpenSort;
     }
 
     private static void ViewCreated(object __instance)
@@ -60,7 +56,7 @@ internal static class ModsMenuPage
     private static void Attach(UserControl view)
     {
         Detach();
-        if (!ModsMenuLink.UsePage.Value)
+        if (!ModManagerPart.UsePage.Value)
             return;
         try
         {
@@ -68,17 +64,17 @@ internal static class ModsMenuPage
             menuPage = view.Content;
             if (menuPage?.GetType().Name != "MenuPage")
                 throw new MissingMemberException("the game's page is built in another way");
-            game = new GameMods(view, view.DataContext, ModsMenuLink.SteamInfo, ModsMenuLink.StartChoice(ProfileNames(view.DataContext)), UseGameMenu);
+            game = new GameMods(view, view.DataContext, ModManagerPart.Host.Profiles.AtStart(ProfileNames(view.DataContext)), UseGameMenu);
             page = new ModsView(game, view);
             Part("BackgroundPane").SetValue(menuPage, page.Root);
             ShowGameParts(false);
             if (sortWhenShown)
                 page.ShowSort();
-            Keel.Log.LogInfo("Mods menu: Keel's page is shown.");
+            ModManagerPart.Host.Log.Info("Mods menu: Keel's page is shown.");
         }
         catch (Exception ex)
         {
-            Keel.Log.LogWarning($"Mods menu: the game's own page is shown, Keel's could not be drawn: {ex}");
+            ModManagerPart.Host.Log.Warn($"Mods menu: the game's own page is shown, Keel's could not be drawn: {ex}");
             Detach();
         }
         finally
@@ -87,16 +83,16 @@ internal static class ModsMenuPage
         }
     }
 
-    private static void OpenSort()
+    internal static void OpenSort()
     {
         sortWhenShown = true;
-        GameState.OpenModsMenu();
+        ModManagerPart.Host.Game.OpenModsMenu();
     }
 
     private static IEnumerable<string> ProfileNames(object menu) => Traverse.Create(menu).Property("ProfileNames").GetValue() as IEnumerable<string> ?? Array.Empty<string>();
 
     // Every frame, from Keel: hands over what was loaded and draws again when something changed.
-    private static void Tick()
+    internal static void Tick()
     {
         if (page == null)
             return;
@@ -105,26 +101,26 @@ internal static class ModsMenuPage
             Lane.Deliver();
             if (page.Busy)
                 nextDraw = Time.unscaledTime + AfterClick;
-            if (Time.unscaledTime < nextDraw || !page.Stale && !game.Changed && newsSeen == ItemGet.News && !game.RequiredItemsArrived())
+            if (Time.unscaledTime < nextDraw || !page.Stale && !game.Changed && newsSeen == ModManagerPart.Host.Workshop.News && !game.RequiredItemsArrived())
                 return;
             nextDraw = Time.unscaledTime + DrawPause;
-            newsSeen = ItemGet.News;
+            newsSeen = ModManagerPart.Host.Workshop.News;
             game.PlaceArrived();
             page.Refresh();
             game.Changed = false;
         }
         catch (Exception ex)
         {
-            Keel.Log.LogWarning($"Mods menu: Keel's page failed, the game's own is back: {ex}");
+            ModManagerPart.Host.Log.Warn($"Mods menu: Keel's page failed, the game's own is back: {ex}");
             Detach();
         }
     }
 
     private static void UseGameMenu()
     {
-        ModsMenuLink.UsePage.Value = false;
+        ModManagerPart.UsePage.Value = false;
         Detach();
-        Keel.Log.LogInfo("Mods menu: switched to the game's own page.");
+        ModManagerPart.Host.Log.Info("Mods menu: switched to the game's own page.");
     }
 
     private static void Detach()

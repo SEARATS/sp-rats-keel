@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Noesis;
-using SeaPowerKeel.Discovery;
-using SeaPowerKeel.Reporting;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -64,14 +62,14 @@ internal sealed partial class ModsView
         picture.Stretch = Stretch.Uniform;
         ModsLook.Put(all, 0, picture);
         StackPanel about = ModsLook.Stack(look.Heading("About"));
-        List<NoteLine> text = NoteReader.Read((mod.Steam?.Description ?? "").Split('\n')).Where(l => l.IsContent).ToList();
+        IReadOnlyList<INoteLine> text = ModManagerPart.Host.ReadNotes((mod.Steam?.Description ?? "").Split('\n'));
         if (mod.Description.Length > 0)
         {
-            TextBlock own = ModsLook.Text(NoteReader.Clean(mod.Description.Replace("\\n", " ")), look.Bright, 16, wrap: true);
+            TextBlock own = ModsLook.Text(ModManagerPart.Host.CleanNote(mod.Description.Replace("\\n", " ")), look.Bright, 16, wrap: true);
             own.Margin = new Thickness(0, 0, 0, 8);
             about.Children.Add(own);
         }
-        foreach (NoteLine line in text.Where(l => l.Kind == NoteKind.Bullet && l.Level == 0).Take(PointsInOverview))
+        foreach (INoteLine line in text.Where(l => l.Kind == NoteLineKind.Bullet && l.Level == 0).Take(PointsInOverview))
             about.Children.Add(look.Note(line));
         about.Children.Add(Numbers(mod));
         ModsLook.Put(all, 2, Scrolled(about));
@@ -156,7 +154,7 @@ internal sealed partial class ModsView
     // Missing or too old: how far its download is, or the button for it, and its page to look at first.
     private StackPanel NotThere(Issue issue)
     {
-        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
+        IWorkshopDownload get = ModManagerPart.Host.Workshop.Download(issue.Need.WorkshopId);
         string said = get == null ? issue.Kind == IssueKind.TooOld ? $"{issue.Other.VersionOf(issue.Need)}, too old" : issue.CanGet ? "" : "not installed"
             : get.Problem != null ? "" : get.Running ? get.Text : "after a restart";
         TextBlock text = ModsLook.Text(said, get == null ? look.ProblemText : look.Warning);
@@ -175,7 +173,7 @@ internal sealed partial class ModsView
     {
         if (!issue.CanGet || issue.IsComing)
             return null;
-        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
+        IWorkshopDownload get = ModManagerPart.Host.Workshop.Download(issue.Need.WorkshopId);
         void click()
         {
             Remember();
@@ -239,7 +237,7 @@ internal sealed partial class ModsView
             page.Children.Add(ModsLook.Text(mod.SteamId == 0 ? "A local mod: it has no Workshop page here."
                 : game.SteamInfo ? data.SteamProblem ?? "Loading from Steam ..." : "Steam pages are switched off under Options > Keel.", look.Dim, 14, wrap: true));
         else
-            foreach (NoteLine line in NoteReader.Read(mod.Steam.Description.Split('\n')))
+            foreach (INoteLine line in ModManagerPart.Host.ReadNotes(mod.Steam.Description.Split('\n')))
                 page.Children.Add(look.Note(line, 15));
         // One row above the text, the others below it: seven pictures would push the text out of sight.
         for (int i = PicturesOnTop; i < pictures.Count; i += PicturesOnTop)
@@ -277,7 +275,7 @@ internal sealed partial class ModsView
             row.Margin = new Thickness(0, 2, 10, 2);
             ModsLook.Put(row, 0, ModsLook.Text($"{plugin.Name} {plugin.Version}", look.Bright, 15));
             ModsLook.Put(row, 1, ModsLook.Text(plugin.File, look.Dim));
-            ModsLook.Put(row, 2, ModsLook.Text(ReportFormat.Tag(plugin.State), ReportFormat.IsProblem(plugin.State) ? look.ProblemText : look.Good));
+            ModsLook.Put(row, 2, ModsLook.Text(plugin.StatusText, plugin.IsProblem ? look.ProblemText : look.Good));
             if (plugin.ConfigFile.Length > 0)
                 ModsLook.Put(row, 3, ModsLook.Button("Open settings file", () => game.Open(plugin.ConfigFile), plugin.ConfigFile));
             all.Children.Add(row);

@@ -87,7 +87,7 @@ internal static class WeaponHooks
         }
         catch (Exception ex)
         {
-            Keel.Log.LogWarning($"Audio: a {what} sound is not watched: {ex.Message}");
+            AudioPart.Host.Log.Warn($"Audio: a {what} sound is not watched: {ex.Message}");
         }
     }
 }

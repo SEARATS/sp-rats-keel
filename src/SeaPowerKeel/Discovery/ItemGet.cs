@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.Discovery;
 
@@ -22,7 +23,7 @@ internal interface ISteamDownloads
 /// One Workshop item on its way: subscribed to, downloaded, there. Only ever started by a click of the player. Shared by the message box
 /// and the Mods menu, so what one of them started the other shows too.
 /// </summary>
-internal sealed class ItemGet
+internal sealed class ItemGet : IWorkshopDownload
 {
     internal const float SecondsWithoutProgress = 120f, SecondsForUpdate = 8f;
 
@@ -41,6 +42,7 @@ internal sealed class ItemGet
     public bool Running => !Done && Problem == null;
     /// <summary>The Mods menu has put it into its list.</summary>
     public bool Placed;
+    void IWorkshopDownload.Placed() => Placed = true;
 
     public string Text => Problem ?? (Done ? "is here" : percent is int p ? $"{p} %" : "asking Steam ...");
 

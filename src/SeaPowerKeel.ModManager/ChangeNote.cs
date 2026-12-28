@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -15,14 +15,14 @@ internal sealed class ChangeNote
     public string Day = "";             // "22 Nov" or "22 Nov 2025", empty when the author gave none
     public string Version = "";
     public string Title = "";
-    public List<NoteLine> Lines = new();
+    public IReadOnlyList<INoteLine> Lines = Array.Empty<INoteLine>();
 
-    /// <summary>The updates of an item's Steam changelog page, newest first (WhatsNew.WorkshopEntries).</summary>
-    public static List<ChangeNote> FromSteam(IEnumerable<(long time, string text)> entries) =>
-        entries.Select(e =>
+    /// <summary>The updates of an item's Steam changelog page, newest first.</summary>
+    public static List<ChangeNote> FromSteam(IEnumerable<IWorkshopUpdate> updates) =>
+        updates.Select(e =>
         {
-            var note = new ChangeNote { Day = DayText(DateTimeOffset.FromUnixTimeSeconds(e.time).LocalDateTime) };
-            note.Fill(NoteReader.Read(e.text.Split('\n')));
+            var note = new ChangeNote { Day = DayText(e.Time.ToLocalTime()) };
+            note.Fill(ModManagerPart.Host.ReadNotes(e.Text.Split('\n')));
             return note;
         }).ToList();
 
@@ -41,11 +41,11 @@ internal sealed class ChangeNote
             }
             if (now != null)
             {
-                now.Lines = NoteReader.Read(body);
+                now.Lines = ModManagerPart.Host.ReadNotes(body);
                 notes.Add(now);
             }
             body.Clear();
-            string heading = NoteReader.Clean(line.Substring(3));
+            string heading = ModManagerPart.Host.CleanNote(line.Substring(3));
             Match version = Regex.Match(heading, @"\d+\.\d+(\.\d+)*"), day = Regex.Match(heading, @"\d{4}-\d{2}-\d{2}");
             now = heading.Length == 0 || heading.IndexOf("unreleased", StringComparison.OrdinalIgnoreCase) >= 0 ? null
                 : new ChangeNote { Title = heading, Version = version.Value };
@@ -62,7 +62,7 @@ internal sealed class ChangeNote
         day.ToString(day.Year == DateTime.Now.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
 
     // The first line is the title; one too long for that stays whole below it.
-    private void Fill(List<NoteLine> lines)
+    private void Fill(IReadOnlyList<INoteLine> lines)
     {
         if (lines.Count == 0)
         {

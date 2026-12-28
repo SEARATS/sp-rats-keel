@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.UI;
 
 internal enum NoteKind { Version, Heading, Bullet, Plain }
 
 /// <summary>One line of an author's update notes with its place in them: the report draws headings, bullets and indents again.</summary>
-internal sealed class NoteLine
+internal sealed class NoteLine : INoteLine
 {
     public NoteKind Kind;
     public int Level;               // a bullet under a bullet is 1, and so on
@@ -24,6 +25,10 @@ internal sealed class NoteLine
 
     /// <summary>Says something itself, unlike a heading or a version.</summary>
     public bool IsContent => Kind is NoteKind.Bullet or NoteKind.Plain;
+
+    NoteLineKind INoteLine.Kind => (NoteLineKind)Kind;        // the same names in the same order (KeelPartsTests)
+    int INoteLine.Level => Level;
+    string INoteLine.Text => Text;
 
     public override string ToString() => Text;
 

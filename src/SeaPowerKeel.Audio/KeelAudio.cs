@@ -26,7 +26,7 @@ public static class KeelAudio
     /// </summary>
     public const int Level = 4;
 
-    internal static readonly Action<string> Warn = text => Keel.Log.LogWarning("Audio: " + text);
+    internal static readonly Action<string> Warn = text => AudioPart.Host?.Log.Warn("Audio: " + text);
 
     internal static readonly Observers<SoundEvent> Sounds = new(Warn);
 

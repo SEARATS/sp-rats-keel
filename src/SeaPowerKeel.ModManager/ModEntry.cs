@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using SeaPowerKeel.Reporting;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -18,8 +18,9 @@ internal sealed class Need
 /// <summary>One plugin of a mod as Keel started it (or not).</summary>
 internal sealed class ModCode
 {
-    public string Id = "", Name = "", Version = "", File = "", Reason = "", ConfigFile = "";
-    public PluginState State;
+    public string Id = "", Name = "", Version = "", File = "", StatusText = "", Reason = "", ConfigFile = "";
+    public PluginStatus Status;
+    public bool IsRunning, IsProblem;
 }
 
 /// <summary>A mod as Keel's Mods menu shows it: one entry of the game's list with what Keel knows about it.</summary>

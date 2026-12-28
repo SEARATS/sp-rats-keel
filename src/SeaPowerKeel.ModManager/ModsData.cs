@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using SeaPowerKeel.Discovery;
-using SeaPowerKeel.Reporting;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
+
+/// <summary>How a line about a mod is coloured.</summary>
+internal enum Tone { Good, Warning, Problem }
 
 internal enum ModFilter { All, On, Off, Problems, Updated }
 
@@ -98,17 +99,17 @@ internal sealed class ModsData
     /// <summary>What the list says about a mod, the most important thing first.</summary>
     public (Tone? tone, string text) State(ModEntry mod)
     {
-        bool runs = mod.Code.Any(c => ReportFormat.IsRunning(c.State));
+        bool runs = mod.Code.Any(c => c.IsRunning);
         if (!mod.On)
             return (null, runs ? "Off after Accept" : "Off");
         Issue issue = FirstIssue(mod);
         if (issue != null && issue.Kind != IssueKind.Order)
-            return issue.CanGet && ItemGet.Of(issue.Need.WorkshopId) is { } get ? OnItsWay(issue, get) : (Tone.Problem, issue.Text);
-        if (mod.Code.FirstOrDefault(c => ReportFormat.IsProblem(c.State)) is { } code)
-            return code.State == PluginState.NotStarted && WaitsForNewMod(mod) ? (Tone.Warning, "Starts after Accept") : (Tone.Problem, code.State switch
+            return issue.CanGet && ModManagerPart.Host.Workshop.Download(issue.Need.WorkshopId) is { } get ? OnItsWay(issue, get) : (Tone.Problem, issue.Text);
+        if (mod.Code.FirstOrDefault(c => c.IsProblem) is { } code)
+            return code.Status == PluginStatus.NotStarted && WaitsForNewMod(mod) ? (Tone.Warning, "Starts after Accept") : (Tone.Problem, code.Status switch
             {
-                PluginState.RunningWithErrors => "Runs with errors",
-                PluginState.Failed => "Failed to start",
+                PluginStatus.RunningWithErrors => "Runs with errors",
+                PluginStatus.Failed => "Failed to start",
                 _ => "Not started",
             });
         if (issue != null)
@@ -126,7 +127,7 @@ internal sealed class ModsData
     /// <summary>What its row says and offers: a mod that is not there comes before one that is only off or in the wrong place.</summary>
     public Issue FirstIssue(ModEntry mod) => Issues.Where(i => i.Mod == mod).OrderByDescending(i => i.CanGet).ThenBy(i => i.Kind == IssueKind.Order).FirstOrDefault();
 
-    private static (Tone?, string) OnItsWay(Issue issue, ItemGet get) =>
+    private static (Tone?, string) OnItsWay(Issue issue, IWorkshopDownload get) =>
         get.Problem != null ? (Tone.Problem, $"{issue.Name}: {get.Problem}")
         : get.Running ? (Tone.Warning, $"Getting {issue.Name}: {get.Text}")
         : (Tone.Warning, $"{issue.Name} is here: Accept, then Restart");
@@ -139,9 +140,9 @@ internal sealed class ModsData
     {
         if (!game.SteamInfo || mod.Steam is not { } item || !asked.Add("page " + item.Id))
             return;
-        net.Run(() => WhatsNew.FetchWorkshopPage(item.Id, 8000), page =>
+        net.Run(() => ModManagerPart.Host.Workshop.Updates(item.Id), updates =>
         {
-            item.Notes = ChangeNote.FromSteam(WhatsNew.WorkshopEntries(page));
+            item.Notes = ChangeNote.FromSteam(updates);
             Stale = true;
         }, ex =>
         {
@@ -150,11 +151,17 @@ internal sealed class ModsData
             Stale = true;
             Failed($"the change notes of {mod.Name}", ex);
         });
-        net.Run(() => WorkshopItem.ScreenshotsOn(SteamWeb.ReadText(SteamWeb.PageUrl(item.Id))), pictures =>
+        net.Run(() => WorkshopItem.ScreenshotsOn(ReadPage(item.Id)), pictures =>
         {
             item.Screenshots = pictures;
             Stale = true;
         }, ex => Failed($"the Workshop page of {mod.Name}", ex));
+    }
+
+    private static string ReadPage(ulong id)
+    {
+        IWorkshop workshop = ModManagerPart.Host.Workshop;
+        return Encoding.UTF8.GetString(workshop.Read(workshop.PageUrl(id), null));
     }
 
     private static WorkshopItem Known(ulong id) => steam.TryGetValue(id, out WorkshopItem item) ? item : null;
@@ -212,5 +219,5 @@ internal sealed class ModsData
         }, ex => Failed("the files mods share", ex));
     }
 
-    private static void Failed(string what, Exception ex) => Keel.Log.LogInfo($"Mods menu: could not read {what}: {ex.GetType().Name}: {ex.Message}");
+    private static void Failed(string what, Exception ex) => ModManagerPart.Host.Log.Info($"Mods menu: could not read {what}: {ex.GetType().Name}: {ex.Message}");
 }

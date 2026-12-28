@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Noesis;
-using SeaPowerKeel.UI;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -15,7 +14,7 @@ internal sealed partial class ModsView
     private void ShowCard(string title, UIElement content, params (string label, Action click)[] buttons)
     {
         Grid head = ModsLook.Columns("*", "auto");
-        ModsLook.Put(head, 0, ModsLook.Text($"{Keel.Name.ToUpperInvariant()} · {title}", look.Bright, 18));
+        ModsLook.Put(head, 0, ModsLook.Text($"{ModManagerPart.Host.Mods.Keel.Name.ToUpperInvariant()} · {title}", look.Bright, 18));
         Button close = ModsLook.Button("×", CloseCard, "Close");
         close.Margin = new Thickness(0);
         ModsLook.Put(head, 1, close);
@@ -42,7 +41,7 @@ internal sealed partial class ModsView
     private StackPanel Listing(IEnumerable<string> lines)
     {
         List<string> all = lines.ToList();
-        StackPanel list = ModsLook.Stack(all.Take(MostLines).Select(l => (UIElement)look.Note(new NoteLine(NoteKind.Bullet, l), 15)).ToArray());
+        StackPanel list = ModsLook.Stack(all.Take(MostLines).Select(l => (UIElement)look.Bullet(ModsLook.Text(l, look.Normal, 15, wrap: true))).ToArray());
         if (all.Count > MostLines)
             list.Children.Add(ModsLook.Text($"and {all.Count - MostLines} more", look.Dim));
         list.Margin = new Thickness(0, 4, 0, 10);

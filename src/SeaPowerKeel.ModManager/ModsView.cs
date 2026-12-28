@@ -258,7 +258,7 @@ internal sealed partial class ModsView
         if (mod.SteamId == 0)
             name.Children.Add(Badge("local"));
         ModsLook.Put(line, 3, name);
-        (Reporting.Tone? tone, string state) = data.State(mod);
+        (Tone? tone, string state) = data.State(mod);
         Grid says = ModsLook.Columns("*", "auto");
         TextBlock text = ModsLook.Put(says, 0, ModsLook.Text(state, look.Of(tone)));
         text.ToolTip = state;

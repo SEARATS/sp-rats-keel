@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Noesis;
-using SeaPowerKeel.Discovery;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -25,12 +25,12 @@ internal interface IModsGame
     string RenameProfile(string old, string name);
     /// <summary>The mods saved in a profile, in its order; installed or not.</summary>
     List<(string Dir, bool On, ulong Id)> ProfileMods(string name);
-    ProfileStart Start { get; }
+    IStartChoice Start { get; }
 
     void Do(GameAction action);
     /// <summary>Is Steam there for the game's Sync?</summary>
     bool SyncReady { get; }
-    /// <summary>Subscribes to a needed mod and downloads it (<see cref="Discovery.ItemGet"/> says how far it is); then it is on in the list.</summary>
+    /// <summary>Subscribes to a needed mod and downloads it (<see cref="IWorkshop.Download"/> says how far it is); then it is on in the list.</summary>
     void Get(Issue issue);
     /// <summary>Opens a folder, a file or a web page.</summary>
     void Open(string target);

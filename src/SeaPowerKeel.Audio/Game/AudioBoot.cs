@@ -1,15 +1,15 @@
 using System.Linq;
 using System.Text;
 using SeaPowerKeel.Audio.Observing;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 using UnityEngine;
 
 namespace SeaPowerKeel.Audio.Game;
 
-/// <summary>Keel calls <see cref="Start"/> before any mod (Parts.Start): Keel Audio's object, its hooks, its report and options.</summary>
+/// <summary>Keel Audio's start: its object, its hooks, its report and options.</summary>
 internal static class AudioBoot
 {
-    internal static void Start()
+    internal static void Start(IKeelHost keel)
     {
         var catalogue = new Catalogue();
         catalogue.Resolve();
@@ -33,9 +33,9 @@ internal static class AudioBoot
         if (KeelAudio.Buses.Handlers.Count > 0)
             catalogue.Need(ScreenHooks.Buses);
 
-        Parts.ReportSections.Add(() => Report(host));
-        Parts.OptionsSections.Add(Options);
-        Keel.Log.LogInfo($"Audio: Keel Audio level {KeelAudio.Level} ready: {Available()} on this game build.");
+        keel.AddReport(() => Report(host));
+        keel.AddOptions(Options);
+        keel.Log.Info($"Audio: Keel Audio level {KeelAudio.Level} ready: {Available()} on this game build.");
     }
 
     private static string Available()
@@ -80,12 +80,12 @@ internal static class AudioBoot
     }
 
     // One slider per bus a mod added (the game's own sliders stay on the game's audio tab), then Keel's sound extras.
-    private static void Options(OptionsRows rows)
+    private static void Options(IOptionsRows rows)
     {
         if (KeelAudio.Buses.All.Any())
             rows.Header("Mod volumes");
         foreach (SoundBus bus in KeelAudio.Buses.All)
-            rows.Slider(bus.Name, $"Volume of {bus.Name}, on top of the game's {bus.Parent} slider.", bus.Entry, 0f, 1f, 0.05f, v => $"{v * 100f:0} %");
+            rows.Slider(bus.Name, bus.Entry.Value, 0f, 1f, 0.05f, v => bus.Entry.Value = v, v => $"{v * 100f:0} %", $"Volume of {bus.Name}, on top of the game's {bus.Parent} slider.");
         AudioExtras.Options(rows);
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
-using SeaPowerKeel.Discovery;
+using SeaPowerKeel.Contract;
 using UnityEngine;
 using ImageSource = Noesis.ImageSource;
 
@@ -37,8 +37,9 @@ internal sealed class GamePictures : IDisposable
             return;
         }
         waiting[key] = new List<Action<ImageSource>> { show };
-        bool online = SteamWeb.IsPicture(source);
-        (online ? web : files).Run(() => closed ? null : online ? SteamWeb.Read(SteamWeb.Sized(source, width, height)) : File.ReadAllBytes(source),
+        IWorkshop steam = ModManagerPart.Host.Workshop;
+        bool online = steam.IsPicture(source);
+        (online ? web : files).Run(() => closed ? null : online ? steam.Read(steam.Sized(source, width, height), null) : File.ReadAllBytes(source),
             data => Finish(key, data, width, height), _ => Finish(key, null, 0, 0));
     }
 

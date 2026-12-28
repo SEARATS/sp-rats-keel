@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
-using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -35,7 +34,7 @@ internal sealed class WorkshopItem
         {
             List<ulong> now = left.Take(PerRequest).ToList();
             string body = $"format=xml&itemcount={now.Count}" + string.Concat(now.Select((id, i) => $"&publishedfileids[{i}]={id}"));
-            items.AddRange(Parse(Encoding.UTF8.GetString(SteamWeb.Read(DetailsUrl, body))));
+            items.AddRange(Parse(Encoding.UTF8.GetString(ModManagerPart.Host.Workshop.Read(DetailsUrl, body))));
         }
         return items;
     }
@@ -62,7 +61,7 @@ internal sealed class WorkshopItem
     internal static List<string> ScreenshotsOn(string page)
     {
         Match list = Regex.Match(page ?? "", @"rgScreenshotURLs\s*=\s*\{(.*?)\}", RegexOptions.Singleline);
-        return Regex.Matches(list.Value, @"'\d+'\s*:\s*'(https://[^']+)'").Cast<Match>().Select(m => m.Groups[1].Value).Where(SteamWeb.IsPicture).ToList();
+        return Regex.Matches(list.Value, @"'\d+'\s*:\s*'(https://[^']+)'").Cast<Match>().Select(m => m.Groups[1].Value).Where(ModManagerPart.Host.Workshop.IsPicture).ToList();
     }
 
     private static string Text(XElement file, string name) => (string)file.Element(name) ?? "";

@@ -1,18 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--Keel's mod manager: its page for the game's Mods menu (docs/features.md). Its own DLL next to SeaPowerKeel.dll in Keel's Workshop
-      item: Keel starts it once the game's UI is up, and without it the game's own Mods menu stays. It works with Keel's internals and
-      no mod references it, so nothing in it is public. Every game type is looked up by name, like in Keel itself.-->
+      item: Keel starts it once the game's UI is up, and without it the game's own Mods menu stays. It knows Keel only
+      through the contract, and no mod references it, so nothing in it is public. Every game type is looked up by name, like in Keel itself.-->
   <PropertyGroup>
     <AssemblyName>SeaPowerKeel.ModManager</AssemblyName>
     <RootNamespace>SeaPowerKeel.ModManager</RootNamespace>
     <Product>Keel's mod manager: a page for the game's Mods menu.</Product>
     <Version>0.10.0</Version>
+    <KeelPartId>keel-mod-manager</KeelPartId>
+    <KeelPartType>SeaPowerKeel.ModManager.ModManagerPart</KeelPartType>
+    <KeelPartStart>main-menu</KeelPartStart>
     <ModDeployDir>$(GameDir)\Sea Power_Data\StreamingAssets\SeaPowerKeel</ModDeployDir>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SeaPowerKeel\SeaPowerKeel.csproj"><Private>false</Private></ProjectReference>
     <Reference Include="0Harmony"><HintPath>$(BepInExCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Noesis.NoesisGUI"><HintPath>$(ManagedDir)\Noesis.NoesisGUI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(ManagedDir)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
@@ -22,11 +24,13 @@
     <InternalsVisibleTo Include="SeaPowerKeel.Tests" />
   </ItemGroup>
 
-  <!--Only with -p:Deploy=true, next to SeaPowerKeel.dll (Keel loads its parts from its own folder).-->
-  <Target Name="DeployMod" AfterTargets="Build" Condition="Exists('$(GameDir)') And '$(Deploy)' == 'true'">
+  <!--Only with -p:Deploy=true, next to SeaPowerKeel.dll (Keel looks for its parts in its own folder).-->
+  <Target Name="DeployMod" AfterTargets="WriteKeelPartManifest" Condition="Exists('$(GameDir)') And '$(Deploy)' == 'true'">
     <MakeDir Directories="$(ModDeployDir)" />
-    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(ModDeployDir)" />
-    <Message Importance="high" Text="Keel's mod manager deployed to $(ModDeployDir)" />
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll;$(OutputPath)$(AssemblyName).part.ini" DestinationFolder="$(ModDeployDir)" />
+    <Message Importance="high" Text="$(AssemblyName) deployed to $(ModDeployDir)" />
   </Target>
+
+  <Import Project="..\..\external\keel-contract\build\KeelPart.targets" />
 
 </Project>

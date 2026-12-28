@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -29,7 +28,7 @@ internal sealed class Issue
     public bool CanGet => Kind is IssueKind.Missing or IssueKind.TooOld && Need.WorkshopId != 0;
 
     /// <summary>Asked for already: on its way, or here and waiting for the restart.</summary>
-    public bool IsComing => CanGet && ItemGet.Of(Need.WorkshopId) is { Problem: null };
+    public bool IsComing => CanGet && ModManagerPart.Host.Workshop.Download(Need.WorkshopId) is { Problem: null };
 
     public string Name => Other?.Name ?? (Need.Name.Length > 0 ? Need.Name : $"Workshop item {Need.WorkshopId}");
 }

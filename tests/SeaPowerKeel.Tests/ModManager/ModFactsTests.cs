@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using SeaPowerKeel.Contract;
 using SeaPowerKeel.Discovery;
 using SeaPowerKeel.ModManager;
 using Xunit;
@@ -16,6 +17,13 @@ public class ModFactsTests : IDisposable
     {
         if (Directory.Exists(root))
             Directory.Delete(root, true);
+    }
+
+    private sealed class Update : IWorkshopUpdate
+    {
+        public Update(string text) => Text = text;
+        public DateTime Time => new(2026, 11, 7, 12, 0, 0, DateTimeKind.Utc);
+        public string Text { get; }
     }
 
     private ModEntry Mod(string name, params (string file, string text)[] files)
@@ -80,7 +88,7 @@ public class ModFactsTests : IDisposable
     [Fact]
     public void A_Steam_note_has_its_first_line_as_title()
     {
-        List<ChangeNote> notes = ChangeNote.FromSteam(new[] { (1794001000L, "1.0: new\n- one\n- two"), (1793001000L, "") });
+        List<ChangeNote> notes = ChangeNote.FromSteam(new[] { new Update("1.0: new\n- one\n- two"), new Update("") });
         Assert.Equal("1.0: new", notes[0].Title);
         Assert.Equal(2, notes[0].Lines.Count);
         Assert.Equal("No notes", notes[1].Title);

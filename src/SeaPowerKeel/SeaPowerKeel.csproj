@@ -19,10 +19,13 @@
     <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
+  <!--What Keel lends its parts. Keel references none of them: it finds them by their manifests (Parts/).-->
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\keel-contract\src\SeaPowerKeel.Contract.csproj" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="SeaPowerKeel.OfflineCheck" />
-    <InternalsVisibleTo Include="SeaPowerKeel.Audio" />
-    <InternalsVisibleTo Include="SeaPowerKeel.ModManager" />
     <InternalsVisibleTo Include="SeaPowerKeel.Tests" />
   </ItemGroup>
 
@@ -34,7 +37,7 @@
   <!--Only with -p:Deploy=true: the game is his, and a DLL dropped into its mod folders starts with his next game.-->
   <Target Name="DeployMod" AfterTargets="Build" Condition="Exists('$(GameDir)') And '$(Deploy)' == 'true'">
     <MakeDir Directories="$(ModDeployDir)" />
-    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(ModDeployDir)" />
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll;$(OutputPath)SeaPowerKeel.Contract.dll" DestinationFolder="$(ModDeployDir)" />
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(ModDeployDir)\%(RecursiveDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(HistoryFiles)" DestinationFolder="$(ModDeployDir)\lib\method-history-v1\%(RecursiveDir)" SkipUnchangedFiles="true" />
     <Message Importance="high" Text="SeaPowerKeel deployed to $(ModDeployDir)" />

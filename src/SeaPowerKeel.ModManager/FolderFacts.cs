@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -41,8 +40,8 @@ internal sealed class FolderFacts
             else if (relative.Contains('/') && !NotForTheGame.Contains(file.Extension.ToLowerInvariant()))
                 facts.GameFiles.Add(relative);
         }
-        facts.Picture = Pictures.SelectMany(p => ModFolders.FindFile(folder, p)).FirstOrDefault();
-        string changelog = ModFolders.FindFile(folder, "CHANGELOG.md").FirstOrDefault();
+        facts.Picture = Pictures.SelectMany(p => ModManagerPart.Host.Mods.FindFile(folder, p)).FirstOrDefault();
+        string changelog = ModManagerPart.Host.Mods.FindFile(folder, "CHANGELOG.md").FirstOrDefault();
         if (changelog != null)
             facts.Notes = ChangeNote.FromChangelog(File.ReadLines(changelog));
         facts.Version = facts.Notes.Select(n => n.Version).FirstOrDefault(v => v.Length > 0) ?? "";

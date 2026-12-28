@@ -4,9 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
-using SeaPowerKeel.Discovery;
 using SeaPowerKeel.Audio.Observing;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -52,17 +51,19 @@ internal static class AudioExtras
         Sonar(catalogue);
     }
 
-    public static void Options(OptionsRows rows)
+    public static void Options(IOptionsRows rows)
     {
         rows.Header("Sound extras");
-        rows.Check("Everything goes quiet in pause", quietPause,
+        Check(rows, "Everything goes quiet in pause", quietPause,
             "While the game is paused no sound plays, voices and radio calls too; each goes on where it stopped. (The game's own Mute Sound When Paused leaves those playing.)");
-        rows.Check("Music from mod folders", modMusic,
+        Check(rows, "Music from mod folders", modMusic,
             "Tracks in a mod's keel-music/<group>/ folder play among the game's own (the game itself reads music only from its own folders).");
-        rows.Check("Own slider for sonar and sea life", ownSonar,
+        Check(rows, "Own slider for sonar and sea life", ownSonar,
             "The game ties sonar, noisemakers and whales to its Environment slider; on: they follow the slider below instead.");
-        rows.Slider("Sonar and sea life", "Their volume while the box above is on.", sonar, 0f, 1f, 0.05f, v => $"{v * 100f:0} %");
+        rows.Slider("Sonar and sea life", sonar.Value, 0f, 1f, 0.05f, v => sonar.Value = v, v => $"{v * 100f:0} %", "Their volume while the box above is on.");
     }
+
+    private static void Check(IOptionsRows rows, string label, ConfigEntry<bool> entry, string tip) => rows.Check(label, entry.Value, on => entry.Value = on, tip);
 
     /// <summary>The player wants no sound while the game is paused, and this build can do it.</summary>
     public static bool QuietInPause => quietPause != null && quietPause.Value && PauseMissing == null;
@@ -133,15 +134,15 @@ internal static class AudioExtras
         decidedFor = sound.Clip;
         decided = pick < own.Count ? own[pick] : null;
         if (decided != null)
-            Keel.Log.LogInfo($"Audio: Keel extras play the mod track '{decided.name}' for {sound.Key}.");
+            AudioPart.Host.Log.Info($"Audio: Keel extras play the mod track '{decided.name}' for {sound.Key}.");
         return decided;
     }
 
     private static IEnumerable<(string group, string file)> MusicFiles()
     {
-        foreach (ModFolder mod in ModFolders.FromDisk().Where(m => m.Enabled))
+        foreach (string mod in AudioPart.Host.Mods.SwitchedOnFolders())
         {
-            string root = Path.Combine(mod.Path, MusicFolder);
+            string root = Path.Combine(mod, MusicFolder);
             if (!Directory.Exists(root))
                 continue;
             foreach (string dir in Directory.GetDirectories(root))

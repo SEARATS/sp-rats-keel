@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Noesis;
-using SeaPowerKeel.Reporting;
-using SeaPowerKeel.UI;
+using SeaPowerKeel.Contract;
 
 namespace SeaPowerKeel.ModManager;
 
@@ -131,18 +130,23 @@ internal sealed class ModsLook
     }
 
     /// <summary>One line of an author's text with its place in it.</summary>
-    public FrameworkElement Note(NoteLine line, int size = 14)
+    public FrameworkElement Note(INoteLine line, int size = 14)
     {
-        if (!line.IsContent)
+        if (line.Kind is NoteLineKind.Version or NoteLineKind.Heading)
             return new TextBlock { Text = line.Text, Foreground = Bright, FontSize = size + 2, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 4) };
         TextBlock text = Text(line.Text, Normal, size, wrap: true);
-        if (line.Kind != NoteKind.Bullet)
+        if (line.Kind != NoteLineKind.Bullet)
         {
             text.Margin = new Thickness(0, 1, 0, 3);
             return text;
         }
+        return Bullet(text, line.Level);
+    }
+
+    public FrameworkElement Bullet(TextBlock text, int level = 0)
+    {
         Grid row = Columns("14", "*");
-        row.Margin = new Thickness(14 * line.Level, 1, 0, 2);
+        row.Margin = new Thickness(14 * level, 1, 0, 2);
         Put(row, 0, new Border { Width = 5, Height = 5, Background = Dim, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(1, 8, 0, 0) });
         Put(row, 1, text);
         return row;

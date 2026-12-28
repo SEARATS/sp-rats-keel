@@ -85,7 +85,7 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 
 ## The Mods menu
 
-- **Its own DLL**: `SeaPowerKeel.ModManager.dll` next to Keel. Without it the game's own Mods menu stays, and the report says so; keeping
+- **Its own DLL**: `SeaPowerKeel.ModManager.dll` next to Keel. It is one of [Keel's parts](keel-parts.md). Without it the game's own Mods menu stays; keeping
   the mod list whole, starting with a profile and getting missing mods are Keel's and work without it.
 - **Keel's page in the game's Mods menu**, drawn by the game. It works on the game's own list: *Accept*, *Sync*, *Create Mod* and the
   profiles are the game's, and Keel's Restart follows as before.
