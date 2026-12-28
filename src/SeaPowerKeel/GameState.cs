@@ -236,6 +236,15 @@ internal static class GameState
         catch (Exception) { return false; }
     }
 
+    /// <summary>Opens the Mods menu as its button on the main menu does.</summary>
+    public static void OpenModsMenu()
+    {
+        object menu = Find(T("SeapowerUI.ViewModels.MenuSystemViewModel")) ?? throw new InvalidOperationException("the main menu is not there");
+        Type page = T("SeapowerUI.ModMenuView") ?? throw new MissingMemberException("SeapowerUI.ModMenuView");
+        PropertyInfo window = menu.GetType().GetProperty("CurrentWindow", Any) ?? throw new MissingMemberException("CurrentWindow");
+        window.SetValue(menu, Activator.CreateInstance(page));
+    }
+
     /// <summary>The game's <c>SeaPower.IniHandler</c> type (null if this build has none under that name).</summary>
     public static Type IniHandlerType => T("SeaPower.IniHandler");
 

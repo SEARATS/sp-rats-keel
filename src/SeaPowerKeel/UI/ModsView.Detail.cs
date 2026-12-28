@@ -173,9 +173,9 @@ internal sealed partial class ModsView
     // Null while it is on its way or here.
     private Button GetButton(Issue issue)
     {
-        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
         if (!issue.CanGet || issue.IsComing)
             return null;
+        ItemGet get = ItemGet.Of(issue.Need.WorkshopId);
         void click()
         {
             Remember();

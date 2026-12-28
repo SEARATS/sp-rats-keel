@@ -66,6 +66,63 @@ public class ModOrderTests
         Assert.False(mods[1].On);       // a plan changes nothing itself
     }
 
+    // A mod with code: the plugin id is "p" and its number, "after" are the numbers it loads after.
+    private static ModEntry Code(ulong id, params ulong[] after)
+    {
+        ModEntry mod = Mod(id, true);
+        mod.Code.Add(new ModCode { Id = "p" + id });
+        mod.LoadsAfter.UnionWith(after.Select(a => "p" + a));
+        return mod;
+    }
+
+    [Fact]
+    public void Sort_follows_an_optional_order()
+    {
+        var mods = new List<ModEntry> { Code(1, 2, 9), Mod(5, true), Code(2) };
+        Issue issue = Assert.Single(ModOrder.Issues(mods));      // 9 is not there: optional, so no word about it
+        Assert.Equal((IssueKind.Order, "Better below Mod 2: it loads after that mod", false), (issue.Kind, issue.Text, issue.CanGet));
+        ModPlan plan = ModOrder.Sort(mods);
+        Assert.Equal(new ulong[] { 2, 1, 5 }, Ids(plan.Order));
+        Assert.Equal((2ul, 1ul, false), plan.MoveUp.Select(m => (m.mod.SteamId, m.other.SteamId, m.needed)).Single());
+        Assert.Empty(ModOrder.Issues(plan.Order));
+    }
+
+    [Fact]
+    public void An_optional_order_is_no_need()
+    {
+        var mods = new List<ModEntry> { Code(1, 2), Code(2) };
+        mods[1].On = false;
+        Assert.Empty(ModOrder.Issues(mods));
+        Assert.True(ModOrder.Fix(mods).ChangesNothing);
+        Assert.Empty(ModOrder.NeededBy(mods, mods[1]));
+    }
+
+    [Fact]
+    public void A_need_wins_over_an_optional_order_the_other_way_round()
+    {
+        var mods = new List<ModEntry> { Code(2, 1), Code(1) };
+        mods[1].Needs.Add(new Need { WorkshopId = 2 });
+        Assert.Empty(ModOrder.Issues(mods));
+        Assert.True(ModOrder.Sort(mods).ChangesNothing);
+        Assert.Equal(new ulong[] { 2, 1 }, Ids(ModOrder.Sort(new List<ModEntry> { mods[1], mods[0] }).Order));
+    }
+
+    [Fact]
+    public void An_optional_order_in_a_circle_is_left_alone()
+    {
+        var mods = new List<ModEntry> { Code(1, 2), Code(2, 3), Code(3, 1) };
+        Assert.Empty(ModOrder.Issues(mods));
+        Assert.True(ModOrder.Sort(mods).ChangesNothing);
+    }
+
+    [Fact]
+    public void What_is_needed_and_declared_is_named_once()
+    {
+        var mods = new List<ModEntry> { Code(1, 2), Code(2) };
+        mods[0].Needs.Add(new Need { WorkshopId = 2 });
+        Assert.Equal(IssueKind.Below, Assert.Single(ModOrder.Issues(mods)).Kind);
+    }
+
     [Fact]
     public void Mods_that_need_each_other_end_the_walk()
     {

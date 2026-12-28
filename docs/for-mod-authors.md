@@ -62,6 +62,28 @@ Write it as Anchor Chain describes: `[ACPlugin]` on an `IAnchorChainMod`, with `
 - A DLL with both `[ACPlugin]` and `[BepInPlugin]` runs through its Anchor Chain entry only
 - The report lists the DLLs Keel left out on purpose (its own and Anchor Chain's `AnchorChain.dll` / `AnchorChain.Preloader.dll`)
 
+## An optional order
+
+Your mod works without the other one, but has to come after (or before) it when both are on:
+
+| Your mod is | After another mod | Before another mod |
+|---|---|---|
+| a BepInEx plugin | `[BepInDependency("com.someone.extras", BepInDependency.DependencyFlags.SoftDependency)]` | not possible: the other mod has to declare it |
+| an Anchor Chain mod | `after` in `[ACPlugin]` | `before` in `[ACPlugin]` |
+
+```csharp
+[ACPlugin("com.you.mymod", "My Mod", "1.2.0", before: new[] { "com.someone.addon" }, after: new[] { "com.someone.extras" })]
+public class MyMod : IAnchorChainMod
+{
+    public void TriggerEntryPoint() { /* ... */ }
+}
+```
+
+- Keel starts the mods in that order, whatever the player's list says, and ignores a named plugin that is not there
+- When the list stands the other way round, the report says so with a **Sort** button; *Sort* on Keel's Mods menu page puts it right
+- A needed mod always wins over an optional order, and an order that runs in a circle is left alone
+- Under Anchor Chain itself `before` and `after` are hard: your mod does not start when the named plugin is missing
+
 ## Build your mod in CI
 
 [`Keel.ModLoader`](https://www.nuget.org/packages/Keel.ModLoader) on nuget.org brings what a mod compiles against (since Keel 0.9.1):

@@ -98,7 +98,8 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 - **What a mod needs** comes from its Workshop page's required items, its `_info.ini` and its code.
 - **Fix all**: switches on needed mods that are off and moves them above the mods that need them. What is missing or too old it
   gets from the Workshop.
-  **Sort**: only moves. All other mods keep their order; a card shows every step first, *Undo* takes the last change back.
+  **Sort**: only moves. It also follows an optional order a mod's code declares ([for mod authors](for-mod-authors.md#an-optional-order)).
+  All other mods keep their order; a card shows every step first, *Undo* takes the last change back.
 - **Same files**: when two mods that are on bring the same file, the game uses the one higher up. Files that only add to another
   (`#!append` and the like) do not count. Keel only says it: which one should win is your choice.
 - **From Steam**: while the menu is open, Keel reads the public Workshop pages of your mods (it sends only their ids). Off: Options > Keel,
@@ -106,7 +107,11 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 
 ## Mod profiles
 
-- **The game saves them**: Mods menu, type a name, *Save*; a profile is the whole list, order and ticks. Not the mods' own settings.
+- **The game saves them**: Mods menu, *Save*; a profile is the whole list, order and ticks. Not the mods' own settings.
+- **On Keel's Mods menu page**:
+  - choosing a profile first shows what it would switch on and off, and which of its mods are not installed; *Load* does it, *Undo* takes it back
+  - *Rename* keeps the mods, and the choice for the game's start follows
+  - *Accept* makes the game use the list, and offers the restart
 - **Keel starts with them**: Options > Keel, *When the game starts*:
   - *Keep my mod list* (as shipped): nothing changes
   - *Ask me which profile*: a window lists your profiles while the game loads, with the number of mods that are on. With other mods

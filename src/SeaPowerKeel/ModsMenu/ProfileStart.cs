@@ -11,18 +11,20 @@ namespace SeaPowerKeel.ModsMenu;
 /// </summary>
 internal sealed class ProfileStart
 {
-    private readonly List<string> names;
+    private readonly IEnumerable<string> profiles;       // the menu's own collection: a profile saved a moment ago is in it
     private readonly Func<(string atStart, string profile)> read;
     private readonly Action<string, string> write;
 
     public ProfileStart(IEnumerable<string> names, Func<(string atStart, string profile)> read, Action<string, string> write)
     {
-        this.names = names.ToList();
+        profiles = names;
         this.read = read;
         this.write = write;
     }
 
-    public List<string> Choices => new[] { "Keep my mod list", "Ask me which profile" }.Concat(names.Select(n => "Always: " + n)).ToList();
+    private List<string> Names => profiles.ToList();
+
+    public List<string> Choices => new[] { "Keep my mod list", "Ask me which profile" }.Concat(profiles.Select(n => "Always: " + n)).ToList();
 
     /// <summary>The choice in use; -1 when it is a profile that is gone.</summary>
     public int Selected
@@ -30,10 +32,18 @@ internal sealed class ProfileStart
         get
         {
             (string atStart, string profile) = read();
-            return atStart == ModProfiles.Ask ? 1 : atStart != ModProfiles.Default ? 0 : names.Contains(profile) ? names.IndexOf(profile) + 2 : -1;
+            return atStart == ModProfiles.Ask ? 1 : atStart != ModProfiles.Default ? 0 : Names.IndexOf(profile) is >= 0 and int i ? i + 2 : -1;
         }
     }
 
     public void Choose(int choice) =>
-        write(choice == 0 ? ModProfiles.Keep : choice == 1 ? ModProfiles.Ask : ModProfiles.Default, choice >= 2 ? names[choice - 2] : read().profile);
+        write(choice == 0 ? ModProfiles.Keep : choice == 1 ? ModProfiles.Ask : ModProfiles.Default, choice >= 2 ? Names[choice - 2] : read().profile);
+
+    /// <summary>The profile every start uses keeps its place under its new name.</summary>
+    public void Renamed(string old, string name)
+    {
+        (string atStart, string profile) = read();
+        if (profile == old)
+            write(atStart, name);
+    }
 }

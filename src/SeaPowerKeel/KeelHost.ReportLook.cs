@@ -214,13 +214,33 @@ internal sealed partial class KeelHost
         foreach (string w in p.Warnings)
             GUILayout.Label(w, warnStyle);
         if (p.LoadOrderWarning != null)
+        {
             GUILayout.Label(p.LoadOrderWarning, warnStyle);
+            if (CanSortMods)
+                RowButton("Sort ...", 90, SortMods);
+        }
         if (p.MissingItem != null && Report.IsProblem(p))
             RowButton("Get it", 90, () => GetItem(p.MissingItem));
         if (p.LaterErrors > 0)
             GUILayout.Label($"{p.LaterErrors} error(s) since it started; first: {p.FirstLaterError}", warnStyle);
         GUILayout.EndVertical();
         GUILayout.EndHorizontal();
+    }
+
+    // Only on the main menu: the game has its Mods menu nowhere else.
+    private bool CanSortMods => drawModsPage != null && ModsMenuPage.IsOn && !Loading.LoadingWindow.MissionRunning && !Loading.LoadingWindow.OnMenuSubPage;
+
+    private void SortMods()
+    {
+        try
+        {
+            SetReportOpen(false);
+            ModsMenuPage.OpenSort();
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning($"Could not open the Mods menu: {Checks.Reflected.Unwrap(ex).Message}");
+        }
     }
 
     // The report's buttons as last drawn (GUI units), each with what it does: a click read from the device hits the same buttons.

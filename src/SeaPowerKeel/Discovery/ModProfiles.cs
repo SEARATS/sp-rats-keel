@@ -14,7 +14,8 @@ internal static class ModProfiles
     /// <summary>What happens at the game's start (the ProfileAtStart setting): the list stays, Keel asks, or one profile is always used.</summary>
     internal const string Keep = "Keep", Ask = "Ask", Default = "Default";
 
-    private const string Prefix = "LoadOrderProfile_";
+    /// <summary>The section of a profile is this and its name.</summary>
+    internal const string Prefix = "LoadOrderProfile_";
 
     /// <summary>The saved profiles in <paramref name="settings"/> (the lines of usersettings.ini), by name as the game lists them.</summary>
     internal static List<(string Name, List<(string Dir, bool On, ulong Id)> Mods)> Read(IList<string> settings) =>

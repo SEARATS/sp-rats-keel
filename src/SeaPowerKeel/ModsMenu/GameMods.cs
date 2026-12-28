@@ -93,6 +93,7 @@ internal sealed class GameMods : IModsGame, IDisposable
         };
         AddCode(mod);
         AddNeeds(mod, Traverse.Create(item).Field("steamId").GetValue());
+        AddOrder(mod);
         return mod;
     }
 
@@ -134,6 +135,18 @@ internal sealed class GameMods : IModsGame, IDisposable
         }
     }
 
+    // The same rules as Keel's load order warning (Planner.Prerequisites): both speak of the same list.
+    private static void AddOrder(ModEntry mod)
+    {
+        foreach (PluginEntry p in Keel.Plugins.Where(p => mod.Code.Exists(c => c.Id == p.Guid)))
+        {
+            foreach (Dependency d in p.Dependencies)
+                mod.LoadsAfter.Add(Keel.Plugins.FirstOrDefault(o => o.Guid == d.Guid || o.AlsoKnownAs.Contains(d.Guid))?.Guid ?? d.Guid);
+            foreach (PluginEntry first in Keel.Plugins.Where(o => o.LoadBefore.Exists(id => id == p.Guid || p.AlsoKnownAs.Contains(id))))
+                mod.LoadsAfter.Add(first.Guid);
+        }
+    }
+
     private static void Add(ModEntry mod, Need need)
     {
         // A local copy of Keel has no Workshop id, and another name than its Workshop page.
@@ -171,6 +184,41 @@ internal sealed class GameMods : IModsGame, IDisposable
     }
 
     public void DeleteProfile(string name) => Command("DeleteProfileCommand", name);
+
+    // The game cannot rename one: its section is written again under the new name, through the game's own handler as its Save and Delete do.
+    public string RenameProfile(string old, string name)
+    {
+        try
+        {
+            Rename(old, name);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Exception inner = Reflected.Unwrap(ex);
+            Keel.Log.LogWarning($"Mods menu: the profile \"{old}\" was not renamed: {inner}");
+            return inner.Message;
+        }
+    }
+
+    private void Rename(string old, string name)
+    {
+        object settings = ModListKeeper.OpenSettings();
+        Type type = settings.GetType();
+        string from = ModProfiles.Prefix + old, to = ModProfiles.Prefix + name;
+        MethodInfo write = AccessTools.Method(type, "writeValue", new[] { typeof(string), typeof(string), typeof(string) });
+        var lines = (Dictionary<string, string>)AccessTools.Method(type, "GetSectionKeyValues", new[] { typeof(string) }).Invoke(settings, new object[] { from });
+        foreach (KeyValuePair<string, string> line in lines.ToList())
+            write.Invoke(settings, new object[] { to, line.Key, line.Value });
+        AccessTools.Method(type, "RemoveSection", new[] { typeof(string) }).Invoke(settings, new object[] { from });
+        AccessTools.Method(type, "saveFile", new[] { typeof(bool) }).Invoke(settings, new object[] { true });
+        AccessTools.Method(menu.GetType(), "RefreshProfileNames").Invoke(menu, null);
+        menu.GetType().GetProperty("ProfileName")?.SetValue(menu, name);
+        Start.Renamed(old, name);
+    }
+
+    public List<(string Dir, bool On, ulong Id)> ProfileMods(string name) =>
+        ModProfiles.Read(File.ReadAllLines(ModFolders.UserSettings)).Where(p => p.Name == name).Select(p => p.Mods).FirstOrDefault() ?? new();
 
     public void Do(GameAction action)
     {

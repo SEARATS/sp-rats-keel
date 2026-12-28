@@ -17,7 +17,8 @@
   - why: the game's list says little about a mod, and what it needs you had to know yourself
   - every row says whether the mod runs, what it needs, its version, date and size; search and filters on top
   - open a row for pictures, change notes, the Workshop page, its files and settings, and who needs it
-  - *Fix all* switches on what is needed and moves it above; *Sort* only moves; both show first what they would do, *Undo* takes it back
+  - *Fix all* switches on what is needed and moves it above; *Sort* only moves, also by the order mods declare as optional; both show first what they would do, *Undo* takes it back
+  - a load order warning in the report has a *Sort* button that opens it
   - drag a mod by its grip, or use Top, Up, Down, Bottom; switching off a mod others need asks first
   - says when two mods bring the same file, and whose the game uses
   - do not like it? *Normal menu* on the page, or Options > Keel, brings the game's own page back
@@ -26,6 +27,7 @@
   - *Ask me which profile*: a window lists your profiles while the game loads, one click starts with it
   - *Always: <profile>*: every start uses that one, without a question and without a second load
   - choose it under Options > Keel or on the new Mods menu page; off until you do
+  - on that page, choosing a profile first shows what it switches on and off and which of its mods are not installed; *Rename* gives it another name
   - after a Restart from the Mods menu the list you just made is kept for that start
   - What's new does not call mods gone or new when you only switched the profile
 - **Sliders on Keel's Options tab show their handle at full**

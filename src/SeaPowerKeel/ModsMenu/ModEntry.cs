@@ -32,6 +32,8 @@ internal sealed class ModEntry
     public bool On;
     public bool OtherGameVersion;       // its _info.ini names other game versions than this one
     public readonly List<Need> Needs = new();
+    /// <summary>Plugin ids that belong above it in the list when they are there: its code's dependencies, optional ones too, and mods that asked to load before it.</summary>
+    public readonly HashSet<string> LoadsAfter = new();
     public readonly List<ModCode> Code = new();
     public FolderFacts Facts;           // null until its folder was read
     public WorkshopItem Steam;          // null until Steam answered, or for a local mod

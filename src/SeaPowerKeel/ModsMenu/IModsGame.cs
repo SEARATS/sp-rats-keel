@@ -20,6 +20,10 @@ internal interface IModsGame
     void LoadProfile(string name);
     void SaveProfile(string name);
     void DeleteProfile(string name);
+    /// <summary>Null when done, else why not.</summary>
+    string RenameProfile(string old, string name);
+    /// <summary>The mods saved in a profile, in its order; installed or not.</summary>
+    List<(string Dir, bool On, ulong Id)> ProfileMods(string name);
     ProfileStart Start { get; }
 
     void Do(GameAction action);

@@ -113,7 +113,7 @@ internal sealed partial class ModsView
         // Empty boxes looked broken: without a profile there is one button that makes the first.
         if (profiles.Count == 0)
         {
-            profileRow.Children.Add(ModsLook.Button("Save this list as a profile ...", AskName, "Keeps the ticks and the order of now under a name, to load again later or at every start"));
+            profileRow.Children.Add(ModsLook.Button("Save this list as a profile ...", AskSave, "Keeps the ticks and the order of now under a name, to load again later or at every start"));
             return;
         }
         int current = profiles.IndexOf(game.Profile);
@@ -129,18 +129,40 @@ internal sealed partial class ModsView
         Button again = ModsLook.Button("Load", () => Load(profiles[current]), "Loads the chosen profile again, as it was saved");
         again.IsEnabled = current >= 0;
         ComboBox start = ModsLook.Choice(game.Start.Choices, game.Start.Selected, game.Start.Choose, 200);
-        UIElement[] parts = { choice, again, ModsLook.Button("Save ...", AskName), DeleteButton(), ModsLook.Text("At game start ", look.Dim), start };
+        Button rename = ModsLook.Button("Rename ...", AskRename);
+        rename.IsEnabled = current >= 0;
+        UIElement[] parts = { choice, again, ModsLook.Button("Save ...", AskSave), rename, DeleteButton(), ModsLook.Text("At game start ", look.Dim), start };
         foreach (UIElement part in parts)
             profileRow.Children.Add(part);
     }
 
     private void Load(string profile)
     {
-        Remember();
-        game.LoadProfile(profile);
-        said = $"Profile \"{profile}\" loaded. Accept makes the game use it.";
+        ProfileChange change = data.Change(profile);
+        if (change.ChangesNothing)
+            LoadNow(profile, change);
+        else
+            ShowChange(profile, change);
         // Not drawn here: this runs inside the open list's own event, and the game crashes when that list is taken off the page before it has closed.
         data.Stale = true;
+    }
+
+    private void LoadNow(string profile, ProfileChange change)
+    {
+        Remember();
+        game.LoadProfile(profile);
+        said = $"Profile \"{profile}\" loaded{(change.NotInstalled.Count > 0 ? $", {change.NotInstalled.Count} of its mods not installed" : "")}. Accept makes the game use it.";
+        data.Stale = true;
+    }
+
+    private void ShowChange(string profile, ProfileChange change)
+    {
+        StackPanel text = ModsLook.Stack();
+        Part(text, "Switch on", change.SwitchOn.Select(m => m.Name));
+        Part(text, "Switch off", change.SwitchOff.Select(m => m.Name).Concat(change.Unknown.Select(m => $"{m.Name}, not in the profile")));
+        Part(text, "In the profile, but not installed", change.NotInstalled.Select(ModsData.NameOf));
+        text.Children.Add(ModsLook.Text((change.OtherOrder ? "The mods also get the order of the profile. " : "") + "Accept then makes the game use the list, Undo puts ticks and order back.", look.Dim, 14, wrap: true));
+        ShowCard($"LOAD PROFILE {profile}", text, ("Load", () => LoadNow(profile, change)), ("Cancel", null));
     }
 
     private Button DeleteButton()
@@ -158,20 +180,41 @@ internal sealed partial class ModsView
         return delete;
     }
 
-    private void AskName()
+    private void AskSave() => AskName("SAVE PROFILE", "Name of the profile. One with the same name is replaced.", game.Profile.Length > 0 ? game.Profile : "My mods", "Save", profile =>
     {
-        string proposed = game.Profile.Length > 0 ? game.Profile : "My mods";
+        game.SaveProfile(profile);
+        said = game.Profiles.Contains(profile) ? $"Profile \"{profile}\" saved." : $"The game could not save the profile \"{profile}\".";
+    });
+
+    private void AskRename()
+    {
+        string old = game.Profile;
+        AskName("RENAME PROFILE", $"New name of the profile \"{old}\".", old, "Rename", name =>
+        {
+            if (name == old)
+                return;
+            if (game.Profiles.Contains(name))
+            {
+                said = $"There is a profile \"{name}\" already, nothing was renamed.";
+                return;
+            }
+            string problem = game.RenameProfile(old, name);
+            said = problem == null ? $"Profile \"{old}\" is now \"{name}\"." : $"The profile \"{old}\" could not be renamed: {problem}";
+        });
+    }
+
+    // Asks for a name; an empty line means the proposed one.
+    private void AskName(string title, string text, string proposed, string button, Action<string> use)
+    {
         var name = new TextBox { Text = proposed, Padding = new Thickness(6, 4, 6, 4), FontSize = 15, Background = look.Panel, Foreground = look.Bright };
-        void save()
+        void done()
         {
             string typed = name.Text.Trim();
-            string profile = typed.Length > 0 ? typed : proposed;
-            game.SaveProfile(profile);
-            said = game.Profiles.Contains(profile) ? $"Profile \"{profile}\" saved." : $"The game could not save the profile \"{profile}\".";
+            use(typed.Length > 0 ? typed : proposed);
             Refresh();
         }
-        StackPanel question = ModsLook.Stack(ModsLook.Text("Name of the profile. One with the same name is replaced.", look.Normal, 15, wrap: true), look.Input(name, 420));
-        ShowCard("SAVE PROFILE", question, ("Save", save), ("Cancel", null));
+        StackPanel question = ModsLook.Stack(ModsLook.Text(text, look.Normal, 15, wrap: true), look.Input(name, 420));
+        ShowCard(title, question, (button, done), ("Cancel", null));
     }
 
     private Grid ColumnTitles()
@@ -309,7 +352,7 @@ internal sealed partial class ModsView
         if ((said ?? data.SteamProblem) is { } line)
             ModsLook.Put(bottom, 1, ModsLook.Text(line, said != null ? look.Good : look.Dim, 14)).Margin = new Thickness(12, 0, 12, 0);
         StackPanel right = ModsLook.Side();
-        int problems = data.Issues.Where(i => !i.IsComing).Select(i => i.Mod).Distinct().Count();
+        int problems = data.Issues.Where(i => !i.IsComing && i.Kind != IssueKind.Order).Select(i => i.Mod).Distinct().Count();
         if (problems > 0)
         {
             TextBlock count = ModsLook.Text(problems == 1 ? "1 mod needs a look  " : $"{problems} mods need a look  ", look.ProblemText);
@@ -318,7 +361,7 @@ internal sealed partial class ModsView
         }
         if (undo != null)
             right.Children.Add(ModsLook.Button("Undo", Undo, "Puts the ticks and the order back to before the last change"));
-        right.Children.Add(ModsLook.Button("Sort ...", () => ShowPlan("SORT", ModOrder.Sort(data.Mods)), "Puts needed mods above the mods that need them; shows first what would move"));
+        right.Children.Add(ModsLook.Button("Sort ...", ShowSort, "Puts mods above the ones that need them or load after them; shows first what would move"));
         Button sync = ModsLook.Button("Sync", () => game.Do(GameAction.Sync), "The game subscribes to and downloads what your mods need");
         sync.IsEnabled = game.SyncReady;
         right.Children.Add(sync);

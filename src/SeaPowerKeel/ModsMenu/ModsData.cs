@@ -24,6 +24,7 @@ internal sealed class ModsData
     private static readonly Lane disk = new(), net = new();
 
     private readonly IModsGame game;
+    private readonly HashSet<ulong> alsoNamed = new();       // mods of the saved profiles that are not installed
     private string comparedFor;
 
     public List<ModEntry> Mods { get; private set; } = new();
@@ -34,7 +35,18 @@ internal sealed class ModsData
     /// <summary>Something arrived since the page was drawn.</summary>
     public bool Stale;
 
-    public ModsData(IModsGame game) => this.game = game;
+    public ModsData(IModsGame game)
+    {
+        this.game = game;
+        foreach (string profile in game.Profiles)
+            alsoNamed.UnionWith(game.ProfileMods(profile).Where(m => m.On).Select(m => m.Id));
+    }
+
+    /// <summary>What loading this profile would change in the list as it is now.</summary>
+    public ProfileChange Change(string profile) => ProfileChange.Of(game.ProfileMods(profile), Mods);
+
+    /// <summary>A mod that is not installed: its Workshop title when Steam told it.</summary>
+    public static string NameOf((string Dir, ulong Id) mod) => Known(mod.Id)?.Title is { Length: > 0 } title ? title : mod.Id != 0 ? $"Workshop item {mod.Id}" : mod.Dir;
 
     public void Refresh()
     {
@@ -89,7 +101,8 @@ internal sealed class ModsData
         bool runs = mod.Code.Any(c => ReportFormat.IsRunning(c.State));
         if (!mod.On)
             return (null, runs ? "Off after Accept" : "Off");
-        if (FirstIssue(mod) is { } issue)
+        Issue issue = FirstIssue(mod);
+        if (issue != null && issue.Kind != IssueKind.Order)
             return issue.CanGet && ItemGet.Of(issue.Need.WorkshopId) is { } get ? OnItsWay(issue, get) : (Tone.Problem, issue.Text);
         if (mod.Code.FirstOrDefault(c => ReportFormat.IsProblem(c.State)) is { } code)
             return code.State == PluginState.NotStarted && WaitsForNewMod(mod) ? (Tone.Warning, "Starts after Accept") : (Tone.Problem, code.State switch
@@ -98,6 +111,8 @@ internal sealed class ModsData
                 PluginState.Failed => "Failed to start",
                 _ => "Not started",
             });
+        if (issue != null)
+            return (Tone.Warning, issue.Text);
         if (runs)
             return (Tone.Good, "Running");
         if (mod.Code.Count == 0 && mod.Facts?.Dlls.Count > 0)
@@ -109,7 +124,7 @@ internal sealed class ModsData
     private bool WaitsForNewMod(ModEntry mod) => mod.Needs.Exists(n => ModOrder.Find(Mods, n, mod) is { On: true } other && other.Code.Count == 0 && other.Facts?.Dlls.Count > 0);
 
     /// <summary>What its row says and offers: a mod that is not there comes before one that is only off or in the wrong place.</summary>
-    public Issue FirstIssue(ModEntry mod) => Issues.Where(i => i.Mod == mod).OrderByDescending(i => i.CanGet).FirstOrDefault();
+    public Issue FirstIssue(ModEntry mod) => Issues.Where(i => i.Mod == mod).OrderByDescending(i => i.CanGet).ThenBy(i => i.Kind == IssueKind.Order).FirstOrDefault();
 
     private static (Tone?, string) OnItsWay(Issue issue, ItemGet get) =>
         get.Problem != null ? (Tone.Problem, $"{issue.Name}: {get.Problem}")
@@ -148,7 +163,7 @@ internal sealed class ModsData
     {
         if (!game.SteamInfo || SteamProblem != null)
             return;
-        List<ulong> ids = Mods.Select(m => m.SteamId).Concat(Mods.SelectMany(m => m.Needs).Select(n => n.WorkshopId))
+        List<ulong> ids = Mods.Select(m => m.SteamId).Concat(Mods.SelectMany(m => m.Needs).Select(n => n.WorkshopId)).Concat(alsoNamed)
             .Where(id => id != 0 && asked.Add("item " + id)).ToList();
         if (ids.Count == 0)
             return;

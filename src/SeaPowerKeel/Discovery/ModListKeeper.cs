@@ -179,8 +179,11 @@ internal static class ModListKeeper
     internal static void Write(List<(string Dir, bool On, ulong Id)> mods)
     {
         File.WriteAllText(ModFolders.UserSettings, ModListGuard.WithList(File.ReadAllText(ModFolders.UserSettings), mods));
-        Reopen.Invoke(null, new object[] { "", Settings, true, false });
+        OpenSettings();
     }
+
+    /// <summary>The game's own handler of usersettings.ini, freshly read from the file.</summary>
+    internal static object OpenSettings() => Reopen.Invoke(null, new object[] { "", Settings, true, false });
 
     private static MethodInfo Reopen => AccessTools.Method(AccessTools.TypeByName("SeaPower.Utils"), "openPersistentIniFile",
         new[] { typeof(string), typeof(string), typeof(bool), typeof(bool) });

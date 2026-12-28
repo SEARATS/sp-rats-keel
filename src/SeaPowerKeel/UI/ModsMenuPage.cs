@@ -34,6 +34,7 @@ internal static class ModsMenuPage
     private static object menuPage, shownIn;
     private static float nextDraw;
     private static int newsSeen;
+    private static bool sortWhenShown;
 
     /// <summary>Null when hooked, else why not.</summary>
     public static string Install(ConfigEntry<bool> useKeelsPage, ConfigEntry<bool> askSteam, Func<IEnumerable<string>, ProfileStart> start)
@@ -84,6 +85,8 @@ internal static class ModsMenuPage
             page = new ModsView(game, view);
             Part("BackgroundPane").SetValue(menuPage, page.Root);
             ShowGameParts(false);
+            if (sortWhenShown)
+                page.ShowSort();
             Keel.Log.LogInfo("Mods menu: Keel's page is shown.");
         }
         catch (Exception ex)
@@ -91,7 +94,21 @@ internal static class ModsMenuPage
             Keel.Log.LogWarning($"Mods menu: the game's own page is shown, Keel's could not be drawn: {ex}");
             Detach();
         }
+        finally
+        {
+            sortWhenShown = false;
+        }
     }
+
+    /// <summary>Opens the Mods menu with the Sort card on it. Not with the game's own page: its Sort does not know what the mods' code declares.</summary>
+    public static void OpenSort()
+    {
+        sortWhenShown = true;
+        GameState.OpenModsMenu();
+    }
+
+    /// <summary>Keel's page comes up when the Mods menu is opened.</summary>
+    public static bool IsOn => on?.Value == true;
 
     private static IEnumerable<string> ProfileNames(object menu) => Traverse.Create(menu).Property("ProfileNames").GetValue() as IEnumerable<string> ?? Array.Empty<string>();
 

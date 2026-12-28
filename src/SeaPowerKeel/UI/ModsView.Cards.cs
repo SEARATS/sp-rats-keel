@@ -49,27 +49,32 @@ internal sealed partial class ModsView
         return list;
     }
 
+    // A heading with its lines, nothing when there are none.
+    private void Part(StackPanel text, string heading, IEnumerable<string> lines)
+    {
+        if (!lines.Any())
+            return;
+        text.Children.Add(look.Heading(heading));
+        text.Children.Add(Listing(lines));
+    }
+
+    /// <summary>The Sort card, for the button next to Keel's load order warning.</summary>
+    public void ShowSort() => ShowPlan("SORT", ModOrder.Sort(data.Mods));
+
     /// <summary>What a sort or repair would do, in words; nothing changes before the player says so.</summary>
     private void ShowPlan(string title, ModPlan plan)
     {
         StackPanel text = ModsLook.Stack();
-        void part(string heading, IEnumerable<string> lines)
-        {
-            if (!lines.Any())
-                return;
-            text.Children.Add(look.Heading(heading));
-            text.Children.Add(Listing(lines));
-        }
-        part("Switch on", plan.TurnOn.Select(t => $"{t.mod.Name}, needed by {t.neededBy.Name}"));
-        part("Move up", plan.MoveUp.Select(m => $"{m.mod.Name}, from place {data.Mods.IndexOf(m.mod) + 1} to {plan.Order.IndexOf(m.mod) + 1}, needed by {m.neededBy.Name}"));
-        part("Get from the Steam Workshop and switch on", Needed(plan.Missing.Where(i => i.CanGet && !i.IsComing)));
-        part("Not installed, and the mod does not name a Workshop page", Needed(plan.Missing.Where(i => !i.CanGet)));
-        part("Look at these: both bring the same files, and after the move the other one's are used", Reversed(plan).Select(s =>
+        Part(text, "Switch on", plan.TurnOn.Select(t => $"{t.mod.Name}, needed by {t.neededBy.Name}"));
+        Part(text, "Move up", plan.MoveUp.Select(m => $"{m.mod.Name}, from place {data.Mods.IndexOf(m.mod) + 1} to {plan.Order.IndexOf(m.mod) + 1}, {(m.needed ? "needed by" : "loads before")} {m.other.Name}"));
+        Part(text, "Get from the Steam Workshop and switch on", Needed(plan.Missing.Where(i => i.CanGet && !i.IsComing)));
+        Part(text, "Not installed, and the mod does not name a Workshop page", Needed(plan.Missing.Where(i => !i.CanGet)));
+        Part(text, "Look at these: both bring the same files, and after the move the other one's are used", Reversed(plan).Select(s =>
             $"{s.Upper.Name} and {s.Lower.Name}, {s.Count} file{(s.Count == 1 ? "" : "s")} such as {s.Example}"));
         if (plan.ChangesNothing)
         {
             if (plan.Missing.Count == 0)
-                text.Children.Add(ModsLook.Text("Every needed mod is above the mods that need it already.", look.Normal, 15, wrap: true));
+                text.Children.Add(ModsLook.Text("Every mod is above the mods that need it or load after it already.", look.Normal, 15, wrap: true));
             ShowCard(title, text, ("OK", null));
             return;
         }
