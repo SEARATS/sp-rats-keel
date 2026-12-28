@@ -186,6 +186,12 @@ public sealed class SpeechNet
 
     internal SpeechNet(Action<string> warn) => this.warn = warn;
 
+    /// <summary>Seconds the net stood still in pauses with every sound held.</summary>
+    internal float Stood;
+
+    /// <summary>The net's own clock: real time without the pauses it stood still in.</summary>
+    internal float Now => Time.unscaledTime - Stood;
+
     /// <summary>A mod's line is on air.</summary>
     public bool Speaking => onAir.Count > 0;
 
@@ -231,7 +237,7 @@ public sealed class SpeechNet
             return null;
         }
         var handle = new SpeechHandle(line, owner);
-        SpeechHandle replaced = queue.Add(handle, line.Priority, Time.unscaledTime, line.StaleAfter, line.RepeatKey, line.CutIn);
+        SpeechHandle replaced = queue.Add(handle, line.Priority, Now, line.StaleAfter, line.RepeatKey, line.CutIn);
         replaced?.Close(SpeechState.Dropped);
         return handle;
     }

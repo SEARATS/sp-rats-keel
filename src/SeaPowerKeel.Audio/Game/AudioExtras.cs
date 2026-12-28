@@ -19,6 +19,7 @@ namespace SeaPowerKeel.Audio.Game;
 ///   <c>keel-music/&lt;group&gt;/</c> folder join the game's own (group: nato, wp, night, victory, defeat, strategicmap, mainmenu).
 /// - Sonar slider: the game ties sonar, noisemakers and whales (its NoLowPass group) to the Environment slider; with this on
 ///   they get a slider of their own.
+/// - Everything goes quiet in pause: PauseSound.
 /// </summary>
 internal static class AudioExtras
 {
@@ -27,7 +28,7 @@ internal static class AudioExtras
     private const string SonarParameter = "SfxNoLowPassVolume", EnvironmentParameter = "EnvironmentVolume";
 
     private static readonly Dictionary<string, List<AudioClip>> tracks = new(StringComparer.OrdinalIgnoreCase);
-    private static ConfigEntry<bool> modMusic, ownSonar;
+    private static ConfigEntry<bool> modMusic, ownSonar, quietPause;
     private static ConfigEntry<float> sonar;
     private static IDisposable musicRule;
     private static bool scanned;
@@ -42,6 +43,8 @@ internal static class AudioExtras
             "Sonar, noisemakers and whales get their own volume instead of following the game's Environment slider.");
         sonar = config.Bind(Section, "SonarVolume", 1f, new ConfigDescription("Volume of sonar, noisemakers and whales with OwnSonarSlider on.",
             new AcceptableValueRange<float>(0f, 1f)));
+        quietPause = config.Bind(Section, "QuietInPause", false,
+            "While the game is paused no sound plays, and each goes on where it stopped: also the voice lines, radio calls and mod sounds that the game's own option Mute Sound When Paused leaves playing.");
         modMusic.SettingChanged += (s, e) => Music();
         ownSonar.SettingChanged += (s, e) => Sonar(catalogue);
         sonar.SettingChanged += (s, e) => Sonar(catalogue);
@@ -52,11 +55,30 @@ internal static class AudioExtras
     public static void Options(OptionsRows rows)
     {
         rows.Header("Sound extras");
+        rows.Check("Everything goes quiet in pause", quietPause,
+            "While the game is paused no sound plays, voices and radio calls too; each goes on where it stopped. (The game's own Mute Sound When Paused leaves those playing.)");
         rows.Check("Music from mod folders", modMusic,
             "Tracks in a mod's keel-music/<group>/ folder play among the game's own (the game itself reads music only from its own folders).");
         rows.Check("Own slider for sonar and sea life", ownSonar,
             "The game ties sonar, noisemakers and whales to its Environment slider; on: they follow the slider below instead.");
         rows.Slider("Sonar and sea life", "Their volume while the box above is on.", sonar, 0f, 1f, 0.05f, v => $"{v * 100f:0} %");
+    }
+
+    /// <summary>The player wants no sound while the game is paused, and this build can do it.</summary>
+    public static bool QuietInPause => quietPause != null && quietPause.Value && PauseMissing == null;
+
+    private static string pauseMissing;
+    private static bool pauseLooked;
+
+    private static string PauseMissing
+    {
+        get
+        {
+            if (!pauseLooked)
+                pauseMissing = PauseSound.Missing();
+            pauseLooked = true;
+            return pauseMissing;
+        }
     }
 
     /// <summary>The game applied its volumes (Options): its Environment value went onto the sonar group again.</summary>
@@ -170,5 +192,7 @@ internal static class AudioExtras
             yield return "music from mod folders: " + (tracks.Count == 0 ? "no tracks found" : string.Join(", ", tracks.Select(t => $"{t.Key} {t.Value.Count}")));
         if (ownSonar != null && ownSonar.Value)
             yield return $"own sonar slider: {sonar.Value * 100f:0} %";
+        if (quietPause != null && quietPause.Value)
+            yield return "quiet in pause: " + (PauseMissing != null ? "off, " + PauseMissing : PauseSound.Held ? "sounds are held now" : "on");
     }
 }

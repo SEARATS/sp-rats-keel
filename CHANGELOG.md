@@ -6,7 +6,10 @@
 
 - **Sliders on Keel's Options tab show their handle at full**
   - why: the slider was wider than its place, so its right end was cut off, and at 100 % the handle with it
-- **The Audio section is now two**: *Mod volumes* has one slider per mod with its own sounds, *Sound extras* has Keel's two extras
+- **New sound extra: *Everything goes quiet in pause*** (Options > Keel > Sound extras, off until you tick it)
+  - no sound while the game is paused, and each goes on where it stopped
+  - why: the game's own *Mute Sound When Paused* leaves voice lines, radio calls and mod sounds playing
+- **The Audio section is now two**: *Mod volumes* has one slider per mod with its own sounds, *Sound extras* has Keel's extras
   - why: "Audio" read like the game's own Audio tab, and a mod's slider looked like a second copy of it
 - **The tooltip of an added volume slider names the sound**, not the mod's DLL file
 - **Mods no longer stay off after a start on Linux**: now and then Keel's start stopped before the first mod, and nothing loaded

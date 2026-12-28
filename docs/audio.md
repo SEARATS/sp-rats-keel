@@ -173,12 +173,13 @@ to leave a sound alone. The first mod with an answer wins. Dispose the result to
   reads, without the game; a FAIL names the sound points and events that build loses
 - In the game, Keel's report has a Keel Audio section: points and events that are off and why, what mods observe, the hooks placed
 
-## Keel extras (for players, Options > Keel > Audio)
+## Keel extras (for players, Options > Keel > Sound extras)
 
 The game's sound quirks stay the game's until a player switches a fix on.
 
 | Extra | What |
 |---|---|
+| Everything goes quiet in pause | while the game is paused no sound plays, and each goes on where it stopped; the game's own *Mute Sound When Paused* leaves its voice lines and radio sequences and every `ThroughPause` sound of a mod playing |
 | Music from mod folders | tracks in a mod's `keel-music/<group>/` folder (nato, wp, night, victory, defeat, strategicmap, mainmenu; .ogg, .wav, .mp3) play among the game's own, streamed from disk |
 | Own slider for sonar and sea life | the game ties sonar, noisemakers and whales to its Environment slider; on: a slider of their own |
 
@@ -186,7 +187,7 @@ The game's sound quirks stay the game's until a player switches a fix on.
 
 - `KeelAudio.Clips.Load` gives decoded clips: `GetData` works (a radio effect on the samples).
 - `KeelAudio.Clips.Hold(clip)` keeps a loaded clip until the result is disposed: none goes while the other parts of a call load.
-- `SoundRequest.ThroughPause`, `SpeechLine.ThroughPause`: plays on while the game is paused.
+- `SoundRequest.ThroughPause`, `SpeechLine.ThroughPause`: plays on while the game is paused (unless the player switched *Everything goes quiet in pause* on; the speech net then stands still too and no line goes stale).
 - `SpeechLine.Shielded`: never cut by a cut-in line.
 - `SoundBus.Setting` (the saved volume) and `SoundBus.Changed`: show a bus's slider on the mod's own page too.
 - `VoiceLine.Weapon`: the weapon whose launch a voice line calls out.

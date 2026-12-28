@@ -13,6 +13,7 @@ internal sealed class Voice(AudioSource source, Player player)
     private SoundHandle handle;
     private float wait;              // seconds until the sound arrives
     private bool started;
+    private bool held;               // stands still with everything else (Player.Hold)
 
     public AudioSource Source => source;
 
@@ -44,6 +45,19 @@ internal sealed class Voice(AudioSource source, Player player)
         Apply();
     }
 
+    public void Hold(bool on)
+    {
+        if (held == on)
+            return;
+        held = on;
+        if (!started)
+            return;
+        if (on)
+            source.Pause();
+        else
+            source.UnPause();
+    }
+
     public void Apply()
     {
         if (handle == null)
@@ -65,6 +79,8 @@ internal sealed class Voice(AudioSource source, Player player)
         paused &= !handle.Request.ThroughPause;
         if (handle.Request.Follow != null)
             source.transform.position = handle.Request.Follow.position;
+        if (held)
+            return true;
         if (!started)
         {
             if (!paused)
@@ -88,6 +104,7 @@ internal sealed class Voice(AudioSource source, Player player)
         if (handle == null)
             return;
         source.Stop();
+        held = false;
         source.clip = null;
         source.resource = null;
         SoundHandle ended = handle;

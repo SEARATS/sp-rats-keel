@@ -32,6 +32,7 @@ internal static class AudioCheck
         foreach (Watcher w in catalogue.Watchers)
             failed += Line(w.Missing(), w.GetType().Name);
         failed += Line(new StateWatcher().Missing(), "StateWatcher");
+        failed += Line(PauseSound.Missing(), "PauseSound");
         foreach ((string type, string member) in WeaponHooks.Reads())
             failed += Line(GameTypes.Has(type, member) ? null : "no such field", $"{type}.{member}");
 
