@@ -18,9 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
+      - uses: SEARATS/sp-actions/setup-dotnet@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
       - name: Run the unit tests
         shell: pwsh
         run: ./tools/run-tests.ps1
@@ -39,9 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
+      - uses: SEARATS/sp-actions/setup-dotnet@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
       - name: Run the unit tests
         shell: pwsh
         run: ./tools/run-tests.ps1

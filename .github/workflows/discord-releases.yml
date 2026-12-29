@@ -23,35 +23,9 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.release.prerelease && !github.event.release.draft && github.event.release.body != '') }}
     runs-on: ubuntu-latest
     steps:
-      - name: Post to Discord
-        env:
-          WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          AUTHOR: ${{ github.event.sender.login }}
-          AVATAR: ${{ github.event.sender.avatar_url }}
-        run: |
-          # read the release itself, so a run by hand posts the same as the release event
-          gh api "repos/$REPO/releases/tags/$TAG" > release.json
-          if [ "$(jq -r '.prerelease or .draft' release.json)" = "true" ]; then
-            echo "prerelease or draft, not posted"; exit 0
-          fi
-          # Install steps and the checksum table are for GitHub; Discord gets the notes above them
-          jq -r '.body // ""' release.json | tr -d '\r' \
-            | sed -e '/^\*\*Install:\*\*/,$d' -e '/^\*\*Checksums and virus scans\*\*/,$d' > notes.md
-          if [ -z "$(tr -d '[:space:]' < notes.md)" ]; then
-            echo "no release notes, not posted"; exit 0
-          fi
-          # the table stays on GitHub; the post links it
-          if jq -e '(.body // "") | contains("**Checksums and virus scans**")' release.json > /dev/null; then
-            printf '\n[Checksums and VirusTotal results](%s)\n' "$(jq -r '.html_url' release.json)" >> notes.md
-          fi
-          # jq builds the JSON so quotes in the notes cannot break it; Discord takes 4096 characters
-          jq -n --rawfile body notes.md --slurpfile rel release.json '{username: "GitHub", embeds: [{
-              title: ("[" + env.REPO + "] " + (if ($rel[0].name // "") == "" then env.TAG else $rel[0].name end))[0:256],
-              url: $rel[0].html_url,
-              description: ($body | rtrimstr("\n") | if length > 3900 then .[0:3900] + "\n\n(more on GitHub)" else . end),
-              color: 38912,
-              author: {name: (env.AUTHOR // $rel[0].author.login), icon_url: (env.AVATAR // $rel[0].author.avatar_url)}}]}' \
-          | curl -sf -H "Content-Type: application/json" -d @- "$WEBHOOK"
+      - uses: SEARATS/sp-actions/discord@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
+        with:
+          kind: release
+          webhook: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          tag: ${{ inputs.tag }}
+          trim-install: 'true'

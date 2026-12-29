@@ -12,3 +12,12 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "deps"
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: "SEARATS/sp-actions*"
+    groups:
+      shared-actions:
+        patterns: ["SEARATS/sp-actions*"]

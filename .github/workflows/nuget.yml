@@ -25,9 +25,7 @@ jobs:
           # refs/tags/: a branch with the same name as the tag must not be built instead
           submodules: true
           ref: ${{ github.event_name == 'pull_request' && github.sha || format('refs/tags/{0}', github.event.release.tag_name || inputs.tag) }}
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
+      - uses: SEARATS/sp-actions/setup-dotnet@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
       - name: Build the package and a sample mod against it
         shell: pwsh
         run: ./tools/pack-nuget.ps1
@@ -64,9 +62,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: keel-nuget
-      - uses: actions/setup-dotnet@v4
+      - uses: SEARATS/sp-actions/setup-dotnet@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
         with:
-          dotnet-version: 8.0.x
+          version: 8.0.x
       - name: Get a short-lived key from nuget.org
         id: login
         uses: NuGet/login@v1

@@ -4,6 +4,8 @@
 
 ### Under the hood
 
+- Use shared Sea Power actions for .NET setup, Discord and release scans. Verify the scanned ZIP against the Windows rebuild before attestation.
+
 - **Keel starts its parts by their manifests** ([docs/keel-parts.md](docs/keel-parts.md)): Keel Audio is the first one
   - why: a part was named in the loader's code and used its internals, so none could be built or changed on its own
   - a part knows only the contract (`SeaPowerKeel.Contract.dll`), says what it requires, and starts after it

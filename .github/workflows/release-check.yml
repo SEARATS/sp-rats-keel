@@ -18,7 +18,40 @@ permissions:
   contents: read
 
 jobs:
+  scan:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    outputs:
+      digests: ${{ steps.scan.outputs.digests }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Wait for the release tool to attach the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ "$TAG" =~ ^v[a-zA-Z0-9_.-]+$ ]] || exit 1
+          for attempt in {1..40}; do
+            if gh release view "$TAG" --json assets | jq -e 'any(.assets[]; .state == "uploaded" and (.name | endswith(".zip")))' >/dev/null; then
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+      - id: scan
+        uses: SEARATS/sp-actions/virus-scan@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
+        with:
+          tag: ${{ env.TAG }}
+          inspect-programs: 'true'
+          vt-key: ${{ secrets.VT_API_KEY }}
+
   check:
+    needs: scan
+    if: >-
+      !cancelled() && (github.event_name == 'pull_request' ||
+      (needs.scan.result == 'success' && needs.scan.outputs.digests != ''))
     runs-on: windows-latest      # like the developer's PC: the checked-out line endings are part of the bytes
     permissions:
       contents: read             # reads the release zip; the result goes to the run summary
@@ -29,21 +62,19 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
           submodules: true
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
+      - uses: SEARATS/sp-actions/setup-dotnet@3857888a42f95b89399b92ac638ebf5350eeda6e # v1.0.0
       - name: Build the release folder from the public source
         shell: pwsh
         run: ./tools/package.ps1
       - name: Checksums of this build
         shell: pwsh
         run: python -I tools/release-check.py stage dist/SeaPowerKeel >> $env:GITHUB_STEP_SUMMARY
-      - name: Compare with the release, VirusTotal, release notes
+      - name: Compare the rebuild with the scanned release
         if: github.event_name != 'pull_request'
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+          SCANNED_DIGESTS: ${{ needs.scan.outputs.digests }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}      # through env, never pasted into the script
         run: python -I tools/release-check.py verify $env:TAG dist/SeaPowerKeel >> $env:GITHUB_STEP_SUMMARY
       - name: Signed build proof
