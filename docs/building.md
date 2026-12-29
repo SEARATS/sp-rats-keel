@@ -4,12 +4,13 @@ How to test a change (offline checks, test VM, game run): [how-to-test.md](how-t
 
 ```
 dotnet build src/SeaPowerKeel/SeaPowerKeel.csproj -c Release          # -p:Deploy=true copies it into StreamingAssets\SeaPowerKeel
-dotnet build src/SeaPowerKeel.Audio/SeaPowerKeel.Audio.csproj -c Release  # Keel Audio; -p:Deploy=true puts it next to SeaPowerKeel.dll
+dotnet build src/SeaPowerKeel.Audio/SeaPowerKeel.Audio.csproj -c Release  # a part of Keel; -p:Deploy=true puts it next to SeaPowerKeel.dll
 dotnet build src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj -c Release
 ```
 
 - `-p:GameDir=...` for another install.
-- Run `git submodule update --init` before packaging to include the [method history snapshots](method-history.md).
+- Run `git submodule update --init` first: Keel is built against [its contract with the parts](keel-parts.md) in `external/keel-contract`.
+  Packaging also takes the parts and the [method history snapshots](method-history.md) from there; what is not cloned is skipped with a warning.
 - `tools/package.ps1` (or `python tools/modtool.py package keel --yes` in the workspace) stages `dist\SeaPowerKeel\` for the Workshop. Page text and picture are in `workshop/`.
 - Local packaging and GitHub's release check use the same SHA-256 pins in
   `tools/refs.ps1`. Packaging generates a compile-time Noesis reference from the
@@ -46,7 +47,8 @@ dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 |---|---|
 | `src/SeaPowerKeel/` | The loader (`SeaPowerKeel.dll`) |
 | `src/SeaPowerKeel/<Topic>/` | The loader's parts, one folder and namespace each (below) |
-| `src/SeaPowerKeel.Audio/` | [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
+| `external/keel-contract/` | What Keel and [its parts](keel-parts.md) build against (`SeaPowerKeel.Contract.dll`), its own repository |
+| `src/SeaPowerKeel.Audio/` | A part: [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
 | `src/SeaPowerKeel.Stub/` | The starter file for `BepInEx\plugins` |
 | `src/SeaPowerKeel.Patcher/` | The takeover patcher |
 | `src/SeaPowerKeel.Setup/` | `KeelSetup.exe` |
@@ -69,6 +71,7 @@ One folder per topic, its namespace named after it (`SeaPowerKeel.Crash` ...). `
 | `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, pack check |
 | `Checks/` | Each DLL against the game build: preflight, method history, preparations |
 | `Running/` | Start order (planner, sequencer) and the runner |
+| `Parts/` | Keel's parts: their manifests, their order, their start, and what Keel lends them (`PartHost`) |
 | `AcBridge/` | Anchor Chain mods: entry, configs, loader shim |
 | `Crash/` | Crash catcher, guard, crash text and JSON |
 | `Reporting/` | The report's facts and format |

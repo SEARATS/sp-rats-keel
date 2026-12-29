@@ -16,6 +16,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -26,12 +28,17 @@ jobs:
         if: success() || failure()     # shows style findings even when a test failed
         shell: pwsh
         run: ./tools/style-check.ps1
+      - name: Check Windows PowerShell 5.1 compatibility
+        shell: powershell
+        run: ./tools/style-check.ps1
 
   # Keel is developed on Linux too: a test that only passes with Windows paths fails here, not on a developer's PC.
   test-linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json

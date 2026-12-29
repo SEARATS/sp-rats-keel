@@ -95,7 +95,7 @@ internal sealed class Hook
         }
         catch (Exception ex)
         {
-            Keel.Log.LogWarning($"Audio: what the game made before {Where} was hooked is not watched: {ex.Message}");
+            AudioPart.Host.Log.Warn($"Audio: what the game made before {Where} was hooked is not watched: {ex.Message}");
         }
     }
 }

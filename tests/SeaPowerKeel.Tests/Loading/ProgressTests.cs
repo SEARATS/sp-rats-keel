@@ -12,6 +12,46 @@ public class ProgressTests
     public ProgressTests() => progress = new(() => now);
 
     [Fact]
+    public void Late_part_failures_refresh_the_native_and_game_cards_without_changing_mod_counts()
+    {
+        progress.Result("a", "A", PluginState.Running);
+        progress.Done("Done");
+        Progress.Snapshot early = progress.RefreshSummary(null);
+        Assert.False(early.HasProblems);
+        Assert.StartsWith("No problems", early.SummaryLine(null));
+
+        progress.SetPartsOff(1);
+        Progress.Snapshot native = progress.RefreshSummary(early);
+        Assert.True(native.HasProblems);
+        Assert.Equal("1 Keel part off - click for the report", native.SummaryLine(null));
+        Assert.Equal(early.ReadyLine, native.ReadyLine);
+        Assert.Equal(native.SummaryLine(null), progress.Take(0).SummaryLine(null));
+        Assert.False(early.HasProblems);
+        Assert.Same(native, progress.RefreshSummary(native));
+
+        progress.SetPartsOff(3);
+        progress.SetPartsOff(3);
+        var menu = progress.RefreshSummary(native);
+        Assert.Equal("3 Keel parts off - click for the report", menu.SummaryLine(null));
+        Assert.Equal((1, 0, 0, 0), (menu.Running, menu.WithErrors, menu.NotStarted, menu.Skipped));
+        progress.SetPartsOff(0);
+        Assert.False(progress.RefreshSummary(menu).HasProblems);
+    }
+
+    [Fact]
+    public void Part_counts_coexist_with_mod_problems_and_yield_to_alerts()
+    {
+        progress.Result("a", "A", PluginState.Failed);
+        progress.SetPartsOff(2);
+        Assert.Equal("2 Keel parts off, 1 mod problem", progress.Take(0).SummaryLine(null));
+        progress.SetOrderWarnings(1);
+        var card = progress.Take(0);
+        Assert.True(card.HasProblems);
+        Assert.Equal("2 Keel parts off + other issues - see report", card.SummaryLine(null));
+        Assert.Equal("Restart required - click for details", card.SummaryLine("Restart required"));
+    }
+
+    [Fact]
     public void The_card_counts_every_mod_by_its_state()
     {
         progress.Result("a", "A 1.0", PluginState.Running);

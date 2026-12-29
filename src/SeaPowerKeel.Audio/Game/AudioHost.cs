@@ -90,7 +90,7 @@ internal sealed class AudioHost : MonoBehaviour
             failures.TryGetValue(part, out int n);
             failures[part] = n + 1;
             if (n == 0)
-                Keel.Log.LogError($"Audio: {part} failed ({ex.GetType().Name}: {ex.Message}); further errors are only counted.\n{ex.StackTrace}");
+                AudioPart.Host.Log.Error($"Audio: {part} failed ({ex.GetType().Name}: {ex.Message}); further errors are only counted.\n{ex.StackTrace}");
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System;
 using BepInEx.Configuration;
@@ -10,6 +11,7 @@ using SeaPowerKeel.Checks;
 using SeaPowerKeel.Crash;
 using SeaPowerKeel.Discovery;
 using SeaPowerKeel.CompatPacks;
+using SeaPowerKeel.Parts;
 using SeaPowerKeel.Reporting;
 using SeaPowerKeel.Running;
 using SeaPowerKeel.Startup;
@@ -115,6 +117,14 @@ public static class Keel
         if (AppDomain.CurrentDomain.GetData(marker) != null)
             return;
         AppDomain.CurrentDomain.SetData(marker, path);
+        // First of all, and by its path: the runtime does not look next to this DLL. Nothing up to here may need it (BootTests).
+        System.Reflection.Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(Keel).Assembly.Location) ?? "", KeelNames.ContractFile));
+        StartHost(stubVersion, path);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]      // the runtime loads KeelHost, which uses the contract, with this method
+    private static void StartHost(string stubVersion, string path)
+    {
         // Awake runs inside AddComponent, so what it needs is handed over first.
         KeelHost.PendingStubVersion = stubVersion;
         KeelHost.PendingPath = path;
@@ -200,10 +210,9 @@ internal sealed partial class KeelHost : MonoBehaviour
         InstallTakeover();
         // As early as possible: a crash in the game's own start-up load is caught too, and the files it opens are on the list.
         InstallCrashCatchers();
-        // Before any mod starts: mods reference Keel Audio and use it from their first line.
-        string audio = Parts.Start(KeelNames.AudioFile, "SeaPowerKeel.Audio.Game.AudioBoot", "Start");
-        if (audio != null)
-            notes.Add(audio);
+        // Before any mod starts: mods use such a part from their first line.
+        KeelParts.Find(Path.GetDirectoryName(typeof(Keel).Assembly.Location));
+        KeelParts.Start(PartMoment.BeforeMods, config, Warn);
         string compat = CompatDialog.Install(versionQuestion.Value);
         if (compat != null)
             log.LogInfo($"Game version dialog stays the game's own: {compat}");
@@ -218,6 +227,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
         reportPath = Path.Combine(Paths.BepInExRootPath, KeelNames.ReportFile);
         Loading.LoadingWindow.Start(config, log);      // first, so it opens before the slow steps that follow (see docs/loading-window.md)
+        // Early parts start before the loading window exists.
+        Window?.SetPartsOff(KeelParts.PartsOff);
         // The stub already logged these; here they only reach the report.
         if (AppDomain.CurrentDomain.GetData(KeelNames.PreloaderNotesSlot) is string[] preloaders)
             notes.AddRange(preloaders);
@@ -373,6 +384,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         }
         PollReportInput();
         PollHotkey();
+        KeelParts.Update();
         if (Time.unscaledTime > nextMissionCheck)
         {
             nextMissionCheck = Time.unscaledTime + 0.5f;
@@ -429,6 +441,11 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
+        if (KeelParts.Start(PartMoment.MainMenu, config, Warn))
+        {
+            Window?.SetPartsOff(KeelParts.PartsOff);
+            WriteReport();
+        }
         string options = KeelOptions.Install(config);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");
