@@ -26,3 +26,21 @@ function Get-KeelParts([string]$root) {
             }
     }
 }
+
+# Workshop files share one directory. Check all names before building or replacing the previous package.
+function Test-KeelPartFiles([object[]]$parts) {
+    $owners = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $owners['SeaPowerKeel.dll'] = 'src/SeaPowerKeel/SeaPowerKeel.csproj'
+    $owners['SeaPowerKeel.Contract.dll'] = 'external/keel-contract/src/SeaPowerKeel.Contract.csproj'
+    $owners['SeaPowerKeel.Patcher.dll'] = 'src/SeaPowerKeel.Patcher/SeaPowerKeel.Patcher.csproj'
+    $owners['SeaPowerKeel.Stub.dll'] = 'src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj'
+    foreach ($part in $parts) {
+        foreach ($file in $part.Files) {
+            $name = [IO.Path]::GetFileName($file)
+            if ($owners.ContainsKey($name)) {
+                throw "Conflicting package file '$name' from '$($owners[$name])' and '$($part.Project)'."
+            }
+            $owners.Add($name, $part.Project)
+        }
+    }
+}
