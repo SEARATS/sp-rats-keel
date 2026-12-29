@@ -228,7 +228,24 @@ internal sealed partial class KeelHost
     }
 
     // Only on the main menu, where the game has its Mods menu, and a part that sorts: the game's own Sort does not know what the mods' code declares.
-    private bool CanSortMods => Parts.KeelParts.Sort is { } sort && sort.ready() && !Loading.LoadingWindow.MissionRunning && !Loading.LoadingWindow.OnMenuSubPage;
+    private bool CanSortMods
+    {
+        get
+        {
+            if (Loading.LoadingWindow.MissionRunning || Loading.LoadingWindow.OnMenuSubPage || Parts.KeelParts.Sort is not { } sort)
+                return false;
+            try
+            {
+                return sort.ready();
+            }
+            catch (Exception ex)
+            {
+                Parts.KeelParts.Sort = null;
+                log.LogWarning($"A part's Sort check failed: {ex.Message}");
+                return false;
+            }
+        }
+    }
 
     private void SortMods()
     {
