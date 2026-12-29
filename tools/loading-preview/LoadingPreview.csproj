@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\SeaPowerKeel\UI\KeelPalette.cs" Link="KeelPalette.cs" />
+    <Compile Include="..\..\src\SeaPowerKeel\Discovery\ModFiles.cs" Link="ModFiles.cs" />
+    <Compile Include="..\..\src\SeaPowerKeel\UI\KeelFont.cs" Link="KeelFont.cs" />
     <Compile Include="..\..\src\SeaPowerKeel\Loading\Progress.cs" Link="Progress.cs" />
     <Compile Include="..\..\src\SeaPowerKeel\Reporting\ReportFormat.cs" Link="ReportFormat.cs" />
     <Compile Include="..\..\src\SeaPowerKeel\Loading\Native.cs" Link="Native.cs" />

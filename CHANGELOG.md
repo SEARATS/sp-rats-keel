@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### For players
+
+- **The loading window opens much earlier**, in the middle of the screen, before the game has a window of its own
+  - it glides to its usual spot once the game is there, and down to the corner when the mods are started, as before
+  - why: on a slow disk nothing at all showed for over a minute
+- **The loading window shows the start in four steps**: Keel starts, the mod folders, the game's data, the mods; each with its time
+- **Its title says what Keel is**: Keel, Sea Power Mod Loader
+- **Keel no longer goes through every file of every mod at each start**: it remembers which folders hold mod code and looks again only where something changed
+  - why: a voice pack has tens of thousands of files; on a hard disk the start could stand still for minutes
+- **The loading window shows that search**: a bar, the mod folder it is in and how many files it has checked
+  - why: it said "Still loading" and looked stuck
+- **Keel checks pictures and sounds for broken files only after a crash**, no longer whenever a mod is new or changed
+- **The loading window shows its last line whole**, over several lines when it is long; it was cut after 34 characters
+- **A clean font on Linux** in the loading window, KeelSetup and the crash window
+  - why: Proton has no Segoe UI and put Times New Roman in its place
+
+### Under the hood
+
+- The early window is in Keel's patcher (1.2.0); after an update it shows from the second start on, because Keel copies the patcher at a start
+- `BepInEx\Keel-folders.txt` keeps the DLLs and the write time of each directory; drives without directory times (FAT, exFAT) are searched every time
+- What's new no longer reads the files of Workshop items whose update time Steam knows
+
 ## 0.10.0 - 2026-12-27 - Keel Audio, a What's New you can skim, Disable All Mods in the same start
 
 ### For players

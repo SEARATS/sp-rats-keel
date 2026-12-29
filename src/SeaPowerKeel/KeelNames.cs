@@ -13,6 +13,12 @@ internal static class KeelNames
     /// <summary>AppDomain data slot: the stub's preloader failures (string[]) for Keel's report; older stubs leave it empty.</summary>
     public const string PreloaderNotesSlot = "dev.sewerlabs.seapowerkeel.preloader-notes";
 
+    /// <summary>
+    /// AppDomain data slot: the patcher's early loading window, a Func&lt;bool, int[]&gt; for Keel's own window. It says where the early one
+    /// is (left, top; null: gone); called with true, the early one closes.
+    /// </summary>
+    public const string EarlyWindowSlot = "dev.sewerlabs.seapowerkeel.early-window";
+
     // The files Keel keeps in BepInEx\.
     public const string ReportFile = "Keel-report.txt";
     public const string LogFile = "Keel-log.txt";

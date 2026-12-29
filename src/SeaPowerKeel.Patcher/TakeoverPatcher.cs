@@ -60,6 +60,8 @@ public static class TakeoverPatcher
         bool keelOn = ModFolders.FromDisk().Any(f => f.Enabled && ModFolders.FindFile(f.Path, Takeover.LoaderFile).Any());
         string configPath = Path.Combine(Paths.ConfigPath, Takeover.ConfigFile);
         string config = File.Exists(configPath) ? File.ReadAllText(configPath) : "";
+        if (Takeover.WhyNot(guids.Values.SelectMany(g => g), keelOn, "") == null)      // Keel starts, also with the takeover off
+            OpenEarlyWindow(config);
         record.Off = Takeover.WhyNot(guids.Values.SelectMany(g => g), keelOn, config);
 
         string cacheFile = Path.Combine(Paths.CachePath, CacheName + "_typeloader.dat");
@@ -99,6 +101,18 @@ public static class TakeoverPatcher
                 log.LogMessage($"Not starting {Takeover.OtherLoaders[g]} ({dll}): Keel runs the mods. Its files stay as they are; " +
                                "switch Keel off in the game's mod list to use it again.");
             }
+    }
+
+    private static void OpenEarlyWindow(string config)
+    {
+        try
+        {
+            EarlyWindow.Open(config, m => log.LogWarning(m));
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning($"No early loading window: {ex.Message}");
+        }
     }
 
     // [Caching] EnableAssemblyCache in BepInEx.cfg (default on).

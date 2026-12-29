@@ -175,7 +175,7 @@ internal sealed partial class KeelHost
             List<ModFolder> enabled = disk.Where(f => f.Enabled).ToList();
             if (!gameAsks)
                 StartPreparations(enabled);
-            scan = EarlyScan.Of(enabled, gameBuild, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
+            scan = SearchFolders(enabled);
         }
         catch (Exception ex)
         {
@@ -195,6 +195,31 @@ internal sealed partial class KeelHost
         }
         log.LogInfo("A mod asked to start early: Keel takes the mod list from usersettings.ini now instead of waiting for the game's.");
         return disk;
+    }
+
+    // The game stands still meanwhile, so the loading window shows how far it is.
+    private EarlyScan SearchFolders(List<ModFolder> enabled)
+    {
+        var watch = Stopwatch.StartNew();
+        ModFiles files = ModFiles.Shared = new ModFiles(Path.Combine(Paths.BepInExRootPath, ModFiles.FileName));
+        files.Seen = (path, seen, share) =>
+        {
+            int i = enabled.FindIndex(f => f.Path == path);
+            if (i >= 0)
+                Window?.Search(enabled[i].Label, i + 1, enabled.Count, seen, share);
+        };
+        try
+        {
+            EarlyScan scan = EarlyScan.Of(enabled, gameBuild, Paths.ManagedPath, Paths.BepInExAssemblyDirectory);
+            log.LogInfo($"Looked for mod code in {enabled.Count} mod folders ({watch.ElapsedMilliseconds} ms): " +
+                        $"{files.Remembered} directories as at the last start, {files.Listed} listed.");
+            return scan;
+        }
+        finally
+        {
+            files.Seen = null;
+            Window?.SearchDone(enabled.Count);
+        }
     }
 
     // The mods' preparation DLLs (see Preparation) start first, before the scan: they get the whole splash for their work.
@@ -267,7 +292,7 @@ internal sealed partial class KeelHost
         : null);
 
     // Before any mod is touched: the mod setups, What's new, what the last session left (so a mod that took the game down cannot
-    // do it again), and the pack check on its own thread (on a first start it reads the head of every picture and sound).
+    // do it again), and after a crash the broken pictures and sounds.
     private void LookBeforeStart(List<ModFolder> enabled, bool early)
     {
         if (!early)
@@ -283,7 +308,10 @@ internal sealed partial class KeelHost
         if (crash != null)
         {
             if (crash.Short != null)
+            {
                 Loading.LoadingWindow.Alert = crash.Short;
+                LookForBrokenFiles(enabled);
+            }
             crash.WriteModsFile(Keel.Plugins);
         }
     }
@@ -295,6 +323,11 @@ internal sealed partial class KeelHost
         DetectSetups(enabled);
         if (whatsNewOn.Value)
             StartWhatsNew(enabled);
+    }
+
+    // Broken pictures and sounds, on a thread of its own. Only after a crash, where one can be the cause: it opens every one of them.
+    private void LookForBrokenFiles(List<ModFolder> enabled)
+    {
         string packCache = Path.Combine(Paths.BepInExRootPath, "Keel-packcheck.txt");
         System.Threading.ThreadPool.QueueUserWorkItem(_ =>
         {
@@ -699,7 +732,7 @@ internal sealed partial class KeelHost
             foreach (PluginEntry _ in sequence.Run(replanAll().Where(parallel.Contains).ToList()))
                 yield return null;
         }
-        // Now what the early start left for later: the setup look, What's new, the pack check, the version check of the others.
+        // Now what the early start left for later: the setup look, What's new, the version check of the others.
         LookBeforeStartLate(pass.Enabled);
         yield return Check(p => !earlySet.Contains(p));
         yield return WaitForLoadScreen(say: true);

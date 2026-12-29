@@ -37,7 +37,15 @@ Unity redraws**, IMGUI included (Keel's own report window and notice are IMGUI f
   says "Keel 0.1.5 started 19 mods in 40 s", "Game ready after 1:00" (+ skipped), and either the number of mods with problems or the slowest mod;
   a click on it opens Keel's report (Keel's host reads a flag on the main thread and opens the IMGUI window), its × collapses it to a small Keel report button, which closes with its own ×; it stays until then
   (no fading on its own since 0.5.4).
-- **Opens early.** `KeelHost.Awake` starts it, which runs when the stub does. BepInEx starts plugins in GUID order
+- **Opens before Keel.** Keel's patcher opens the same window first (`SeaPowerKeel.Patcher/EarlyWindow.cs`), in the middle of the screen,
+  before BepInEx has prepared the game's assemblies. It compiles the window's own source, which uses no Unity type (one would load
+  UnityEngine too early and stop BepInEx). Keel's window asks it for its place through `KeelNames.EarlyWindowSlot`, opens there and closes
+  it; without Keel it fades after 120 s. The window class carries the DLL's name: both windows live in one process.
+- **Three places.** The middle until the game's window exists, then a glide to `Spot`, then the summary's corner once the mods are started
+  (`Overlay.Place`, `TickMoving`).
+- **Four steps.** `Progress.Steps`: Keel starts, the mod folders, the game's data, the mods. They only go forward; finished ones keep their
+  time, the current one is open with its bar and text, and its height follows the text.
+- **Keel's own window** starts in `KeelHost.Awake`, which runs when the stub does. BepInEx starts plugins in GUID order
   (`dev.sewerlabs.seapowerkeel.stub` < `io.github.seapower_modders.anchorchain_preloader`, as the log shows), so it is there before the
   12.7 s preloader.
 - **Told by Keel, listening to the rest.** Keel hands its steps and each mod's result to `Loading/Progress.cs` as calls (`KeelHost.Say`,
@@ -49,6 +57,9 @@ Unity redraws**, IMGUI included (Keel's own report window and notice are IMGUI f
   `i/n` counts the mods still waiting when the start phase began. The window shows "Starting 17/19: VopSound 1.96.29  8 s" and the bar
   fills exactly. The line is in `Keel-log.txt` too, so a log shows which mod was running when the game stood still. (A mod that goes on
   working after its start returns, like Dynamic Campaign Mod's patching, delays the *next* step: the window then names the next mod.)
+- **Shows the search for mod code.** While Keel goes through the mod folders before the game's first frame (`KeelHost.SearchFolders`), the bar
+  fills and the last line names the folder and the files checked. `Discovery/ModFiles.cs` remembers each directory in
+  `BepInEx\Keel-folders.txt`, so only changed ones are listed again. `loading-preview -- search <out folder> <mod folder> ...` draws it.
 - **Ends by itself.** When the game draws the card (hand-over), or on its × there; the full window also ends after the longest time (300 s of loading from the process start).
 - **Waits with the player.** While a message box is open on the game's load screen (the question whether to disable all mods, the version
   question, an error box) or Keel asks about a compat pack, the last line says "Waiting for your answer", and that time does not count

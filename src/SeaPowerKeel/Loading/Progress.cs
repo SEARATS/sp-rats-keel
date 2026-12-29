@@ -39,8 +39,16 @@ internal sealed class Progress
     private string current;                       // the mod Keel is starting right now (null between two)
     private double currentSince;
     private double doneAt;
+    private bool searching;                       // Keel goes through the mod folders
+    private double searchShare;
+    private int step;                             // where the start is among Steps
+    private readonly double[] reached = new double[Steps.Length];
     private string waitingFor;                    // what the player has to answer (null: no question is open)
     private double askedAt, answering;            // when that question came up, and the time earlier ones were open
+
+    /// <summary>The start in the order the player sees it; the card shows one line each.</summary>
+    public static readonly string[] Steps = { "Keel starts", "Checking the mod folders", "The game loads its data", "Starting the mods" };
+    public const int StartingMods = 3;
 
     public Progress(Func<double> clock)
     {
@@ -56,6 +64,12 @@ internal sealed class Progress
         public double Loading;                  // Elapsed without the time the player had a question to answer
         public string LastEvent, WaitingFor;
         public bool Done;
+        /// <summary>Keel goes through the mod folders; <see cref="SearchShare"/> of the way (0 to 1) is done, LastEvent says where.</summary>
+        public bool Searching;
+        public double SearchShare;
+        /// <summary>The step of <see cref="Steps"/> the start is in, and how long each has taken so far.</summary>
+        public int Step;
+        public readonly double[] StepSeconds = new double[Steps.Length];
         // what the summary shows once every mod has started
         public string KeelVersion, SlowestName;
         public int Running, WithErrors, Skipped, NotStarted, OrderWarnings, StandingDown;
@@ -99,7 +113,7 @@ internal sealed class Progress
             {
                 Phase = phase, Total = total, Handled = handled, Elapsed = now, Idle = now - lastEvent,
                 Loading = now - answering - (waitingFor != null ? now - askedAt : 0), WaitingFor = waitingFor,
-                LastEvent = lastEventText, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
+                LastEvent = lastEventText, Searching = searching, SearchShare = searchShare, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
                 Running = running - standingDown, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
                 NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings, StandingDown = standingDown,
                 KeelSeconds = keelMs / 1000.0, DoneElapsed = doneElapsed, SlowestSeconds = slowestSeconds, Current = current,
@@ -107,6 +121,9 @@ internal sealed class Progress
             };
             for (int i = Math.Max(0, mods.Count - lines); i < mods.Count; i++)
                 s.Recent.Add(mods[i]);
+            s.Step = step;
+            for (int i = 0; i <= step; i++)
+                s.StepSeconds[i] = (i < step ? reached[i + 1] : done ? doneAt : now) - reached[i];
             return s;
         }
     }
@@ -121,13 +138,33 @@ internal sealed class Progress
 
     // Keel's own steps, told by Keel: each takes the line Keel logs with it, which the window shows as the last event.
 
-    public void KeelStarted(string version, string line) => Step("Mod loader (Keel) started", line, () => keelVersion = version);
+    public void KeelStarted(string version, string line) => Step("Mod loader (Keel) started", line, () =>
+    {
+        keelVersion = version;
+        Reach(1);
+    });
 
     public void ModListThere(string line) => Step("Waiting for the game's load screen", line);
 
-    public void LoadScreenDone(string line) => Step("Looking for mods", line);
+    /// <summary>The game has its data. Mods that start early (StartEarly) run before this and stay in the step of the game's data.</summary>
+    public void LoadScreenDone(string line) => Step("Looking for mods", line, () => Reach(StartingMods));
 
     public void FoldersOn(string line) => Step("Looking for mods", line);
+
+    /// <summary>Keel looks for mod code in folder <paramref name="index"/> of <paramref name="count"/>; <paramref name="share"/> of it is done.</summary>
+    public void Search(string mod, int index, int count, int files, double share) => Step("Looking for mod code in the mod folders",
+        FormattableString.Invariant($"Folder {index} of {count}: {mod}  -  {files:N0} files checked"), () =>
+    {
+        searching = true;
+        // Folders found on the way make a share smaller for a moment: the bar never runs back.
+        searchShare = Math.Max(searchShare, (index - 1 + share) / count);
+    });
+
+    public void SearchDone(int count) => Step("Waiting for the game", count + " mod folders checked", () =>
+    {
+        searching = false;
+        Reach(2);
+    });
 
     public void Found(int plugins) => Step("Starting mods", "found " + plugins + " mods", () =>
     {
@@ -177,6 +214,7 @@ internal sealed class Progress
 
     public void Done(string line) => Step("All mods started", line, () =>
     {
+        Reach(StartingMods);
         done = true;
         current = null;
         doneAt = clock();
@@ -199,6 +237,13 @@ internal sealed class Progress
             waitingFor = question;
             askedAt = now;
         }
+    }
+
+    // Only ever forward.
+    private void Reach(int next)
+    {
+        while (step < next)
+            reached[++step] = clock();
     }
 
     // newPhase null: the phase stays.

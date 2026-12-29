@@ -151,4 +151,68 @@ public class ProgressTests
 
         Assert.Equal((0, 0, 1), (progress.Take(0).Running, progress.Take(0).Skipped, progress.Take(0).NotStarted));
     }
+
+    [Fact]
+    public void The_search_says_where_it_is_and_never_runs_back()
+    {
+        progress.Search("Voices", 2, 4, 23250, 0.5);
+        progress.Search("Voices", 2, 4, 23500, 0.4);
+
+        Progress.Snapshot s = progress.Take(0);
+
+        Assert.Equal((true, 0.375), (s.Searching, s.SearchShare));
+        Assert.Equal("Folder 2 of 4: Voices  -  23,500 files checked", Overlay.Foot(s).text);
+
+        progress.SearchDone(4);
+        Assert.False(progress.Take(0).Searching);
+    }
+
+    [Fact]
+    public void A_long_last_message_is_shown_whole()
+    {
+        string line = "Keel 0.10.0 (stub 1.0.0) on the 3D globe map, from " + new string('x', 80);
+        progress.KeelStarted("0.10.0", line);
+        now = 104;
+
+        Assert.EndsWith("104 s since the last message: " + line, Overlay.Foot(progress.Take(0)).text);
+    }
+
+    [Fact]
+    public void The_steps_go_forward_with_the_time_each_took()
+    {
+        now = 14;
+        progress.KeelStarted("0.10.0", "hello");
+        now = 20;
+        progress.SearchDone(12);
+        now = 50;
+        progress.LoadScreenDone("done");
+        progress.Starting(1, 2, "A 1.0");
+        now = 53;
+
+        Progress.Snapshot s = progress.Take(0);
+
+        Assert.Equal(Progress.StartingMods, s.Step);
+        Assert.Equal(new double[] { 14, 6, 30, 3 }, s.StepSeconds);
+    }
+
+    [Fact]
+    public void A_mod_that_starts_early_leaves_the_card_at_the_games_data()
+    {
+        progress.KeelStarted("0.10.0", "hello");
+        progress.SearchDone(12);
+        progress.Starting(1, 1, "Early 1.0");
+        progress.Result("early", "Early 1.0", PluginState.Running);
+        int early = progress.Take(0).Step;
+        progress.LoadScreenDone("done");
+
+        Assert.Equal((2, Progress.StartingMods), (early, progress.Take(0).Step));
+    }
+
+    [Fact]
+    public void Before_Keel_runs_the_card_says_that_the_game_opens()
+    {
+        now = 60;
+
+        Assert.Equal((0, "The game is opening and loads its own files."), (progress.Take(0).Step, Overlay.Foot(progress.Take(0)).text));
+    }
 }

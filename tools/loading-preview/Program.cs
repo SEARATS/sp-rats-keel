@@ -23,7 +23,8 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] is "live" or "live-handoff") return Live(args[0] == "live-handoff");
-        if (args.Length < 2) { Console.WriteLine("usage: preview <Keel-log.txt> <out folder> [scale]  |  preview live | preview live-handoff"); return 1; }
+        if (args.Length > 2 && args[0] == "search") return Search(args[1], args[2..]);
+        if (args.Length < 2) { Console.WriteLine("usage: preview <Keel-log.txt> <out folder> [scale]  |  preview live | preview live-handoff  |  preview search <out folder> <mod folder> ..."); return 1; }
         float scale = args.Length > 2 ? float.Parse(args[2], CultureInfo.InvariantCulture) : 1f;
         Directory.CreateDirectory(args[1]);
 
@@ -71,7 +72,7 @@ internal static class Program
     private static readonly Regex Starting = new(@"^STARTING (\d+)/(\d+): (.+?) \(");
     private static readonly Regex Found = new(@"^Found (\d+) plugin");
     private static readonly Regex Started = new(@"^Started \d+ plugin\(s\) in (\d+) ms");
-    private static readonly Regex Hello = new(@"^R\.A\.T\.S\. Keel (\d+\.\d+\.\d+)");
+    private static readonly Regex Hello = new(@"^(?:R\.A\.T\.S\. )?Keel (\d+\.\d+\.\d+)");
 
     // In the game Keel calls the progress model itself; a saved log has only the text of those calls, so the replay reads it back.
     private static void KeelLine(Progress progress, string line)
@@ -81,11 +82,39 @@ internal static class Program
         else if ((m = Found.Match(line)).Success) progress.Found(int.Parse(m.Groups[1].Value));
         else if ((m = Started.Match(line)).Success) progress.StartedIn(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
         else if ((m = Hello.Match(line)).Success) progress.KeelStarted(m.Groups[1].Value, line);
+        else if (Regex.Match(line, @"^Looked for mod code in (\d+)") is { Success: true } looked) progress.SearchDone(int.Parse(looked.Groups[1].Value));
         else if (line.StartsWith("Done:")) progress.Done(line);
         else if (line.StartsWith("Start-up load screen done")) progress.LoadScreenDone(line);
         else if (line.StartsWith("The game's mod list is there")) progress.ModListThere(line);
         else if (line.Contains(" mod folders are on")) progress.FoldersOn(line);
         else if ((m = Result.Match(line)).Success && ReportFormat.TryParseTag(m.Groups[1].Value, out PluginState state)) progress.Result(m.Groups[2].Value, m.Groups[2].Value, state);
+    }
+
+    /// <summary>Searches real mod folders as two starts of the game would, then once more to draw the window every 15,000 files.</summary>
+    private static int Search(string outDir, string[] folders)
+    {
+        Directory.CreateDirectory(outDir);
+        string cache = Path.Combine(outDir, "folders.txt");
+        File.Delete(cache);
+        for (int start = 1; start <= 3; start++)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var progress = new Progress(() => watch.Elapsed.TotalSeconds);
+            progress.KeelStarted("0", "Keel started");
+            var files = new Discovery.ModFiles(start < 3 ? cache : null);
+            int at = 0, shots = 0, dlls = 0;
+            files.Seen = (folder, seen, share) =>
+            {
+                progress.Search(Path.GetFileName(folder), at + 1, folders.Length, seen, share);
+                if (start == 3 && seen >= 15000 * (shots + 1))
+                    Render(progress, 1.5f, Path.Combine(outDir, $"search-{shots++}.bmp"));
+            };
+            for (; at < folders.Length; at++)
+                dlls += files.Dlls(folders[at]).Length;
+            if (start < 3)
+                Console.WriteLine($"start {start}: {watch.ElapsedMilliseconds} ms, {dlls} DLLs, {files.Listed} directories listed, {files.Remembered} remembered");
+        }
+        return 0;
     }
 
     /// <summary>Smoke test of the real window thread: opens it far off every monitor, feeds a few lines, ends it with Keel's "Done" line.</summary>
@@ -118,14 +147,17 @@ internal static class Program
     private static void Render(Progress progress, float scale, string path, bool summary = false)
     {
         int w = (int)((summary ? Overlay.Layout.SummaryWidth : Overlay.Layout.Width) * scale);
-        int h = (int)((summary ? Overlay.Layout.SummaryHeight : Overlay.Layout.Height(Overlay.Layout.Rows)) * scale);
         IntPtr screen = Native.GetDC(IntPtr.Zero);
+        IntPtr small = Overlay.Font(Overlay.Layout.SmallPoints, 400, scale);
+        Progress.Snapshot shown = progress.Take(Overlay.Layout.ModRows);
+        int h = (int)((summary ? Overlay.Layout.SummaryHeight : Overlay.Layout.Height(shown.Step, Overlay.DetailLines(screen, shown, scale, small))) * scale);
+        Native.DeleteObject(small);
         IntPtr mem = Native.CreateCompatibleDC(screen);
         IntPtr bmp = Native.CreateCompatibleBitmap(screen, w, h);
         IntPtr old = Native.SelectObject(mem, bmp);
         IntPtr f1 = Overlay.Font(Overlay.Layout.TextPoints, 400, scale), f3 = Overlay.Font(Overlay.Layout.SmallPoints, 400, scale);
-        if (summary) Overlay.DrawSummary(mem, w, h, progress.Take(Overlay.Layout.Rows), scale, f3, Alert);
-        else Overlay.Draw(mem, w, h, progress.Take(Overlay.Layout.Rows), scale, f1, f3);
+        if (summary) Overlay.DrawSummary(mem, w, h, shown, scale, f3, Alert);
+        else Overlay.Draw(mem, w, h, shown, scale, f1, f3);
 
         var bi = new BITMAPINFO { biSize = Marshal.SizeOf(typeof(BITMAPINFO)), biWidth = w, biHeight = h, biPlanes = 1, biBitCount = 32 };
         var bits = new byte[w * h * 4];

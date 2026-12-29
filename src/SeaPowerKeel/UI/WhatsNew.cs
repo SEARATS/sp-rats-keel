@@ -60,7 +60,7 @@ internal sealed class SeenMod
     public string Key;
     public string Name;
     public long Updated;            // Steam's timeupdated (Workshop items), 0 = not known
-    public string Stamp;            // file count, total size and newest write time: any change to the folder changes it
+    public string Stamp;            // file count, total size and newest write time: any change to the folder changes it; empty when Updated is known
     public string Main;                // the plugin that carries the mod's own name; not saved, null = none does
     public readonly Dictionary<string, string> Versions = new();   // plugin id -> version
     public readonly HashSet<string> Ok = new();                    // plugin ids that ran without a problem
@@ -87,9 +87,11 @@ internal static class WhatsNew
         string ownFolder = Full(ownDll == null ? null : Path.GetDirectoryName(ownDll));
         foreach (ModFolder f in folders)
         {
-            var m = new SeenMod { Key = KeyOf(f), Name = f.Title.Length > 0 ? f.Title : f.Label, Stamp = Stamp(f.Path) };
+            var m = new SeenMod { Key = KeyOf(f), Name = f.Title.Length > 0 ? f.Title : f.Label };
             if (f.SteamId != 0 && steamTimes.TryGetValue(f.SteamId, out long t))
                 m.Updated = t;
+            // Steam's time decides for a Workshop item (Compare), so its files, tens of thousands in a voice pack, need no look.
+            m.Stamp = m.Updated != 0 ? "" : Stamp(f.Path);
             if (ownFolder != null && ownGuid != null && string.Equals(Full(f.Path), ownFolder, StringComparison.OrdinalIgnoreCase))
                 m.Versions[ownGuid] = ownVersion ?? "";
             mods[m.Key] = m;

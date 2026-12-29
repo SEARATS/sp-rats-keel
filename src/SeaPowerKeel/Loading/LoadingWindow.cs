@@ -98,6 +98,7 @@ internal static class LoadingWindow
             {
                 Spot = s, Scale = scale.Value, Opacity = opacity.Value, LingerSeconds = linger.Value, SummarySeconds = 0,
                 MaxSeconds = max.Value, ClickToHide = click.Value, OnSummaryClick = () => ReportRequested = true,
+                TakesOver = AppDomain.CurrentDomain.GetData(KeelNames.EarlyWindowSlot) as Func<bool, int[]>,
             }).Start(m => log.LogWarning(m));
             Shown = true;
         }

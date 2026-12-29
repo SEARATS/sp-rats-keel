@@ -204,7 +204,7 @@ internal static class Watcher
             column.Controls.Add(off);
         }
         if (detail != null)
-            column.Controls.Add(kit.Line("Technical detail: " + detail, new Font("Segoe UI", 8.5f), Color.FromArgb(120, 120, 120), 16));
+            column.Controls.Add(kit.Line("Technical detail: " + detail, new Font(UI.KeelFont.Face, 8.5f), Color.FromArgb(120, 120, 120), 16));
 
         Button start = kit.Button("Start the game"), close = kit.Button("Close", left: 8);
         start.DialogResult = DialogResult.Yes;

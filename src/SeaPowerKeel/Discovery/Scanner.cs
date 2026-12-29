@@ -54,7 +54,7 @@ internal static class Scanner
             List<string> dlls;
             try
             {
-                dlls = Directory.GetFiles(folder.Path, "*.dll", SearchOption.AllDirectories)
+                dlls = ModFiles.Shared.Dlls(folder.Path)
                                 .OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
             }
             catch (Exception ex)
