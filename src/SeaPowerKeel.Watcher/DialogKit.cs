@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using SeaPowerKeel.UI;
 
 namespace SeaPowerKeel;
 
@@ -14,7 +15,7 @@ internal sealed class DialogKit
     private readonly float dpi;
     /// <summary>The width of the column's text, scaled.</summary>
     public readonly int Wide;
-    public static readonly Font Heading = new("Segoe UI Semibold", 15f);
+    public static readonly Font Heading = new(KeelFont.Heading, 15f);
     public static readonly Color HeadingColor = Color.FromArgb(32, 32, 32), TextColor = Color.FromArgb(48, 48, 48);
 
     public DialogKit(int width)
@@ -34,7 +35,7 @@ internal sealed class DialogKit
         form.AutoSize = true;
         form.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         form.BackColor = Color.White;
-        form.Font = new Font("Segoe UI", 10f);
+        form.Font = new Font(KeelFont.Face, 10f);
         form.Padding = new Padding(0, 0, P(26), P(20));
     }
 

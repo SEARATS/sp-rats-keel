@@ -8,7 +8,7 @@
     <AssemblyName>SeaPowerKeel.Patcher</AssemblyName>
     <RootNamespace>SeaPowerKeel.Patcher</RootNamespace>
     <Product>Keel takeover: keeps other mod loaders from starting while Keel is switched on.</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <DefineConstants>$(DefineConstants);KEEL_NO_UNITY</DefineConstants>
   </PropertyGroup>
 
@@ -17,6 +17,13 @@
     <Compile Include="..\SeaPowerKeel\KeelNames.cs" Link="KeelNames.cs" />
     <Compile Include="..\SeaPowerKeel\Discovery\ModFolders.cs" Link="ModFolders.cs" />
     <Compile Include="..\SeaPowerKeel\Startup\Takeover.cs" Link="Takeover.cs" />
+    <!--The early loading window (EarlyWindow.cs): Keel's own window, without Unity.-->
+    <Compile Include="..\SeaPowerKeel\Loading\Overlay.cs" Link="Loading\Overlay.cs" />
+    <Compile Include="..\SeaPowerKeel\Loading\Progress.cs" Link="Loading\Progress.cs" />
+    <Compile Include="..\SeaPowerKeel\Loading\Native.cs" Link="Loading\Native.cs" />
+    <Compile Include="..\SeaPowerKeel\Reporting\ReportFormat.cs" Link="Loading\ReportFormat.cs" />
+    <Compile Include="..\SeaPowerKeel\UI\KeelFont.cs" Link="Loading\KeelFont.cs" />
+    <Compile Include="..\SeaPowerKeel\UI\KeelPalette.cs" Link="Loading\KeelPalette.cs" />
   </ItemGroup>
 
 </Project>

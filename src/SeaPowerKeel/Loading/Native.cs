@@ -29,7 +29,8 @@ internal static class Native
     public const int SW_HIDE = 0, SW_SHOWNOACTIVATE = 4, SPI_GETWORKAREA = 0x30, LOGPIXELSX = 88;
     public const uint LWA_ALPHA = 0x2, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
     public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-    public const uint DT_RIGHT = 0x2, DT_VCENTER = 0x4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000;
+    public const uint DT_RIGHT = 0x2, DT_VCENTER = 0x4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000,
+        DT_WORDBREAK = 0x10, DT_CALCRECT = 0x400, DT_EDITCONTROL = 0x2000;
     public const int TRANSPARENT = 1;
     public const uint WM_RBUTTONDOWN = 0x204;
     public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4;
@@ -46,6 +47,8 @@ internal static class Native
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr64(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] private static extern int SetWindowLong32(IntPtr hwnd, int index, int value);
+    [DllImport("gdi32.dll")] public static extern IntPtr CreatePen(int style, int width, uint color);
+    [DllImport("gdi32.dll")] public static extern bool Polyline(IntPtr dc, int[] xy, int points);
     [DllImport("gdi32.dll")] public static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
     [DllImport("gdi32.dll")] public static extern int SetStretchBltMode(IntPtr dc, int mode);
 

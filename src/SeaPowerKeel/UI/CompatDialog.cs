@@ -237,7 +237,7 @@ internal static class CompatDialog
     {
         try
         {
-            return path != null && Directory.EnumerateFiles(path, "*.dll", SearchOption.AllDirectories).Any();
+            return path != null && Discovery.ModFiles.Shared.Dlls(path).Length > 0;
         }
         catch (Exception)
         {

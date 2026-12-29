@@ -21,6 +21,8 @@ internal sealed class OverlayOptions
     public bool ClickToHide = true;
     public bool Offscreen;                 // tests: the window is made far off every monitor
     public Action OnSummaryClick;          // a click on the summary (Keel opens its report)
+    public bool Early;                     // the patcher's window: Keel's own takes its place (EarlyWindow)
+    public Func<bool, int[]> TakesOver;    // Keel's window: the patcher's one, see EarlyWindow
 }
 
 /// <summary>
@@ -31,9 +33,10 @@ internal sealed class OverlayOptions
 /// </summary>
 internal sealed class Overlay
 {
-    private const string ClassName = "RatsLoadingOverlay";
+    // Named by the program part: the patcher's early window lives in the same process and has its own window procedure.
+    private static readonly string ClassName = "RatsLoadingOverlay." + typeof(Overlay).Assembly.GetName().Name;
     private const int Tick = 16;
-    private const double MoveSeconds = 0.8, FadeSeconds = 0.8;
+    private const double MoveSeconds = 0.8, FadeSeconds = 0.8, CentredSeconds = 1;
     private static Native.WndProc proc;                     // kept alive: Win32 holds only the pointer
     private static Native.EnumWindowsProc enumProc;
 
@@ -93,7 +96,11 @@ internal sealed class Overlay
 
         MeasureGame();
         ApplyScale();
-        Native.RECT full = FullRect();
+        FitText();
+        // In the place of the early window, else in the middle: the game has no window yet, or shows nothing in it.
+        int[] early = options.TakesOver?.Invoke(false);
+        Native.RECT full = early == null ? CentreRect() : At(early[0], early[1]);
+        if (early != null) stageStart = -CentredSeconds;
         if (options.Offscreen) full = new Native.RECT { Left = -32000, Top = -32000, Right = -32000 + (full.Right - full.Left), Bottom = -32000 + (full.Bottom - full.Top) };
         now = full;
 
@@ -107,6 +114,7 @@ internal sealed class Overlay
         Native.ShowWindow(hwnd, Native.SW_SHOWNOACTIVATE);
         Paint();
         Opened = true;
+        options.TakesOver?.Invoke(true);
 
         while (Native.GetMessageW(out Native.MSG msg, IntPtr.Zero, 0, 0) > 0)
         {
@@ -211,11 +219,63 @@ internal sealed class Overlay
     private bool TickFull()
     {
         Progress.Snapshot s = progress.Take(0);
+        if (takenOver)
+        {
+            Close();
+            return false;
+        }
         if (LoadingWindow.ExternalProgress)
             return TickHandedOff(s);
         if (s.Done && s.SinceDone > options.LingerSeconds) Begin(Stage.Moving);
-        else if (s.Loading > options.MaxSeconds) Begin(s.Done ? Stage.Moving : Stage.Fading);
+        else if (s.Loading > options.MaxSeconds || (options.Early && Now > EarlySeconds)) Begin(s.Done ? Stage.Moving : Stage.Fading);
+        else Place(s);
         return true;
+    }
+
+    private const double EarlySeconds = 120;                  // Keel did not come: the early window does not stay for ever
+    private volatile bool takenOver;
+    private int textStep, textLines = 1;
+    private double glideStart = -1;                           // when the window left the middle; -1: still there
+    private Native.RECT glideFrom;
+
+    /// <summary>For the window that takes over: where this one is; <paramref name="close"/>: that one is up, this one goes.</summary>
+    public int[] HandOver(bool close)
+    {
+        if (close) takenOver = true;
+        return Opened && !Closed && stage == Stage.Full ? new[] { now.Left, now.Top } : null;
+    }
+
+    // In the middle until the game has its window, then a glide to the chosen spot; as high as the current step needs.
+    private void Place(Progress.Snapshot s)
+    {
+        if (options.Offscreen) return;
+        FitText();
+        if (glideStart < 0 && owner != IntPtr.Zero && Now - stageStart >= CentredSeconds)
+        {
+            glideStart = Now;
+            glideFrom = now;
+        }
+        Native.RECT next = CentreRect();
+        if (glideStart >= 0)
+        {
+            double k = Math.Min(1.0, (Now - glideStart) / MoveSeconds), e = 1 - Math.Pow(1 - k, 3);
+            next = FullRect();
+            next = At((int)(glideFrom.Left + (next.Left - glideFrom.Left) * e), (int)(glideFrom.Top + (next.Top - glideFrom.Top) * e));
+        }
+        if (next.Equals(now)) return;
+        now = next;
+        Native.SetWindowPos(hwnd, IntPtr.Zero, now.Left, now.Top, now.Right - now.Left, now.Bottom - now.Top, Native.SWP_NOACTIVATE | Native.SWP_NOZORDER);
+    }
+
+    // Within one step the text's room only grows, so the window does not jump with every line.
+    private void FitText()
+    {
+        Progress.Snapshot s = progress.Take(0);
+        IntPtr dc = Native.GetDC(hwnd);
+        int lines = DetailLines(dc, s, scale, fontSmall);
+        Native.ReleaseDC(hwnd, dc);
+        textLines = s.Step == textStep ? Math.Max(textLines, lines) : lines;
+        textStep = s.Step;
     }
 
     // A mod shows its own progress (agm-114, PR #16): the full window hides at once and comes back as the summary card in its
@@ -333,11 +393,6 @@ internal sealed class Overlay
         // the game's window decides the size and the place from now on
         MeasureGame();
         ApplyScale();
-        if (stage == Stage.Full && !options.Offscreen)
-        {
-            now = FullRect();
-            Native.SetWindowPos(hwnd, IntPtr.Zero, now.Left, now.Top, now.Right - now.Left, now.Bottom - now.Top, Native.SWP_NOACTIVATE | Native.SWP_NOZORDER);
-        }
     }
 
     private void MeasureGame()
@@ -361,10 +416,18 @@ internal sealed class Overlay
         fontSmall = Font(Layout.SmallPoints, 400, scale);
     }
 
+    private int FullWidth => (int)(Layout.Width * scale);
+    private int FullHeight => (int)(Layout.Height(textStep, textLines) * scale);
+
+    private Native.RECT At(int x, int y) => new Native.RECT { Left = x, Top = y, Right = x + FullWidth, Bottom = y + FullHeight };
+
+    // Its top stays where it is when the window grows.
+    private Native.RECT CentreRect() => At((game.Left + game.Right - FullWidth) / 2, (game.Top + game.Bottom - (int)(Layout.Height(0, 1) * scale)) / 2);
+
     private Native.RECT FullRect()
     {
         int gw = game.Right - game.Left, gh = game.Bottom - game.Top;
-        int w = (int)(Layout.Width * scale), h = (int)(Layout.Height(Layout.Rows) * scale), margin = (int)(24 * scale);
+        int w = FullWidth, h = FullHeight, margin = (int)(24 * scale);
         int x, y;
         switch (options.Spot)
         {
@@ -379,7 +442,7 @@ internal sealed class Overlay
         }
         x = Math.Max(game.Left, Math.Min(game.Right - w, x));
         y = Math.Max(game.Top, Math.Min(game.Bottom - h, y));
-        return new Native.RECT { Left = x, Top = y, Right = x + w, Bottom = y + h };
+        return At(x, y);
     }
 
     /// <summary>Bottom left, just above the game's version text.</summary>
@@ -411,7 +474,7 @@ internal sealed class Overlay
         IntPtr old = Native.SelectObject(mem, bmp);
         bool squeezed = stage == Stage.Moving && (Now - stageStart) / MoveSeconds < 0.55 && snapDc != IntPtr.Zero;
         if (stage == Stage.Full)
-            Draw(mem, w, h, progress.Take(Layout.Rows), scale, fontText, fontSmall);
+            Draw(mem, w, h, progress.Take(Layout.ModRows), scale, fontText, fontSmall);
         else if (squeezed)          // the full window, squeezed along while it shrinks
         {
             Native.SetStretchBltMode(mem, Native.HALFTONE);
@@ -437,7 +500,7 @@ internal sealed class Overlay
         snapBmp = Native.CreateCompatibleBitmap(dc, snapW, snapH);
         snapOld = Native.SelectObject(snapDc, snapBmp);
         Native.ReleaseDC(hwnd, dc);
-        Draw(snapDc, snapW, snapH, progress.Take(Layout.Rows), scale, fontText, fontSmall);
+        Draw(snapDc, snapW, snapH, progress.Take(Layout.ModRows), scale, fontText, fontSmall);
     }
 
     private void FreeSnapshot()
@@ -450,7 +513,7 @@ internal sealed class Overlay
     }
 
     internal static IntPtr Font(int points, int weight, float scale) =>
-        Native.CreateFontW(-(int)Math.Round(points * 96f / 72f * scale), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE */, 0, "Segoe UI");
+        Native.CreateFontW(-(int)Math.Round(points * 96f / 72f * scale), 0, 0, 0, weight, 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE */, 0, KeelFont.Face);
 
     // ---- drawing (shared with the preview tool) ---------------------------------------------------------------------------
 
@@ -460,8 +523,14 @@ internal sealed class Overlay
     /// </summary>
     internal static class Layout
     {
-        public const int Width = 460, Rows = 8, TextPoints = 12, SmallPoints = 10;
-        public static int Height(int rows) => 14 + 24 + 22 + 22 + rows * 19 + 8 + 20 + 14;
+        public const int Width = 520, TextPoints = 12, SmallPoints = 10;
+        public const int FullHeader = 38, FullPad = 16, StepRow = 26, StepGap = 12, StepPad = 12, BarRow = 18, TextRow = 17, ModRows = 5, ModRow = 20;
+
+        /// <summary>The full window's height: the current step is open, with its text and, while mods start, the last of them.</summary>
+        public static int Height(int step, int textLines) =>
+            FullHeader + StepGap + (step > 0 ? StepGap / 2 : 0) + (Progress.Steps.Length - 1) * StepRow
+            + StepPad - 2 + StepRow + BarRow + textLines * TextRow + (step == Progress.StartingMods ? ModRows * ModRow + 4 : 0) + StepPad
+            + 2 * StepGap;
 
         public const int SummaryWidth = 300, SummaryHeight = 80, SummaryMargin = 8;
         public const double SummaryBottomShare = 0.05;          // the game's version text below the card
@@ -488,7 +557,7 @@ internal sealed class Overlay
     }
 
     private static readonly uint Back = Native.Rgb(KeelPalette.Panel), Header = Native.Rgb(KeelPalette.Header),
-        Track = Native.Rgb(KeelPalette.Control), Accent = Native.Rgb(KeelPalette.Accent), Amber = Native.Rgb(KeelPalette.Amber),
+        Track = Native.Rgb(KeelPalette.Control), StepBack = Native.Rgb(KeelPalette.Card), Accent = Native.Rgb(KeelPalette.Accent), Amber = Native.Rgb(KeelPalette.Amber),
         Text = Native.Rgb(KeelPalette.Text), Dim = Native.Rgb(KeelPalette.Muted),
         Green = Native.Rgb(KeelPalette.Green), Red = Native.Rgb(KeelPalette.Red);
 
@@ -498,63 +567,115 @@ internal sealed class Overlay
         int S(int v) => (int)Math.Round(v * scale);
         Fill(dc, 0, 0, w, h, Back);
         Native.SetBkMode(dc, Native.TRANSPARENT);
-        int pad = S(10), y = 0;
+        int pad = S(Layout.FullPad), rowH = S(Layout.StepRow), y = 0;
 
-        Fill(dc, 0, 0, w, S(28), Header);
-        Put(dc, fontSmall, Dim, "KEEL  ·  STARTUP", pad, y, w - 2 * pad - S(70), S(28), 0);
-        Put(dc, fontSmall, Dim, Progress.Clock(s.Elapsed), pad, y, w - 2 * pad, S(28), Native.DT_RIGHT);
-        y += S(36);
+        Fill(dc, 0, 0, w, S(Layout.FullHeader), Header);
+        // The card can be the first thing on the screen, before the game: the name alone would not say whose it is.
+        Put(dc, fontText, Text, "Keel", pad, y, w - 2 * pad - S(70), S(Layout.FullHeader), 0);
+        int nameW = Size(dc, fontText, "Keel", w).Right + S(8);
+        Put(dc, fontSmall, Dim, "Sea Power Mod Loader", pad + nameW, y + S(1), w - 2 * pad - S(70) - nameW, S(Layout.FullHeader), Native.DT_END_ELLIPSIS);
+        Put(dc, fontText, Dim, Progress.Clock(s.Elapsed), pad, y, w - 2 * pad, S(Layout.FullHeader), Native.DT_RIGHT);
+        y += S(Layout.FullHeader + Layout.StepGap);
 
-        Put(dc, fontText, Text, s.Phase, pad, y, w - 2 * pad, S(22), Native.DT_END_ELLIPSIS);
-        y += S(22);
-
-        DrawBar(dc, w, s, scale, fontSmall, y);
-        y += S(22);
-
-        int rowH = S(19);
-        // A preparation DLL's line sits in the top row while the list has not filled it yet.
-        string preparing = LoadingWindow.PreparationStatus;
-        if (!string.IsNullOrEmpty(preparing) && s.Recent.Count < Layout.Rows)
-            Put(dc, fontText, Dim, preparing, pad, y, w - 2 * pad, rowH, Native.DT_END_ELLIPSIS);
-        for (int i = 0; i < Layout.Rows; i++)
+        for (int i = 0; i < Progress.Steps.Length; i++)
         {
-            int idx = i - (Layout.Rows - s.Recent.Count);
-            if (idx >= 0)
-                DrawRow(dc, w, s.Recent[idx], scale, fontText, fontSmall, y);
+            if (i == s.Step)        // the step the start is in takes all the room the others leave
+            {
+                int boxH = h - y - (Progress.Steps.Length - 1 - i) * rowH - S(2 * Layout.StepGap);
+                DrawStep(dc, pad, y, w - 2 * pad, boxH, s, scale, fontText, fontSmall);
+                y += boxH + S(Layout.StepGap);
+                continue;
+            }
+            bool past = i < s.Step;
+            if (past)
+                CheckMark(dc, pad + S(2), y + rowH / 2, scale);
+            Put(dc, fontText, past ? Text : Dim, Progress.Steps[i], pad + S(24), y, w - 2 * pad - S(24 + 70), rowH, Native.DT_END_ELLIPSIS);
+            string right = past ? Seconds(s.StepSeconds[i]) : i == s.Step + 1 ? "next" : "";
+            Put(dc, fontSmall, Dim, right, pad, y, w - 2 * pad, rowH, Native.DT_RIGHT);
             y += rowH;
+            if (i == s.Step - 1)
+                y += S(Layout.StepGap / 2);
         }
-        y += S(8);
-
-        (string foot, uint footColor) = Foot(s);
-        Put(dc, fontSmall, footColor, foot, pad, y, w - 2 * pad, S(20), Native.DT_END_ELLIPSIS);
     }
 
-    // A fill when the number of mods is known, else a block that travels.
-    private static void DrawBar(IntPtr dc, int w, Progress.Snapshot s, float scale, IntPtr fontSmall, int y)
+    // The step the start is in: its name, how far it is, a bar, what happens now and, while mods start, the last ones.
+    private static void DrawStep(IntPtr dc, int x, int y, int w, int h, Progress.Snapshot s, float scale, IntPtr fontText, IntPtr fontSmall)
     {
         int S(int v) => (int)Math.Round(v * scale);
-        int pad = S(10), barW = w - 2 * pad - S(60), barH = S(4), barY = y + (S(18) - barH) / 2;
-        Fill(dc, pad, barY, barW, barH, Track);
-        if (s.Total > 0)
-        {
-            int fill = (int)(barW * Math.Min(1.0, s.Handled / (double)s.Total));
-            Fill(dc, pad, barY, fill, barH, Accent);
-            Put(dc, fontSmall, Dim, s.Handled + " / " + s.Total, pad + barW + S(8), y, S(52), S(18), Native.DT_RIGHT);
-            return;
-        }
-        int block = barW / 5, x = (int)(((s.Elapsed * 0.6) % 1.0) * (barW - block));
-        Fill(dc, pad + x, barY, block, barH, Accent);
+        Fill(dc, x, y, w, h, StepBack);
+        Fill(dc, x, y, S(3), h, Accent);
+        int pad = S(Layout.StepPad), left = x + pad, inner = w - 2 * pad;
+        y += S(Layout.StepPad - 2);
+        bool starting = s.Step == Progress.StartingMods;
+        double share = s.Done ? 1 : starting && s.Total > 0 ? s.Handled / (double)s.Total : s.Searching ? s.SearchShare : -1;
+        string right = starting && s.Total > 0 ? s.Handled + " of " + s.Total : s.Searching ? (int)(100 * Math.Min(1, share)) + " %" : Seconds(s.StepSeconds[s.Step]);
+        Put(dc, fontText, Text, s.Done ? "All mods started" : Progress.Steps[s.Step], left, y, inner - S(70), S(Layout.StepRow), Native.DT_END_ELLIPSIS);
+        Put(dc, fontText, Dim, right, left, y, inner, S(Layout.StepRow), Native.DT_RIGHT);
+        y += S(Layout.StepRow);
+        DrawBar(dc, left, y + S(4), inner, S(5), share, s.Elapsed);
+        y += S(Layout.BarRow);
+
+        (string text, uint color) = Detail(s);
+        int textH = DetailRoom(h, scale) - (starting ? S(Layout.ModRows * Layout.ModRow) : 0);
+        PutLines(dc, fontSmall, color, text, left, y, inner, textH);
+        y += textH;
+        for (int i = 0; starting && i < Math.Min(Layout.ModRows, s.Recent.Count); i++)
+            DrawRow(dc, left, inner, s.Recent[s.Recent.Count - Math.Min(Layout.ModRows, s.Recent.Count) + i], scale, fontText, fontSmall, y + i * S(Layout.ModRow));
     }
 
-    private static void DrawRow(IntPtr dc, int w, ModLine m, float scale, IntPtr fontText, IntPtr fontSmall, int y)
+    // What the box of the current step has left for its text and the mods under it.
+    private static int DetailRoom(int boxH, float scale)
     {
         int S(int v) => (int)Math.Round(v * scale);
-        int pad = S(10), rowH = S(19);
+        return boxH - S(Layout.StepPad - 2) - S(Layout.StepRow) - S(Layout.BarRow) - S(Layout.StepPad);
+    }
+
+    // A fill when the share is known (0 to 1), else a block that travels.
+    private static void DrawBar(IntPtr dc, int x, int y, int w, int h, double share, double elapsed)
+    {
+        Fill(dc, x, y, w, h, Track);
+        int block = w / 5;
+        if (share >= 0)
+            Fill(dc, x, y, (int)(w * Math.Min(1.0, share)), h, Accent);
+        else
+            Fill(dc, x + (int)((elapsed * 0.6 % 1.0) * (w - block)), y, block, h, Accent);
+    }
+
+    private static void CheckMark(IntPtr dc, int x, int y, float scale)
+    {
+        int S(int v) => (int)Math.Round(v * scale);
+        IntPtr pen = Native.CreatePen(0, Math.Max(1, S(2)), Green), old = Native.SelectObject(dc, pen);
+        Native.Polyline(dc, new[] { x, y, x + S(4), y + S(4), x + S(12), y - S(5) }, 3);
+        Native.SelectObject(dc, old);
+        Native.DeleteObject(pen);
+    }
+
+    private static string Seconds(double s) => s < 60 ? Math.Max(0, s).ToString("0") + " s" : Progress.Clock(s);
+
+    // The line of the current step, with what a preparation DLL reports under it.
+    private static (string text, uint color) Detail(Progress.Snapshot s)
+    {
+        (string text, uint color) = Foot(s);
+        string preparing = LoadingWindow.PreparationStatus;
+        return (string.IsNullOrEmpty(preparing) || s.Step == Progress.StartingMods ? text : text + "\n" + preparing, color);
+    }
+
+    /// <summary>How many lines the current step's text needs (one to four).</summary>
+    internal static int DetailLines(IntPtr dc, Progress.Snapshot s, float scale, IntPtr fontSmall)
+    {
+        int inner = (int)((Layout.Width - 2 * Layout.FullPad - 2 * Layout.StepPad) * scale), line = Math.Max(1, Measure(dc, fontSmall, "X", inner));
+        return Math.Max(1, Math.Min(4, Measure(dc, fontSmall, Detail(s).text, inner) / line));
+    }
+
+    private static void DrawRow(IntPtr dc, int x, int w, ModLine m, float scale, IntPtr fontText, IntPtr fontSmall, int y)
+    {
+        int S(int v) => (int)Math.Round(v * scale);
+        int rowH = S(Layout.ModRow);
         (uint c, string mark) = Mark(m.State);
-        Put(dc, fontSmall, c, mark, pad, y, S(22), rowH, 0);
-        Put(dc, fontText, c == Dim ? Dim : Text, m.Name, pad + S(26), y, w - 2 * pad - S(26) - S(64), rowH, Native.DT_END_ELLIPSIS);
+        Put(dc, fontSmall, c, mark, x, y, S(22), rowH, 0);
+        Put(dc, fontText, c == Dim ? Dim : Text, m.Name, x + S(26), y, w - S(26) - S(64), rowH, Native.DT_END_ELLIPSIS);
         if (m.TookSeconds >= 0.5)
-            Put(dc, fontSmall, m.TookSeconds >= 5 ? Amber : Dim, m.TookSeconds.ToString("0.0") + " s", pad, y, w - 2 * pad, rowH, Native.DT_RIGHT);
+            Put(dc, fontSmall, m.TookSeconds >= 5 ? Amber : Dim, m.TookSeconds.ToString("0.0") + " s", x, y, w, rowH, Native.DT_RIGHT);
     }
 
     private static (uint color, string mark) Mark(PluginState state) => state switch
@@ -568,15 +689,19 @@ internal sealed class Overlay
     internal static (string text, uint color) Foot(Progress.Snapshot s)
     {
         if (s.Done)
-            return ("All mods started.", Green);
+            return (s.ReadyLine, Green);
         if (s.Current != null)    // Keel says which mod it starts before each start, so the slow mod is named while it is slow
-            return ("Starting " + s.CurrentIndex + "/" + s.Total + ": " + Shorten(s.Current, 42) + (s.CurrentFor >= 1 ? "  -  " + s.CurrentFor.ToString("0") + " s" : ""),
+            return ("Starting " + s.CurrentIndex + "/" + s.Total + ": " + s.Current + (s.CurrentFor >= 1 ? "  -  " + s.CurrentFor.ToString("0") + " s" : ""),
                     s.CurrentFor >= 5 ? Amber : Text);
         if (s.WaitingFor != null)
             return ("Waiting for your answer: " + s.WaitingFor, Amber);
+        if (s.Searching && s.Idle < 10)
+            return (s.LastEvent, Text);
+        if (s.Step == 0 && string.IsNullOrEmpty(s.LastEvent))
+            return ("The game is opening and loads its own files.", Text);
         if (s.Idle >= 2.5)
-            return ("Still loading  -  " + s.Idle.ToString("0") + " s since the last message" + (string.IsNullOrEmpty(s.LastEvent) ? "" : ": " + Shorten(s.LastEvent, 34)), Amber);
-        return ("Click to hide.", Dim);
+            return ("Still loading  -  " + s.Idle.ToString("0") + " s since the last message" + (string.IsNullOrEmpty(s.LastEvent) ? "" : ": " + s.LastEvent), Amber);
+        return (s.Phase, Dim);
     }
 
     /// <summary>The summary card: what Keel did, how long the game took, what to look at. <paramref name="alert"/>: a crash note, or null.</summary>
@@ -598,8 +723,6 @@ internal sealed class Overlay
         Put(dc, fontSmall, Dim, Layout.Credit, pad, y, S(Layout.CreditWidth), lineH, Native.DT_END_ELLIPSIS);
     }
 
-    private static string Shorten(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1) + "...";
-
     private static void Fill(IntPtr dc, int x, int y, int w, int h, uint rgb)
     {
         if (w <= 0 || h <= 0) return;
@@ -607,6 +730,29 @@ internal sealed class Overlay
         IntPtr brush = Native.CreateSolidBrush(rgb);
         Native.FillRect(dc, ref r, brush);
         Native.DeleteObject(brush);
+    }
+
+    private const uint Lines = Native.DT_WORDBREAK | Native.DT_EDITCONTROL | Native.DT_NOPREFIX;
+
+    /// <summary>The height the text needs in this width, broken into lines.</summary>
+    private static int Measure(IntPtr dc, IntPtr font, string text, int w) => Size(dc, font, text, w).Bottom;
+
+    private static Native.RECT Size(IntPtr dc, IntPtr font, string text, int w)
+    {
+        IntPtr old = Native.SelectObject(dc, font);
+        var r = new Native.RECT { Right = w };
+        Native.DrawTextW(dc, text, text.Length, ref r, Lines | Native.DT_CALCRECT);
+        Native.SelectObject(dc, old);
+        return r;
+    }
+
+    private static void PutLines(IntPtr dc, IntPtr font, uint color, string text, int x, int y, int w, int h)
+    {
+        IntPtr old = Native.SelectObject(dc, font);
+        Native.SetTextColor(dc, color);
+        var r = new Native.RECT { Left = x, Top = y, Right = x + w, Bottom = y + h };
+        Native.DrawTextW(dc, text, text.Length, ref r, Lines | Native.DT_END_ELLIPSIS);
+        Native.SelectObject(dc, old);
     }
 
     private static void Put(IntPtr dc, IntPtr font, uint color, string text, int x, int y, int w, int h, uint flags)

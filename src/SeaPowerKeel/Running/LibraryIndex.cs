@@ -91,7 +91,7 @@ internal sealed class LibraryIndex
     {
         try
         {
-            return Directory.GetFiles(folder.Path, "*.dll", SearchOption.AllDirectories);
+            return ModFiles.Shared.Dlls(folder.Path);
         }
         catch (Exception)
         {

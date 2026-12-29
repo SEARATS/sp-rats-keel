@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <Compile Include="..\SeaPowerKeel\KeelNames.cs" Link="KeelNames.cs" />
+    <Compile Include="..\SeaPowerKeel\UI\KeelFont.cs" Link="KeelFont.cs" />
     <Compile Include="..\SeaPowerKeel\Startup\GameStart.cs" Link="GameStart.cs" />
     <Compile Include="..\SeaPowerKeel\Crash\CrashText.cs" Link="CrashText.cs" />
     <Compile Include="..\SeaPowerKeel\Crash\CrashJson.cs" Link="CrashJson.cs" />
