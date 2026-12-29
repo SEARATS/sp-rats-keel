@@ -70,8 +70,23 @@ internal static class KeelParts
         }
     }
 
-    internal static void AddReport(Func<string> section) => reports.Add(section);
-    internal static void AddOptions(Action<IOptionsRows> rows) => options.Add(rows);
+    // A report may be requested every frame. Queuing registrations from its own callbacks would grow the list each time.
+    private static bool readingReports, buildingOptions;
+
+    internal static void AddReport(Func<string> section)
+    {
+        if (readingReports)
+            throw new InvalidOperationException("Cannot add report sections while building the report.");
+        reports.Add(section);
+    }
+
+    internal static void AddOptions(Action<IOptionsRows> rows)
+    {
+        if (buildingOptions)
+            throw new InvalidOperationException("Cannot add Options callbacks while building the page.");
+        options.Add(rows);
+    }
+
     internal static void AddUpdate(Action update) => updates.Add(update);
 
     /// <summary>Every frame.</summary>
@@ -94,16 +109,26 @@ internal static class KeelParts
     /// <summary>The parts' rows, at the end of Keel's Options tab.</summary>
     internal static void OptionRows(IOptionsRows rows)
     {
-        foreach (Action<IOptionsRows> add in options)
+        if (buildingOptions)
+            return;
+        buildingOptions = true;
+        try
         {
-            try
+            foreach (Action<IOptionsRows> add in options)
             {
-                add(rows);
+                try
+                {
+                    add(rows);
+                }
+                catch (Exception ex)
+                {
+                    Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
+                }
             }
-            catch (Exception ex)
-            {
-                Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
-            }
+        }
+        finally
+        {
+            buildingOptions = false;
         }
     }
 
@@ -114,8 +139,18 @@ internal static class KeelParts
             text.AppendLine().AppendLine("Keel's parts");
         foreach (PartManifest part in parts)
             text.AppendLine($"    {part.Id} {part.Version}: {part.Problem ?? (part.Running ? "on" : "starts at the main menu")}");
-        foreach (Func<string> section in reports)
-            text.AppendLine().AppendLine(Read(section).Trim().Replace("\r\n", "\n").Replace("\n", Environment.NewLine));
+        if (readingReports)
+            return text.ToString();
+        readingReports = true;
+        try
+        {
+            foreach (Func<string> section in reports)
+                text.AppendLine().AppendLine(Read(section));
+        }
+        finally
+        {
+            readingReports = false;
+        }
         return text.ToString();
     }
 
@@ -123,7 +158,8 @@ internal static class KeelParts
     {
         try
         {
-            return section();
+            string value = section() ?? throw new InvalidOperationException("the section returned null");
+            return value.Trim().Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
         }
         catch (Exception ex)
         {

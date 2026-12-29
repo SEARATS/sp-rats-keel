@@ -99,6 +99,50 @@ public class KeelPartsTests
         Assert.DoesNotContain("Failed report", report);
     }
 
+    [Fact]
+    public void A_null_report_section_does_not_hide_the_next_one()
+    {
+        using var folder = new TempFolder();
+        KeelParts.Find(folder.Path);
+        KeelParts.AddReport(() => null);
+        KeelParts.AddReport(() => "Later section");
+        string report = KeelParts.ReportText();
+
+        Assert.Contains("section returned null", report);
+        Assert.Contains("Later section", report);
+    }
+
+    [Fact]
+    public void Building_the_report_and_options_cannot_multiply_callbacks()
+    {
+        using var folder = new TempFolder();
+        KeelParts.Find(folder.Path);
+        int rows = 0;
+        KeelParts.AddReport(() =>
+        {
+            KeelParts.AddReport(() => "Unwanted duplicate");
+            return "Adding";
+        });
+        KeelParts.AddReport(() => "Later section");
+        KeelParts.AddOptions(_ => KeelParts.AddOptions(_ => rows += 100));
+        KeelParts.AddOptions(_ => rows++);
+
+        for (int i = 0; i < 3; i++)
+        {
+            string report = KeelParts.ReportText();
+            Assert.Contains("Cannot add report sections", report);
+            Assert.Contains("Later section", report);
+            Assert.DoesNotContain("Unwanted duplicate", report);
+            KeelParts.OptionRows(null);
+        }
+        Assert.Equal(3, rows);
+        KeelParts.AddReport(() => "Registered afterwards");
+        KeelParts.AddOptions(_ => rows++);
+        Assert.Contains("Registered afterwards", KeelParts.ReportText());
+        KeelParts.OptionRows(null);
+        Assert.Equal(5, rows);
+    }
+
     private sealed class NoPart { }
 
     private static void Put(TempFolder folder, string file, string id, string type, params string[] more)

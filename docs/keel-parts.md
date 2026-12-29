@@ -83,6 +83,9 @@ The build writes it next to the DLL (`SeaPowerKeel.MyPart.part.ini`) from the pr
 ## Callbacks
 
 - Keel keeps the callbacks registered in `Start` only when it succeeds. A failed part must clean up its own objects and patches.
+- Register report sections and Options callbacks in `Start` or later, outside the corresponding report or Options pass.
+  Adding another section while writing the report, or another Options callback while building the page, fails that callback.
+- Return a string from every report section. An exception or a null result produces a diagnostic in that section.
 
 ## When a part does not start
 
