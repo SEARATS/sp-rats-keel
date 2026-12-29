@@ -227,6 +227,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
         reportPath = Path.Combine(Paths.BepInExRootPath, KeelNames.ReportFile);
         Loading.LoadingWindow.Start(config, log);      // first, so it opens before the slow steps that follow (see docs/loading-window.md)
+        // Early parts start before the loading window exists.
+        Window?.SetPartsOff(KeelParts.PartsOff);
         // The stub already logged these; here they only reach the report.
         if (AppDomain.CurrentDomain.GetData(KeelNames.PreloaderNotesSlot) is string[] preloaders)
             notes.AddRange(preloaders);
@@ -440,7 +442,10 @@ internal sealed partial class KeelHost : MonoBehaviour
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
         if (KeelParts.Start(PartMoment.MainMenu, config, Warn))
+        {
+            Window?.SetPartsOff(KeelParts.PartsOff);
             WriteReport();
+        }
         string options = KeelOptions.Install(config);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");

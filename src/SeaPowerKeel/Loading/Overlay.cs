@@ -418,7 +418,10 @@ internal sealed class Overlay
             Native.StretchBlt(mem, 0, 0, w, h, snapDc, 0, 0, snapW, snapH, Native.SRCCOPY);
         }
         else
-            DrawSummary(mem, w, h, summary ?? progress.Take(0), scale, fontSmall, LoadingWindow.Alert);
+        {
+            summary = progress.RefreshSummary(summary);
+            DrawSummary(mem, w, h, summary, scale, fontSmall, LoadingWindow.Alert);
+        }
         Native.BitBlt(dc, 0, 0, w, h, mem, 0, 0, Native.SRCCOPY);
         Native.SelectObject(mem, old);
         Native.DeleteObject(bmp);

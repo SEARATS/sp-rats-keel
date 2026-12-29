@@ -156,6 +156,32 @@ public class KeelPartsTests
         Assert.Contains("no sound here", KeelParts.ReportText());
     }
 
+    [Theory]
+    [InlineData("before-mods", 1)]
+    [InlineData("main-menu", 0)]
+    public void The_card_counts_failures_and_blocked_parts_but_not_pending_or_healthy_parts(string phase, int early)
+    {
+        using var folder = new TempFolder();
+        Put(folder, "A", "throws", nameof(Throws), "Start=" + phase);
+        Put(folder, "B", "second", nameof(Second), "Start=main-menu", "Requires=throws");
+        Put(folder, "C", "menu", nameof(Menu), "Start=main-menu");
+        var warnings = new List<string>();
+        KeelParts.Find(folder.Path);
+        Assert.Equal(0, KeelParts.PartsOff);
+        KeelParts.Start(PartMoment.BeforeMods, null, warnings.Add);
+        Assert.Equal(early, KeelParts.PartsOff);
+        KeelParts.Start(PartMoment.MainMenu, null, warnings.Add);
+        Assert.Equal(2, KeelParts.PartsOff);
+        Assert.Equal(warnings.Count, KeelParts.PartsOff);
+        Assert.Contains("menu 1.0.0: on", KeelParts.ReportText());
+
+        using var next = new TempFolder();
+        Put(next, "A", "first", nameof(First));
+        KeelParts.Find(next.Path);
+        KeelParts.Start(PartMoment.BeforeMods, null, warnings.Add);
+        Assert.Equal(0, KeelParts.PartsOff);
+    }
+
     private sealed class NoPart { }
 
     private static void Put(TempFolder folder, string file, string id, string type, params string[] more)

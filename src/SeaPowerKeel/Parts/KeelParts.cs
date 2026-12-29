@@ -25,6 +25,9 @@ internal static class KeelParts
     internal static readonly Version ContractVersion = Version.Parse(
         typeof(IKeelPart).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion);
 
+    /// <summary>Same failures and blocked dependencies as the report. A part waiting for the menu has no problem yet.</summary>
+    internal static int PartsOff => parts.Count(p => p.Problem != null);
+
     /// <summary>Reads the manifests in Keel's folder. Nothing of a part runs yet.</summary>
     internal static void Find(string folder)
     {
