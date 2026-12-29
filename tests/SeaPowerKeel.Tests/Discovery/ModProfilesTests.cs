@@ -9,6 +9,15 @@ namespace SeaPowerKeel.Tests.Discovery;
 
 public class ModProfilesTests
 {
+    [Fact]
+    public void Keep_only_the_actual_loader_on()
+    {
+        const string path = "steamapps/workshop/content/1286220/3835527459/SeaPowerKeel.dll";
+        Assert.False(ModProfiles.IsLoader(path, ("content", false, 0)));
+        Assert.True(ModProfiles.IsLoader(path, ("", false, 3835527459)));
+        Assert.True(ModProfiles.IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("Local", false, 0)));
+    }
+
     private static readonly string[] Settings =
     {
         "[Options]", "Volume=1",

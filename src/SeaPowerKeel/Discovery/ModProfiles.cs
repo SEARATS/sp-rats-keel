@@ -17,6 +17,12 @@ internal static class ModProfiles
     /// <summary>The section of a profile is this and its name.</summary>
     internal const string Prefix = "LoadOrderProfile_";
 
+    internal static bool IsLoader(string path, (string Dir, bool On, ulong Id) mod)
+    {
+        string folder = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path));
+        return mod.Id != 0 ? folder == mod.Id.ToString() : string.Equals(folder, mod.Dir, StringComparison.Ordinal);
+    }
+
     /// <summary>The saved profiles in <paramref name="settings"/> (the lines of usersettings.ini), by name as the game lists them.</summary>
     internal static List<(string Name, List<(string Dir, bool On, ulong Id)> Mods)> Read(IList<string> settings) =>
         settings.Select(line => line.Trim())
