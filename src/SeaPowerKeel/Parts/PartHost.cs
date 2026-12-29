@@ -14,7 +14,35 @@ internal sealed class PartHost : IKeelHost, IKeelLog, IGameState, IKeelSettings,
 
     private readonly ConfigFile config;
 
-    public PartHost(ConfigFile config) => this.config = config;
+    private List<Action> pending = new();
+    private bool running;
+
+    private PartHost(ConfigFile config) => this.config = config;
+
+    // A part can keep its host. Publish its callbacks only on success, and ignore later additions from a failed start.
+    internal static void Start(IKeelPart part, ConfigFile config)
+    {
+        var host = new PartHost(config);
+        try
+        {
+            part.Start(host);
+            foreach (Action register in host.pending)
+                register();
+            host.running = true;
+        }
+        finally
+        {
+            host.pending = null;
+        }
+    }
+
+    private void Register(Action add)
+    {
+        if (running)
+            add();
+        else
+            pending?.Add(add);
+    }
 
     public Version Contract => KeelParts.ContractVersion;
     public IKeelLog Log => this;
@@ -22,9 +50,9 @@ internal sealed class PartHost : IKeelHost, IKeelLog, IGameState, IKeelSettings,
     public IKeelSettings Settings => this;
     public IKeelMods Mods => this;
 
-    public void AddReport(Func<string> section) => KeelParts.AddReport(section);
-    public void AddOptions(Action<IOptionsRows> rows) => KeelParts.AddOptions(rows);
-    public void EveryFrame(Action update) => KeelParts.AddUpdate(update);
+    public void AddReport(Func<string> section) => Register(() => KeelParts.AddReport(section));
+    public void AddOptions(Action<IOptionsRows> rows) => Register(() => KeelParts.AddOptions(rows));
+    public void EveryFrame(Action update) => Register(() => KeelParts.AddUpdate(update));
     public IDisposable Activity(string what) => Keel.TrackActivity(new ActivityContext(Owner, ActivityKind.Other, what));
 
     void IKeelLog.Info(string text) => Keel.Log.LogInfo(text);

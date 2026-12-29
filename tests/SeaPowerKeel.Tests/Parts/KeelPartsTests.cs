@@ -32,6 +32,73 @@ public class KeelPartsTests
         public override void Start(IKeelHost host) => throw new InvalidOperationException("no sound here.");
     }
 
+    private sealed class Registers : FakePart
+    {
+        internal static IKeelHost Kept;
+        internal static readonly List<string> Calls = new();
+        public override string Id => "registers";
+
+        public override void Start(IKeelHost host)
+        {
+            Kept = host;
+            host.EveryFrame(() => Calls.Add("frame"));
+            host.AddOptions(_ => Calls.Add("options"));
+            host.AddReport(() => "Healthy report");
+        }
+    }
+
+    private sealed class FailsAfterRegistering : FakePart
+    {
+        internal static IKeelHost Kept;
+        public override string Id => "failed";
+
+        public override void Start(IKeelHost host)
+        {
+            Kept = host;
+            Register(host);
+            throw new InvalidOperationException("after registration");
+        }
+
+        internal static void Register(IKeelHost host)
+        {
+            host.EveryFrame(() => Registers.Calls.Add("failed frame"));
+            host.AddOptions(_ => Registers.Calls.Add("failed options"));
+            host.AddReport(() => "Failed report");
+        }
+    }
+
+    [Theory]
+    [InlineData("before-mods")]
+    [InlineData("main-menu")]
+    public void A_failed_part_cannot_leave_callbacks_or_add_them_later(string phase)
+    {
+        using var folder = new TempFolder();
+        Put(folder, "A", "failed", nameof(FailsAfterRegistering), "Start=" + phase);
+        Put(folder, "B", "second", nameof(Second), "Requires=failed", "Start=" + phase);
+        Put(folder, "C", "registers", nameof(Registers), "Start=" + phase);
+        Registers.Calls.Clear();
+        started.Clear();
+        var warnings = new List<string>();
+
+        KeelParts.Find(folder.Path);
+        KeelParts.Start(PartMoment.BeforeMods, null, warnings.Add);
+        KeelParts.Start(PartMoment.MainMenu, null, warnings.Add);
+        FailsAfterRegistering.Register(FailsAfterRegistering.Kept);
+        Registers.Kept.AddReport(() => "Added later");
+        KeelParts.Update();
+        KeelParts.Update();
+        KeelParts.OptionRows(null);
+        string report = KeelParts.ReportText();
+
+        Assert.Equal(2, warnings.Count);
+        Assert.Contains(warnings, line => line.Contains("needs failed, which did not start"));
+        Assert.Empty(started);
+        Assert.Equal(new[] { "frame", "frame", "options" }, Registers.Calls);
+        Assert.Contains("Healthy report", report);
+        Assert.Contains("Added later", report);
+        Assert.DoesNotContain("Failed report", report);
+    }
+
     private sealed class NoPart { }
 
     private static void Put(TempFolder folder, string file, string id, string type, params string[] more)
@@ -77,6 +144,8 @@ public class KeelPartsTests
     [Fact]
     public void Every_section_of_the_report_stands_on_its_own_and_a_failing_one_costs_no_other()
     {
+        using var folder = new TempFolder();
+        KeelParts.Find(folder.Path);
         KeelParts.AddReport(() => "One\n    on");
         KeelParts.AddReport(() => throw new InvalidOperationException("no facts"));
         KeelParts.AddReport(() => "Two\r\n    off\r\n");

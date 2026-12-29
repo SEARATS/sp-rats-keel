@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using BepInEx.Configuration;
 using SeaPowerKeel.Checks;
 using SeaPowerKeel.Contract;
 
@@ -25,10 +26,16 @@ internal static class KeelParts
         typeof(IKeelPart).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion);
 
     /// <summary>Reads the manifests in Keel's folder. Nothing of a part runs yet.</summary>
-    internal static void Find(string folder) => parts = PartOrder.Of(PartManifest.In(folder), ContractVersion);
+    internal static void Find(string folder)
+    {
+        parts = PartOrder.Of(PartManifest.In(folder), ContractVersion);
+        reports.Clear();
+        options.Clear();
+        updates.Clear();
+    }
 
     /// <summary>Starts the parts of this moment, each after the ones it requires. Every one that does not start goes to <paramref name="warn"/>.</summary>
-    internal static void Start(PartMoment moment, IKeelHost host, Action<string> warn)
+    internal static void Start(PartMoment moment, ConfigFile config, Action<string> warn)
     {
         foreach (PartManifest part in parts.Where(p => p.Start == moment))
         {
@@ -36,7 +43,7 @@ internal static class KeelParts
             if (failed != null)
                 part.Problem ??= $"it needs {failed.Id}, which did not start";
             if (part.Problem == null)
-                Start(part, host);
+                Start(part, config);
             if (part.Problem != null)
                 warn($"Keel's part {part.Id} is off: {part.Problem}.");
         }
@@ -44,7 +51,7 @@ internal static class KeelParts
 
     private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private static void Start(PartManifest manifest, IKeelHost host)
+    private static void Start(PartManifest manifest, ConfigFile config)
     {
         try
         {
@@ -53,7 +60,7 @@ internal static class KeelParts
                 throw new InvalidCastException($"{manifest.Type} is no IKeelPart");
             if (!SameId(part.Id, manifest.Id) || part.Version != manifest.Version)
                 throw new InvalidDataException($"the manifest says {manifest.Id} {manifest.Version}, the DLL {part.Id} {part.Version}");
-            part.Start(host);
+            PartHost.Start(part, config);
             manifest.Running = true;
         }
         catch (Exception ex)
