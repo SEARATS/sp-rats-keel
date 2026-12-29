@@ -25,9 +25,13 @@ internal sealed partial class KeelHost
 
     private void LookForMissingMods()
     {
+        foreach (MissingMod previous in missingMods.Where(m => !m.Stops))
+            notes.Remove(MissingModsText.Note(previous));
         missingMods = MissingMods.Find(liveFolders, Keel.Plugins, Chainloader.PluginInfos.Keys,
             // A local copy of Keel has no Workshop id.
             f => RequiredItems.InInfoIni(string.Join("\n", f.InfoLines)).Where(i => i.PluginId != Keel.Guid && i.WorkshopId != KeelNames.KeelWorkshopId && !KeelNames.OtherLoaders.Contains(i.WorkshopId)));
+        // A code dependency already appears as a mod problem. Data requirements otherwise have no count.
+        Window?.SetUnmetItems(missingMods.Count(m => !m.Stops));
         foreach (MissingMod m in missingMods)
         {
             log.LogWarning($"Required mod {(m.TooOld ? $"too old ({m.Here}, needed {m.Wanted})" : "missing")}: {m.Item.Name} (Workshop {m.Item.WorkshopId}), needed by {string.Join(", ", m.NeededBy)}.");

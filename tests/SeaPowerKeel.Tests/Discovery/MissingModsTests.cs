@@ -128,6 +128,34 @@ public class MissingModsTests
     }
 
     [Fact]
+    public void Data_requirements_keep_the_card_amber_until_cleared()
+    {
+        var progress = new SeaPowerKeel.Loading.Progress(() => 1);
+        var before = progress.RefreshSummary(null);
+        Assert.False(before.HasProblems);
+        progress.SetUnmetItems(2);
+        var pending = progress.RefreshSummary(before);
+        Assert.True(pending.HasProblems);
+        Assert.Contains("2 unmet requirements", pending.SummaryLine(null));
+        Assert.Equal(progress.Take(0).SummaryLine(null), pending.SummaryLine(null));
+        Assert.StartsWith("Restart", pending.SummaryLine("Restart"));
+        Assert.Same(pending, progress.RefreshSummary(pending));
+        progress.SetUnmetItems(0);
+        Assert.False(progress.RefreshSummary(pending).HasProblems);
+    }
+
+    [Fact]
+    public void Same_title_items_have_distinct_notes_and_prompts()
+    {
+        var a = new MissingMod { Item = new RequiredItem { Name = "Library", WorkshopId = 11 } };
+        var b = new MissingMod { Item = new RequiredItem { Name = "Library", WorkshopId = 12 } };
+        Assert.NotEqual(MissingModsText.Note(a), MissingModsText.Note(b));
+        string text = MissingModsText.Question(new[] { a, b });
+        Assert.Contains("Library (11)", text);
+        Assert.Contains("Library (12)", text);
+    }
+
+    [Fact]
     public void An_item_that_arrived_is_on_and_above_the_others()
     {
         var list = new List<(string Dir, bool On, ulong Id)> { ("a", true, 1), ("b", false, 2), ("local", false, 0) };

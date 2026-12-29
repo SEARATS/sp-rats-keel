@@ -32,7 +32,7 @@ internal sealed class Progress
     private string lastEventText = "";
     private bool done;
     private string keelVersion = "";
-    private int orderWarnings, standingDown, partsOff;
+    private int orderWarnings, standingDown, partsOff, unmetItems;
     private double keelMs, doneElapsed, slowestSeconds;
     private string slowestName = "";
     private int startIndex;                       // the step Keel is in (Starting)
@@ -58,9 +58,9 @@ internal sealed class Progress
         public bool Done;
         // what the summary shows once every mod has started
         public string KeelVersion, SlowestName;
-        public int Running, WithErrors, Skipped, NotStarted, OrderWarnings, StandingDown, PartsOff;
+        public int Running, WithErrors, Skipped, NotStarted, OrderWarnings, StandingDown, PartsOff, UnmetItems;
         /// <summary>Something for the player to look at: the card's line is amber.</summary>
-        public bool HasProblems => WithErrors + NotStarted + OrderWarnings + StandingDown + PartsOff > 0;
+        public bool HasProblems => WithErrors + NotStarted + OrderWarnings + StandingDown + PartsOff + UnmetItems > 0;
 
         // The summary card's lines, the same on the loading window's card and the game-drawn one.
         public string Title => "KEEL" + (string.IsNullOrEmpty(KeelVersion) ? "" : " " + KeelVersion);
@@ -74,6 +74,7 @@ internal sealed class Progress
             if (errors > 0) several.Add(errors == 1 ? "1 mod problem" : $"{errors} mod problems");
             if (StandingDown > 0) several.Add($"{StandingDown} standing down");
             if (OrderWarnings > 0) several.Add(OrderWarnings == 1 ? "1 load order warning" : $"{OrderWarnings} load order warnings");
+            if (UnmetItems > 0) several.Add(UnmetItems == 1 ? "1 unmet requirement" : $"{UnmetItems} unmet requirements");
             if (PartsOff > 0)
             {
                 // The card has one short line. Keep the part count visible when several kinds of warnings compete.
@@ -86,6 +87,7 @@ internal sealed class Progress
             if (errors > 0) return $"{errors} {(errors == 1 ? "mod has" : "mods have")} problems - click for the report";
             if (StandingDown > 0) return $"{StandingDown} {(StandingDown == 1 ? "mod is" : "mods are")} standing down - click for the report";
             if (OrderWarnings > 0) return $"Load order warnings ({OrderWarnings}) - click for the report";
+            if (UnmetItems > 0) return several[0] + " - click for the report";
             return "No problems  -  click for the report";
         }
         public double KeelSeconds, DoneElapsed, SlowestSeconds;
@@ -109,7 +111,7 @@ internal sealed class Progress
                 Loading = now - answering - (waitingFor != null ? now - askedAt : 0), WaitingFor = waitingFor,
                 LastEvent = lastEventText, Done = done, KeelVersion = keelVersion, SlowestName = slowestName,
                 Running = running - standingDown, WithErrors = mods.Count(m => m.State == PluginState.RunningWithErrors), Skipped = skipped,
-                NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings, StandingDown = standingDown, PartsOff = partsOff,
+                NotStarted = mods.Count - running - skipped, OrderWarnings = orderWarnings, StandingDown = standingDown, PartsOff = partsOff, UnmetItems = unmetItems,
                 KeelSeconds = keelMs / 1000.0, DoneElapsed = doneElapsed, SlowestSeconds = slowestSeconds, Current = current,
                 CurrentFor = current != null ? now - currentSince : 0, CurrentIndex = startIndex, SinceDone = done ? now - doneAt : 0,
             };
@@ -119,13 +121,16 @@ internal sealed class Progress
         }
     }
 
+    public void SetUnmetItems(int count) { lock (gate) unmetItems = count; }
+
     public void SetPartsOff(int count) { lock (gate) partsOff = count; }
 
     // The native card can outlive the menu phase. Reuse its snapshot between changes.
     public Snapshot RefreshSummary(Snapshot previous)
     {
         lock (gate)
-            return previous?.PartsOff == partsOff ? previous : Take(0);
+            return previous?.PartsOff == partsOff && previous.UnmetItems == unmetItems &&
+                previous.OrderWarnings == orderWarnings && previous.StandingDown == standingDown ? previous : Take(0);
     }
 
     public void SetOrderWarnings(int count) { lock (gate) orderWarnings = count; }

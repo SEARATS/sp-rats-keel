@@ -15,8 +15,9 @@ internal static class MissingModsText
         var lines = new List<string> { Title(missing), "" };
         foreach (MissingMod m in missing.Take(MostItems))
         {
+            string label = missing.Count(other => other.Item.Name == m.Item.Name) > 1 ? $"{m.Item.Name} ({m.Item.WorkshopId})" : m.Item.Name;
             lines.Add(missing.Count == 1 ? "Needed by:  " + Names(m.NeededBy)
-                : $"{m.Item.Name}{(m.TooOld ? $" {m.Here}, too old" : "")}  -  {(m.TooOld ? $"{m.Wanted} " : "")}needed by {Names(m.NeededBy)}");
+                : $"{label}{(m.TooOld ? $" {m.Here}, too old" : "")}  -  {(m.TooOld ? $"{m.Wanted} " : "")}needed by {Names(m.NeededBy)}");
             if (m.TooOld && missing.Count == 1)
                 lines.Add($"Version:  {m.Here} is here, {m.Wanted} is needed");
         }
@@ -55,7 +56,7 @@ internal static class MissingModsText
         "Keel could not get it from the Steam Workshop\n\n" + string.Join("\n", failed.Select(g => $"{g.Name}:  {g.Text}"));
 
     /// <summary>For the report, about a mod without code: one with code says it in its own row.</summary>
-    public static string Note(MissingMod m) => $"{Names(m.NeededBy)}: needs {m.Item.Name}, which is not installed or switched off in the mod list.";
+    public static string Note(MissingMod m) => $"{Names(m.NeededBy)}: needs {m.Item.Name} (Workshop {m.Item.WorkshopId}), which is not installed or switched off in the mod list.";
 
     private static string Names(ICollection<string> names) =>
         string.Join(", ", names.Take(MostNames)) + (names.Count > MostNames ? $" and {names.Count - MostNames} more" : "");
