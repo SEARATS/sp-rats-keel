@@ -48,6 +48,27 @@ public class ItemGetTests
     }
 
     [Fact]
+    public void An_immediate_result_notifies_the_open_menu()
+    {
+        steam.There = true;
+        int seen = ItemGet.News;
+        ItemGet get = Start();
+        Assert.True(ItemGet.News > seen);
+        Assert.Contains(get, ItemGet.Arrived());
+    }
+
+    [Fact]
+    public void One_failed_poll_does_not_hold_up_the_other_downloads()
+    {
+        steam.There = true;
+        ItemGet bad = Start(() => throw new InvalidOperationException("unreadable"));
+        ItemGet good = Start(() => true);
+        ItemGet.LookAtAll(1);
+        Assert.Equal("unreadable", bad.Problem);
+        Assert.True(good.Done);
+    }
+
+    [Fact]
     public void Offline_it_says_so_and_asks_nothing()
     {
         steam.Online = false;

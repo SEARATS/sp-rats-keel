@@ -79,6 +79,8 @@ internal sealed class ItemGet : IWorkshopDownload
         {
             get.Problem = ex.Message;
         }
+        // Already installed and offline results never enter the polling loop.
+        News++;
         return get;
     }
 
@@ -87,14 +89,28 @@ internal sealed class ItemGet : IWorkshopDownload
     {
         if (!Running)
             return false;
+        try
+        {
+            return Poll(now);
+        }
+        catch (Exception ex)
+        {
+            Problem = ex.Message;
+            return true;
+        }
+    }
+
+    private bool Poll(float now)
+    {
         int? before = percent;
         percent = steam.Percent(Id) ?? percent;
         if (percent != before)
             lastNews = now;
         // Steam calls the old version ready until it has looked for a new one.
-        if (steam.Ready(Id) && (changed == null || changed()))
+        bool ready = steam.Ready(Id);
+        if (ready && (changed == null || changed()))
             Done = true;
-        else if (steam.Ready(Id) && now - started > SecondsForUpdate)
+        else if (ready && now - started > SecondsForUpdate)
             Problem = "Steam has no newer version. Close the game and restart Steam, it then looks again";
         else if (now - lastNews > SecondsWithoutProgress)
             Problem = steam.Online ? "Steam does not answer. Its download page says why" : "Steam is offline";
