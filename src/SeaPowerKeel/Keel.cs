@@ -439,7 +439,8 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
-        KeelParts.Start(PartMoment.MainMenu, config, Warn);
+        if (KeelParts.Start(PartMoment.MainMenu, config, Warn))
+            WriteReport();
         string options = KeelOptions.Install(config);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");

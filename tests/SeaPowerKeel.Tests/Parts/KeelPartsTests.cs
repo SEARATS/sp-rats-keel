@@ -143,6 +143,19 @@ public class KeelPartsTests
         Assert.Equal(5, rows);
     }
 
+    [Fact]
+    public void Menu_phase_requests_a_report_even_if_its_only_part_failed()
+    {
+        using var folder = new TempFolder();
+        KeelParts.Find(folder.Path);
+        Assert.False(KeelParts.Start(PartMoment.MainMenu, null, _ => { }));
+        Put(folder, "A", "throws", nameof(Throws), "Start=main-menu");
+        KeelParts.Find(folder.Path);
+        Assert.Contains("starts at the main menu", KeelParts.ReportText());
+        Assert.True(KeelParts.Start(PartMoment.MainMenu, null, _ => { }));
+        Assert.Contains("no sound here", KeelParts.ReportText());
+    }
+
     private sealed class NoPart { }
 
     private static void Put(TempFolder folder, string file, string id, string type, params string[] more)

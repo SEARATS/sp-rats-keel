@@ -35,10 +35,13 @@ internal static class KeelParts
     }
 
     /// <summary>Starts the parts of this moment, each after the ones it requires. Every one that does not start goes to <paramref name="warn"/>.</summary>
-    internal static void Start(PartMoment moment, ConfigFile config, Action<string> warn)
+    /// <returns>Whether this phase had any parts to report, including failures.</returns>
+    internal static bool Start(PartMoment moment, ConfigFile config, Action<string> warn)
     {
+        bool any = false;
         foreach (PartManifest part in parts.Where(p => p.Start == moment))
         {
+            any = true;
             PartNeed failed = part.Requires.Find(n => !parts.Exists(p => p.Running && SameId(p.Id, n.Id)));
             if (failed != null)
                 part.Problem ??= $"it needs {failed.Id}, which did not start";
@@ -47,6 +50,7 @@ internal static class KeelParts
             if (part.Problem != null)
                 warn($"Keel's part {part.Id} is off: {part.Problem}.");
         }
+        return any;
     }
 
     private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
