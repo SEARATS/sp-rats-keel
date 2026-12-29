@@ -112,4 +112,36 @@ public class ModProfilesTests
         Assert.Empty(WhatsNew.Compare(without, new Dictionary<string, SeenMod> { ["11"] = Seen("1.0") }, new List<ModFolder>()));
         Assert.Equal(NewsKind.Updated, Assert.Single(WhatsNew.Compare(without, new Dictionary<string, SeenMod> { ["11"] = Seen("1.1") }, new List<ModFolder>())).Kind);
     }
+    [Fact]
+    public void The_start_choice_reads_and_writes_both_settings()
+    {
+        (string at, string name) now = (ModProfiles.Default, "B");
+        var start = new ProfileStart(new[] { "A", "B" }, () => now, (at, name) => now = (at, name));
+        Assert.Equal(3, start.Selected);
+        start.Choose(1);
+        Assert.Equal((ModProfiles.Ask, "B"), now);
+        start.Choose(2);
+        Assert.Equal((ModProfiles.Default, "A"), now);
+        now.name = "gone";
+        Assert.Equal(-1, start.Selected);
+    }
+
+    [Fact]
+    public void The_choice_at_the_start_follows_saved_and_renamed_profiles()
+    {
+        var names = new List<string> { "Old" };
+        (string atStart, string profile) set = (ModProfiles.Default, "Old");
+        var start = new ProfileStart(names, () => set, (atStart, profile) => set = (atStart, profile));
+        Assert.Equal(2, start.Selected);
+
+        names[0] = "New";
+        start.Renamed("Old", "New");
+        Assert.Equal((ModProfiles.Default, "New"), set);
+        Assert.Equal(2, start.Selected);
+
+        names.Add("Second");
+        Assert.Equal("Always: Second", start.Choices[3]);
+        start.Renamed("Second", "Third");
+        Assert.Equal("New", set.profile);
+    }
 }

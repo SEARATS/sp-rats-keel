@@ -48,8 +48,8 @@ dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 | `src/SeaPowerKeel/` | The loader (`SeaPowerKeel.dll`) |
 | `src/SeaPowerKeel/<Topic>/` | The loader's parts, one folder and namespace each (below) |
 | `external/keel-contract/` | What Keel and [its parts](keel-parts.md) build against (`SeaPowerKeel.Contract.dll`), its own repository |
+| `external/keel-mod-manager/` | A part: the mod manager (`SeaPowerKeel.ModManager.dll`), Keel's page for the game's Mods menu, [its own repository](https://github.com/SEARATS/keel-mod-manager) with its own tests |
 | `src/SeaPowerKeel.Audio/` | A part: [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
-| `src/SeaPowerKeel.ModManager/` | A part: the mod manager (`SeaPowerKeel.ModManager.dll`), Keel's page for the game's Mods menu: `ModsMenuPage` puts it in, `ModsView` draws it, `IModsGame` is all it knows of the game, `ModOrder` has the rules |
 | `src/SeaPowerKeel.Stub/` | The starter file for `BepInEx\plugins` |
 | `src/SeaPowerKeel.Patcher/` | The takeover patcher |
 | `src/SeaPowerKeel.Setup/` | `KeelSetup.exe` |

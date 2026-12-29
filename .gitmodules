@@ -4,3 +4,6 @@
 [submodule "external/keel-contract"]
 	path = external/keel-contract
 	url = https://github.com/SEARATS/keel-contract.git
+[submodule "external/keel-mod-manager"]
+	path = external/keel-mod-manager
+	url = https://github.com/SEARATS/keel-mod-manager.git
