@@ -12,9 +12,9 @@ function Test-Submodules([string]$root) {
     }
 }
 
-function Get-KeelParts([string]$root) {
-    $contract = Join-Path $root 'external/keel-contract'
-    foreach ($folder in 'src', 'external') {
+function Get-KeelParts([string]$root, [string[]]$folders = @('src', 'external')) {
+    $contract = (Join-Path $root 'external/keel-contract') + [IO.Path]::DirectorySeparatorChar
+    foreach ($folder in $folders) {
         Get-ChildItem (Join-Path $root $folder) -Recurse -Filter *.csproj | Sort-Object FullName |
             Where-Object { -not $_.FullName.StartsWith($contract) } | ForEach-Object {
                 $group = ([xml](Get-Content -LiteralPath $_.FullName)).Project.PropertyGroup
