@@ -25,7 +25,7 @@ $projects = @(
 )
 # Keel's parts in this repository; one under external\ is checked in its own.
 . (Join-Path $PSScriptRoot 'parts.ps1')
-$projects += Get-KeelParts $root | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.Project) } | Where-Object { $_ -like 'src*' }
+$projects += Get-KeelParts $root -Folders src | ForEach-Object { $_.Project.Substring($root.Length + 1) }
 $verify = @()
 if (-not $Fix) { $verify += '--verify-no-changes' }
 $failed = @()

@@ -181,7 +181,6 @@ internal sealed partial class KeelHost : MonoBehaviour
     private ConfigEntry<float> uiScale;
     private ConfigEntry<bool> timedLog;
     private ConfigEntry<int> keepSessions;
-    private PartHost partHost;
     private KeelLog keelLog;
     private CrashGuard crash;
     private ConfigEntry<bool> holdCrashers;
@@ -212,9 +211,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         // As early as possible: a crash in the game's own start-up load is caught too, and the files it opens are on the list.
         InstallCrashCatchers();
         // Before any mod starts: mods use such a part from their first line.
-        partHost = new PartHost(config, StartChoice);
         KeelParts.Find(Path.GetDirectoryName(typeof(Keel).Assembly.Location));
-        KeelParts.Start(PartMoment.BeforeMods, partHost, Warn);
+        KeelParts.Start(PartMoment.BeforeMods, config, Warn, StartChoice);
         string compat = CompatDialog.Install(versionQuestion.Value);
         if (compat != null)
             log.LogInfo($"Game version dialog stays the game's own: {compat}");
@@ -230,6 +228,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
         reportPath = Path.Combine(Paths.BepInExRootPath, KeelNames.ReportFile);
         Loading.LoadingWindow.Start(config, log);      // first, so it opens before the slow steps that follow (see docs/loading-window.md)
+        // Early parts start before the loading window exists.
+        Window?.SetPartsOff(KeelParts.PartsOff);
         // The stub already logged these; here they only reach the report.
         if (AppDomain.CurrentDomain.GetData(KeelNames.PreloaderNotesSlot) is string[] preloaders)
             notes.AddRange(preloaders);
@@ -447,7 +447,11 @@ internal sealed partial class KeelHost : MonoBehaviour
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
-        KeelParts.Start(PartMoment.MainMenu, partHost, Warn);
+        if (KeelParts.Start(PartMoment.MainMenu, config, Warn, StartChoice))
+        {
+            Window?.SetPartsOff(KeelParts.PartsOff);
+            WriteReport();
+        }
         string options = KeelOptions.Install(config, StartChoice);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");

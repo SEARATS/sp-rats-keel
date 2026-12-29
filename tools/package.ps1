@@ -20,16 +20,18 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dist = Join-Path $root 'dist\SeaPowerKeel'
 
+# The core and its parts in their pinned versions make one Workshop item. A part of its own repository takes Keel's contract, not its own copy.
+. (Join-Path $PSScriptRoot 'parts.ps1')
+Test-Submodules $root
+$parts = @(Get-KeelParts $root)
+Test-KeelPartFiles $parts
+
 # The public, hash-pinned references (tools\refs.ps1), never the game folder: GitHub Actions builds from the same files and
 # release-check.yml compares its build with this one byte for byte.
 . (Join-Path $PSScriptRoot 'refs.ps1')
 $refs = Get-PublicRefs $root -IncludeNoesis
 $refArgs = "-p:ManagedDir=$($refs.ManagedDir)", "-p:BepInExCore=$($refs.BepInExCore)"
 
-# The core and its parts in their pinned versions make one Workshop item. A part of its own repository takes Keel's contract, not its own copy.
-. (Join-Path $PSScriptRoot 'parts.ps1')
-Test-Submodules $root
-$parts = @(Get-KeelParts $root)
 foreach ($part in $parts) {
     dotnet build $part.Project -c Release -p:Deploy=false "-p:KeelContractDir=$(Join-Path $root 'external/keel-contract')" @refArgs
     if ($LASTEXITCODE -ne 0) { throw "Build failed: $($part.Project)" }
@@ -44,7 +46,9 @@ if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory -Force (Join-Path $dist 'copy-to-BepInEx-plugins') | Out-Null
 Copy-Item (Join-Path $root 'src\SeaPowerKeel\bin\Release\netstandard2.1\SeaPowerKeel.dll') $dist
 Copy-Item (Join-Path $root 'external\keel-contract\src\bin\Release\netstandard2.1\SeaPowerKeel.Contract.dll') $dist
-foreach ($part in $parts) { Copy-Item $part.Files $dist }
+foreach ($part in $parts) { Copy-Item -LiteralPath $part.Files -Destination $dist }
+$staged = @(Get-ChildItem -LiteralPath $dist -File -Filter '*.part.ini')
+if ($staged.Count -ne $parts.Count) { throw "Expected $($parts.Count) part manifests, staged $($staged.Count)." }
 Copy-Item (Join-Path $root 'src\SeaPowerKeel.Stub\bin\Release\netstandard2.1\SeaPowerKeel.Stub.dll') (Join-Path $dist 'copy-to-BepInEx-plugins')
 Copy-Item (Join-Path $root 'src\SeaPowerKeel.Watcher\bin\Release\net48\KeelWatcher.exe') $dist
 # The takeover patcher: Keel copies it into BepInEx\patchers itself and keeps it current (players never handle it).

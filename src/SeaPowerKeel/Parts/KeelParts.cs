@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using BepInEx.Configuration;
 using SeaPowerKeel.Checks;
 using SeaPowerKeel.Contract;
+using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.Parts;
 
@@ -27,27 +29,41 @@ internal static class KeelParts
     internal static readonly Version ContractVersion = Version.Parse(
         typeof(IKeelPart).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion);
 
+    /// <summary>Same failures and blocked dependencies as the report. A part waiting for the menu has no problem yet.</summary>
+    internal static int PartsOff => parts.Count(p => p.Problem != null);
+
     /// <summary>Reads the manifests in Keel's folder. Nothing of a part runs yet.</summary>
-    internal static void Find(string folder) => parts = PartOrder.Of(PartManifest.In(folder), ContractVersion);
+    internal static void Find(string folder)
+    {
+        parts = PartOrder.Of(PartManifest.In(folder), ContractVersion);
+        reports.Clear();
+        options.Clear();
+        updates.Clear();
+        Sort = null;
+    }
 
     /// <summary>Starts the parts of this moment, each after the ones it requires. Every one that does not start goes to <paramref name="warn"/>.</summary>
-    internal static void Start(PartMoment moment, IKeelHost host, Action<string> warn)
+    /// <returns>Whether this phase had any parts to report, including failures.</returns>
+    internal static bool Start(PartMoment moment, ConfigFile config, Action<string> warn, Func<IEnumerable<string>, ProfileStart> startChoice = null)
     {
+        bool any = false;
         foreach (PartManifest part in parts.Where(p => p.Start == moment))
         {
+            any = true;
             PartNeed failed = part.Requires.Find(n => !parts.Exists(p => p.Running && SameId(p.Id, n.Id)));
             if (failed != null)
                 part.Problem ??= $"it needs {failed.Id}, which did not start";
             if (part.Problem == null)
-                Start(part, host);
+                Start(part, config, startChoice);
             if (part.Problem != null)
                 warn($"Keel's part {part.Id} is off: {part.Problem}.");
         }
+        return any;
     }
 
     private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private static void Start(PartManifest manifest, IKeelHost host)
+    private static void Start(PartManifest manifest, ConfigFile config, Func<IEnumerable<string>, ProfileStart> startChoice)
     {
         try
         {
@@ -56,7 +72,7 @@ internal static class KeelParts
                 throw new InvalidCastException($"{manifest.Type} is no IKeelPart");
             if (!SameId(part.Id, manifest.Id) || part.Version != manifest.Version)
                 throw new InvalidDataException($"the manifest says {manifest.Id} {manifest.Version}, the DLL {part.Id} {part.Version}");
-            part.Start(host);
+            PartHost.Start(part, config, startChoice);
             manifest.Running = true;
         }
         catch (Exception ex)
@@ -66,8 +82,23 @@ internal static class KeelParts
         }
     }
 
-    internal static void AddReport(Func<string> section) => reports.Add(section);
-    internal static void AddOptions(string heading, Action<IOptionsRows> rows) => options.Add((heading, rows));
+    // A report may be requested every frame. Queuing registrations from its own callbacks would grow the list each time.
+    private static bool readingReports, buildingOptions;
+
+    internal static void AddReport(Func<string> section)
+    {
+        if (readingReports)
+            throw new InvalidOperationException("Cannot add report sections while building the report.");
+        reports.Add(section);
+    }
+
+    internal static void AddOptions(string heading, Action<IOptionsRows> rows)
+    {
+        if (buildingOptions)
+            throw new InvalidOperationException("Cannot add Options callbacks while building the page.");
+        options.Add((heading, rows));
+    }
+
     internal static void AddUpdate(Action update) => updates.Add(update);
 
     /// <summary>Every frame.</summary>
@@ -90,16 +121,26 @@ internal static class KeelParts
     /// <summary>The rows parts have for one of Keel's own headings, or with null the ones for the end of the tab.</summary>
     internal static void OptionRows(string heading, IOptionsRows rows)
     {
-        foreach ((_, Action<IOptionsRows> add) in options.Where(o => o.heading == heading))
+        if (buildingOptions)
+            return;
+        buildingOptions = true;
+        try
         {
-            try
+            foreach ((_, Action<IOptionsRows> add) in options.Where(o => o.heading == heading))
             {
-                add(rows);
+                try
+                {
+                    add(rows);
+                }
+                catch (Exception ex)
+                {
+                    Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
+                }
             }
-            catch (Exception ex)
-            {
-                Keel.Log.LogWarning("Options page: a part's rows failed: " + ex.Message);
-            }
+        }
+        finally
+        {
+            buildingOptions = false;
         }
     }
 
@@ -110,8 +151,18 @@ internal static class KeelParts
             text.AppendLine().AppendLine("Keel's parts");
         foreach (PartManifest part in parts)
             text.AppendLine($"    {part.Id} {part.Version}: {part.Problem ?? (part.Running ? "on" : "starts at the main menu")}");
-        foreach (Func<string> section in reports)
-            text.AppendLine().AppendLine(Read(section).Trim().Replace("\r\n", "\n").Replace("\n", Environment.NewLine));
+        if (readingReports)
+            return text.ToString();
+        readingReports = true;
+        try
+        {
+            foreach (Func<string> section in reports)
+                text.AppendLine().AppendLine(Read(section));
+        }
+        finally
+        {
+            readingReports = false;
+        }
         return text.ToString();
     }
 
@@ -119,7 +170,8 @@ internal static class KeelParts
     {
         try
         {
-            return section();
+            string value = section() ?? throw new InvalidOperationException("the section returned null");
+            return value.Trim().Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
         }
         catch (Exception ex)
         {

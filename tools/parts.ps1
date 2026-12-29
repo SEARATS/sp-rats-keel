@@ -12,9 +12,9 @@ function Test-Submodules([string]$root) {
     }
 }
 
-function Get-KeelParts([string]$root) {
-    $contract = Join-Path $root 'external/keel-contract'
-    foreach ($folder in 'src', 'external') {
+function Get-KeelParts([string]$root, [string[]]$folders = @('src', 'external')) {
+    $contract = (Join-Path $root 'external/keel-contract') + [IO.Path]::DirectorySeparatorChar
+    foreach ($folder in $folders) {
         Get-ChildItem (Join-Path $root $folder) -Recurse -Filter *.csproj | Sort-Object FullName |
             Where-Object { -not $_.FullName.StartsWith($contract) } | ForEach-Object {
                 $group = ([xml](Get-Content -LiteralPath $_.FullName)).Project.PropertyGroup
@@ -24,5 +24,23 @@ function Get-KeelParts([string]$root) {
                 $built = Join-Path $_.DirectoryName "bin/Release/netstandard2.1/$name"
                 [pscustomobject]@{ Project = $_.FullName; Files = "$built.dll", "$built.part.ini" }
             }
+    }
+}
+
+# Workshop files share one directory. Check all names before building or replacing the previous package.
+function Test-KeelPartFiles([object[]]$parts) {
+    $owners = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $owners['SeaPowerKeel.dll'] = 'src/SeaPowerKeel/SeaPowerKeel.csproj'
+    $owners['SeaPowerKeel.Contract.dll'] = 'external/keel-contract/src/SeaPowerKeel.Contract.csproj'
+    $owners['SeaPowerKeel.Patcher.dll'] = 'src/SeaPowerKeel.Patcher/SeaPowerKeel.Patcher.csproj'
+    $owners['SeaPowerKeel.Stub.dll'] = 'src/SeaPowerKeel.Stub/SeaPowerKeel.Stub.csproj'
+    foreach ($part in $parts) {
+        foreach ($file in $part.Files) {
+            $name = [IO.Path]::GetFileName($file)
+            if ($owners.ContainsKey($name)) {
+                throw "Conflicting package file '$name' from '$($owners[$name])' and '$($part.Project)'."
+            }
+            $owners.Add($name, $part.Project)
+        }
     }
 }

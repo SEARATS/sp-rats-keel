@@ -50,6 +50,8 @@
   - why: each part was named in the loader's code and used its internals, so none could be built or changed on its own
   - a part knows only the contract (`SeaPowerKeel.Contract.dll`), says what it requires, and starts after it
   - one that cannot start leaves Keel and the other parts running; the report lists the parts and says why
+  - the Keel card turns amber and counts the parts that are off
+  - a part that fails while starting leaves nothing running in Keel, and a broken report section or options row costs only itself
 
 ## 0.10.0 - 2026-12-27 - Keel Audio, a What's New you can skim, Disable All Mods in the same start
 
