@@ -21,7 +21,7 @@
   - a load order warning in the report has a *Sort* button that opens it
   - drag a mod by its grip, or use Top, Up, Down, Bottom; switching off a mod others need asks first
   - says when two mods bring the same file, and whose the game uses
-  - do not like it? *Normal menu* on the page, or Options > Keel, brings the game's own page back
+  - do not like it? *Normal menu* on the page, or *Use Keel's mod manager* in Options > Keel, brings the game's own page back
 - **Start with a mod profile**: Keel uses the profiles you save in the game's Mods menu when the game starts
   - why: the game can save and load them, but only by hand in that menu, after it has loaded your mods once
   - *Ask me which profile*: a window lists your profiles while the game loads, one click starts with it

@@ -89,7 +89,7 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   the mod list whole, starting with a profile and getting missing mods are Keel's and work without it.
 - **Keel's page in the game's Mods menu**, drawn by the game. It works on the game's own list: *Accept*, *Sync*, *Create Mod* and the
   profiles are the game's, and Keel's Restart follows as before.
-- **Off**: *Normal menu* on the page, or Options > Keel, *Use Keel's Mods menu*. The game's own page is also shown when a game update
+- **Off**: *Normal menu* on the page, or Options > Keel, *Use Keel's mod manager*. The game's own page is also shown when a game update
   changed the menu so that Keel's page cannot be drawn.
 - **The list**: state, what each mod needs, version, last update, size. Filters: all, on, off, problems, updated in the last 7 days.
 - **An open row**:
