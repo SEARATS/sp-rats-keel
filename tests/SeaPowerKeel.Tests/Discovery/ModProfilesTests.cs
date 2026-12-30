@@ -9,14 +9,32 @@ namespace SeaPowerKeel.Tests.Discovery;
 
 public class ModProfilesTests
 {
+    private static bool IsLoader(string path, (string Dir, bool On, ulong Id) mod) =>
+        ModProfiles.IsLoader(path, mod, "StreamingAssets", "steamapps/workshop/content/1286220");
+
     [Fact]
     public void Keep_only_the_actual_loader_on()
     {
         const string path = "steamapps/workshop/content/1286220/3835527459/SeaPowerKeel.dll";
-        Assert.False(ModProfiles.IsLoader(path, ("content", false, 0)));
-        Assert.True(ModProfiles.IsLoader(path, ("", false, 3835527459)));
-        Assert.True(ModProfiles.IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("Local", false, 0)));
-        Assert.True(ModProfiles.IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("local", false, 0)));
+        Assert.False(IsLoader(path, ("content", false, 0)));
+        Assert.True(IsLoader(path, ("", false, 3835527459)));
+        Assert.True(IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("Local", false, 0)));
+        Assert.True(IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("local", false, 0)));
+    }
+
+    [Theory]
+    [InlineData("steamapps/workshop/content/1286220/3835527459/SeaPowerKeel.dll", true)]
+    [InlineData("StreamingAssets/3835527459/SeaPowerKeel.dll", false)]
+    [InlineData("steamapps/workshop/content/1286220/3835527459/plugins/SeaPowerKeel.dll", true)]
+    [InlineData("StreamingAssets/3835527459/plugins/SeaPowerKeel.dll", false)]
+    public void Keep_only_the_loader_when_two_folders_share_a_name(string path, bool workshop)
+    {
+        var profile = new[] { ("3835527459", false, 3835527459UL), ("3835527459", false, 0UL), ("plugins", false, 0UL) };
+        var result = ModProfiles.Apply(profile, profile, mod => IsLoader(path, mod));
+
+        Assert.Equal(workshop, result[0].On);
+        Assert.Equal(!workshop, result[1].On);
+        Assert.False(result[2].On);
     }
 
     private static readonly string[] Settings =

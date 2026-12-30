@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace SeaPowerKeel.Discovery;
@@ -17,11 +18,17 @@ internal static class ModProfiles
     /// <summary>The section of a profile is this and its name.</summary>
     internal const string Prefix = "LoadOrderProfile_";
 
-    /// <summary>Is this entry of the mod list the folder Keel itself runs from? Folder names count as on Windows, without case.</summary>
-    internal static bool IsLoader(string path, (string Dir, bool On, ulong Id) mod)
+    /// <summary>Keep the folder that supplied Keel on, whether the stub found the DLL in it or one level below.</summary>
+    internal static bool IsLoader(string path, (string Dir, bool On, ulong Id) mod, string localRoot, string workshopRoot)
     {
-        string folder = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path));
-        return mod.Id != 0 ? folder == mod.Id.ToString() : string.Equals(folder, mod.Dir, StringComparison.OrdinalIgnoreCase);
+        // A local copy can have the same folder name as a Workshop item.
+        string root = mod.Id == 0 ? localRoot : workshopRoot;
+        string name = mod.Id == 0 ? mod.Dir : mod.Id.ToString();
+        bool Matches(string folder) => string.Equals(Path.GetFileName(folder), name, StringComparison.OrdinalIgnoreCase)
+            && ModFolders.SamePath(Path.GetDirectoryName(folder), root);
+
+        string directory = Path.GetDirectoryName(path);
+        return Matches(directory) || Matches(Path.GetDirectoryName(directory));
     }
 
     /// <summary>The saved profiles in <paramref name="settings"/> (the lines of usersettings.ini), by name as the game lists them.</summary>

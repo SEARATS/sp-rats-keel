@@ -109,7 +109,8 @@ internal sealed partial class KeelHost
     {
         List<(string Dir, bool On, ulong Id)> profile = profiles.First(p => p.Name == name).Mods;
         IList<(string Dir, bool On, ulong Id)> now = ModFolders.ReadLoadOrder();
-        bool IsKeel((string Dir, bool On, ulong Id) mod) => ModProfiles.IsLoader(OwnPath, mod);
+        string localRoot = Application.streamingAssetsPath, workshopRoot = ModFolders.WorkshopRoot;
+        bool IsKeel((string Dir, bool On, ulong Id) mod) => ModProfiles.IsLoader(OwnPath, mod, localRoot, workshopRoot);
         List<(string Dir, bool On, ulong Id)> list = ModProfiles.Apply(profile, now, IsKeel);
         List<string> left = ModProfiles.Outside(profile, now).Where(m => m.On && !IsKeel(m)).Select(m => FolderLabel(m.Dir)).ToList();
         string note = ModListText.ProfileNote(name, list.Count(m => m.On), left);

@@ -24,6 +24,7 @@
   - do not like it? *Normal menu* on the page, or *Use Keel's mod manager* in Options > Keel, brings the game's own page back
 - **Start with a mod profile**: Keel uses the profiles you save in the game's Mods menu when the game starts
   - why: the game can save and load them, but only by hand in that menu, after it has loaded your mods once
+  - Keel stays on without switching on a local mod that shares its Workshop number or its DLL folder name
   - *Ask me which profile*: a window lists your profiles while the game loads, one click starts with it
   - *Always: <profile>*: every start uses that one, without a question and without a second load
   - choose it under Options > Keel or on the new Mods menu page; off until you do
