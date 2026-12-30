@@ -45,7 +45,7 @@
 
 ### Under the hood
 
-- **No release without a clean virus scan**: GitHub checks every file of a release on VirusTotal; if one is flagged or has no result, or there is no file to check, the release becomes a draft again and nothing goes to nuget.org
+- **No release without a clean virus scan**: GitHub checks the program files of a release on VirusTotal; if one is flagged or has no result, or there is no file to check, the release becomes a draft again and nothing goes to nuget.org
 - **Keel starts its parts by their manifests** ([docs/keel-parts.md](docs/keel-parts.md)): Keel Audio and the mod manager are the first two
   - why: each part was named in the loader's code and used its internals, so none could be built or changed on its own
   - a part knows only the contract (`SeaPowerKeel.Contract.dll`), says what it requires, and starts after it

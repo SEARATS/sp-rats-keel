@@ -16,6 +16,7 @@ public class ModProfilesTests
         Assert.False(ModProfiles.IsLoader(path, ("content", false, 0)));
         Assert.True(ModProfiles.IsLoader(path, ("", false, 3835527459)));
         Assert.True(ModProfiles.IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("Local", false, 0)));
+        Assert.True(ModProfiles.IsLoader("StreamingAssets/Local/SeaPowerKeel.dll", ("local", false, 0)));
     }
 
     private static readonly string[] Settings =

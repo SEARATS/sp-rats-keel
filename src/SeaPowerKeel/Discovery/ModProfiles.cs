@@ -17,10 +17,11 @@ internal static class ModProfiles
     /// <summary>The section of a profile is this and its name.</summary>
     internal const string Prefix = "LoadOrderProfile_";
 
+    /// <summary>Is this entry of the mod list the folder Keel itself runs from? Folder names count as on Windows, without case.</summary>
     internal static bool IsLoader(string path, (string Dir, bool On, ulong Id) mod)
     {
         string folder = System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path));
-        return mod.Id != 0 ? folder == mod.Id.ToString() : string.Equals(folder, mod.Dir, StringComparison.Ordinal);
+        return mod.Id != 0 ? folder == mod.Id.ToString() : string.Equals(folder, mod.Dir, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The saved profiles in <paramref name="settings"/> (the lines of usersettings.ini), by name as the game lists them.</summary>
