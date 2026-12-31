@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using SeaPowerKeel.Contract;
 using SeaPowerKeel.Parts;
+using SeaPowerKeel.Reporting;
+using SeaPowerKeel.UI;
 using Xunit;
 
 namespace SeaPowerKeel.Tests.Parts;
@@ -64,6 +66,7 @@ public class KeelPartsTests
             host.EveryFrame(() => Registers.Calls.Add("failed frame"));
             host.AddOptions(_ => Registers.Calls.Add("failed options"));
             host.AddReport(() => "Failed report");
+            host.Mods.OfferSort(() => true, () => { });
         }
     }
 
@@ -87,7 +90,7 @@ public class KeelPartsTests
         Registers.Kept.AddReport(() => "Added later");
         KeelParts.Update();
         KeelParts.Update();
-        KeelParts.OptionRows(null);
+        KeelParts.OptionRows(null, null);
         string report = KeelParts.ReportText();
 
         Assert.Equal(2, warnings.Count);
@@ -97,6 +100,7 @@ public class KeelPartsTests
         Assert.Contains("Healthy report", report);
         Assert.Contains("Added later", report);
         Assert.DoesNotContain("Failed report", report);
+        Assert.Null(KeelParts.Sort);
     }
 
     [Fact]
@@ -124,8 +128,8 @@ public class KeelPartsTests
             return "Adding";
         });
         KeelParts.AddReport(() => "Later section");
-        KeelParts.AddOptions(_ => KeelParts.AddOptions(_ => rows += 100));
-        KeelParts.AddOptions(_ => rows++);
+        KeelParts.AddOptions(null, _ => KeelParts.AddOptions(null, _ => rows += 100));
+        KeelParts.AddOptions(null, _ => rows++);
 
         for (int i = 0; i < 3; i++)
         {
@@ -133,13 +137,13 @@ public class KeelPartsTests
             Assert.Contains("Cannot add report sections", report);
             Assert.Contains("Later section", report);
             Assert.DoesNotContain("Unwanted duplicate", report);
-            KeelParts.OptionRows(null);
+            KeelParts.OptionRows(null, null);
         }
         Assert.Equal(3, rows);
         KeelParts.AddReport(() => "Registered afterwards");
-        KeelParts.AddOptions(_ => rows++);
+        KeelParts.AddOptions(null, _ => rows++);
         Assert.Contains("Registered afterwards", KeelParts.ReportText());
-        KeelParts.OptionRows(null);
+        KeelParts.OptionRows(null, null);
         Assert.Equal(5, rows);
     }
 
@@ -234,6 +238,14 @@ public class KeelPartsTests
         KeelParts.AddReport(() => "Two\r\n    off\r\n");
 
         Assert.EndsWith("\nOne\n    on\n\nA part's report section failed: no facts\n\nTwo\n    off\n", KeelParts.ReportText().Replace("\r\n", "\n"));
+    }
+
+    // Keel's own lists are cast to the contract's, so names and order have to stay the same.
+    [Fact]
+    public void The_contracts_lists_are_keels()
+    {
+        Assert.Equal(Enum.GetNames(typeof(PluginState)), Enum.GetNames(typeof(PluginStatus)));
+        Assert.Equal(Enum.GetNames(typeof(NoteKind)), Enum.GetNames(typeof(NoteLineKind)));
     }
 
     [Fact]

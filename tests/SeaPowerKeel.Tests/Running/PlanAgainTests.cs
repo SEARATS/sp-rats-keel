@@ -36,6 +36,20 @@ public class PlanAgainTests
     }
 
     [Fact]
+    public void A_mod_kept_out_starts_when_what_it_needs_arrives()
+    {
+        PluginEntry waiting = Plugin("waiting", 6).Needs("library"), library = Plugin("library", 7);
+        List<PluginEntry> plugins = [waiting];
+        Plan(plugins);
+        Assert.Equal(PluginState.NotStarted, waiting.State);
+
+        plugins.Add(library);
+        Planner.Reconsider(plugins, p => p != library, _ => false);
+
+        Assert.Equal(new[] { library, waiting }, Plan(plugins));
+    }
+
+    [Fact]
     public void The_other_copy_of_a_library_takes_over()
     {
         Plan(all);

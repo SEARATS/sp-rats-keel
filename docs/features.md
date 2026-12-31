@@ -71,11 +71,71 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 - Not covered: load order profiles you save in the Mods menu while mods are missing.
 - Off: `Loading.KeepModList = false`.
 
+## Mods your mods need
+
+- **A needed mod is missing or too old**: a message box at the main menu names it, the mods that need it and both versions.
+  - *Get it*: Keel subscribes, Steam downloads it (the box shows how far, *Hide* lets you go on), Keel switches it on and offers the restart
+  - *Not now*, or closed with X: Keel asks again at the next start
+  - *Don't ask again*: only the card, the report and the Mods menu name it from then on (`Loading.DontAskForItems`)
+  - Steam offline, or no newer version yet: the box says which, and what to do
+- **Same button** on the Keel card, in the report and on Keel's Mods menu page.
+- **What Keel knows at the main menu**: what a mod names in its `_info.ini` ([for mod authors](for-mod-authors.md#required-workshop-items)).
+  A needed mod named only on the Workshop page shows in the Mods menu.
+- Keel subscribes to nothing without your click.
+
+## The Mods menu
+
+- **Its own DLL**: `SeaPowerKeel.ModManager.dll` next to Keel. It is one of [Keel's parts](keel-parts.md), from [its own repository](https://github.com/SEARATS/keel-mod-manager). Without it the game's own Mods menu stays; keeping
+  the mod list whole, starting with a profile and getting missing mods are Keel's and work without it.
+- **Keel's page in the game's Mods menu**, drawn by the game. It works on the game's own list: *Accept*, *Sync*, *Create Mod* and the
+  profiles are the game's, and Keel's Restart follows as before.
+- **Off**: *Normal menu* on the page, or Options > Keel, *Use Keel's mod manager*. The game's own page is also shown when a game update
+  changed the menu so that Keel's page cannot be drawn.
+- **The list**: state, what each mod needs, version, last update, size. Filters: all, on, off, problems, updated in the last 7 days.
+- **Folders**: *Folder* in each row opens that mod's folder, *Mods folder* and *Workshop folder* at the bottom the ones all mods are in.
+- **An open row**:
+  - *Overview*: picture, description, needs (with *Switch on*, *Move above*, *Get it* or *Update*), needed by, same files, the last change notes
+  - *Change notes*: all of them, from the Workshop, else from the mod's CHANGELOG
+  - *Workshop page*: pictures and text
+  - *Settings and files*: folder, code and its state, the settings file
+- **What a mod needs** comes from its Workshop page's required items, its `_info.ini` and its code.
+- **Fix all**: switches on needed mods that are off and moves them above the mods that need them. What is missing or too old it
+  gets from the Workshop.
+  **Sort**: only moves. It also follows an optional order a mod's code declares ([for mod authors](for-mod-authors.md#an-optional-order)).
+  All other mods keep their order; a card shows every step first, *Undo* takes the last change back.
+- **Same files**: when two mods that are on bring the same file, the game uses the one higher up. Files that only add to another
+  (`#!append` and the like) do not count. Keel only says it: which one should win is your choice.
+- **From Steam**: while the menu is open, Keel reads the public Workshop pages of your mods (it sends only their ids). Off: Options > Keel,
+  *Load pictures and texts from Steam there*; the page then shows what the mods' folders say.
+
+## Mod profiles
+
+- **The game saves them**: Mods menu, *Save*; a profile is the whole list, order and ticks. Not the mods' own settings.
+- **On Keel's Mods menu page**:
+  - choosing a profile first shows what it would switch on and off, and which of its mods are not installed; *Load* does it, *Undo* takes it back
+  - *Rename* keeps the mods, and the choice for the game's start follows
+  - *Accept* makes the game use the list, and offers the restart
+- **Keel starts with them**: Options > Keel, *When the game starts*:
+  - *Keep my mod list* (as shipped): nothing changes
+  - *Ask me which profile*: a window lists your profiles while the game loads, with the number of mods that are on. With other mods
+    than before the game starts its loading over; *My mod list as it is*, Esc or x goes on without a change
+  - *Always: <profile>*: Keel puts that profile in place before the game reads its list, so there is no second load
+- **A profile loads as in the Mods menu**: mods it does not know are switched off, and the report names those that were on. Keel itself
+  stays on, whatever the profile says.
+- **With *Always*, a change in the Mods menu lasts only when you save it in the profile**: the next start uses the profile again. The one
+  start after Keel's *Restart* in that menu keeps your change, so you can try it.
+- After a start that did not finish, the game's question whether to disable all mods comes first:
+  - *Always* leaves the list as it was in that start
+  - *Ask* comes after it, and not at all when you disabled all mods
+- With *Ask*, a mod that replaces the first loading picture (a blocking start) comes a little later, after your answer.
+- A mod with its own preloader DLL runs from the list of the last start: after a switch to or from it, restart the game once.
+
 ## In the main menu
 
 - **What's new** splits off the Keel card at the bottom left of the main menu after a start where mods changed.
   - It grows upwards and pushes the Keel card above it, never over EXIT.
-  - It names mods that are new, updated (with the version jump), gone, or ran last time and fail now.
+  - It names mods that are new, updated (with the version jump), gone, or ran last time and fail now. With saved profiles, a mod that is
+    only switched off is not gone.
   - Each comes with the first lines of what the author wrote:
     - Workshop mods: the change notes written since your last start, read from the item's public Steam changelog page, only for mods that changed (`WhatsNew.WorkshopNotes = false` switches that off)
     - else the mod's `CHANGELOG.md`, the sections above the version you had

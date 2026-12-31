@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 using SeaPowerKeel.Checks;
 using SeaPowerKeel.Discovery;
@@ -130,11 +131,18 @@ internal static class CompatDialog
 
     // Every message box the game shows, in one log line: tests see a box that waits for a click, whoever opened it (the game's version
     // question, a mod's error box). 2026-11-12: boxes went unclicked.
+    private static string lastCounting;
+
     private static void LogBox(string text)
     {
         if (string.IsNullOrEmpty(text))
             return;
         string first = text.Replace("\r", "").Replace("\n", " / ");
+        // A box that counts a download up is one line, not a hundred.
+        string steady = Regex.Replace(first, @"\d+ %", "%");
+        if (steady != first && steady == lastCounting)
+            return;
+        lastCounting = steady;
         Keel.Log.LogInfo("Game message box: " + (first.Length > 140 ? first.Substring(0, 140) + "..." : first));
     }
 

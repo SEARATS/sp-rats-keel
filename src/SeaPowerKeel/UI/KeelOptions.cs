@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Noesis;
 using SeaPowerKeel.Contract;
+using SeaPowerKeel.Discovery;
 using SeaPowerKeel.Parts;
 using SeaPowerKeel.Startup;
 
@@ -21,14 +24,16 @@ namespace SeaPowerKeel.UI;
 /// </summary>
 internal static class KeelOptions
 {
-    private const string Tag = "SeaPowerKeel.Options";
+    private const string Tag = "SeaPowerKeel.Options", ModsMenuHeading = "Mods menu";
     private static ConfigFile config;
+    private static Func<IEnumerable<string>, ProfileStart> profileStart;
     private static bool reported;
 
     /// <summary>Null when hooked, else why not.</summary>
-    public static string Install(ConfigFile file)
+    public static string Install(ConfigFile file, Func<IEnumerable<string>, ProfileStart> start)
     {
         config = file;
+        profileStart = start;
         try
         {
             Type view = AccessTools.TypeByName("SeapowerUI.OptionsMenuView");
@@ -97,6 +102,8 @@ internal static class KeelOptions
     {
         rows.Note("Most settings apply at the next start: Keel reads them while the game starts. Everything else is in BepInEx\\config\\dev.sewerlabs.seapowerkeel.cfg.");
 
+        ModsMenuRows(rows);
+
         rows.Header("Mod checks");
         VersionQuestionRows(rows);
         rows.Choice("Game version check", Entry<string>(Takeover.ConfigSection, "GameVersionCheck"), new[] { "Standard", "Strict", "Off" },
@@ -124,7 +131,18 @@ internal static class KeelOptions
         rows.Check("Write the timestamped log", Entry<bool>("Logging", "TimestampedLog"),
             "BepInEx\\Keel-log.txt: every log line with its time and the mod an exception came from.");
 
-        KeelParts.OptionRows(rows);
+        KeelParts.OptionRows(null, rows);
+    }
+
+    private static void ModsMenuRows(OptionsRows rows)
+    {
+        List<string> names = ModProfiles.Read(File.ReadAllLines(ModFolders.UserSettings)).Select(p => p.Name).ToList();
+        rows.Header(ModsMenuHeading);
+        KeelParts.OptionRows(ModsMenuHeading, rows);
+        if (names.Count == 0)
+            rows.Note("No mod profile saved yet: in the Mods menu, tick your mods and save them under a name.");
+        ProfileStart start = profileStart(names);
+        rows.Choice("When the game starts", start.Choices, start.Selected, start.Choose, "Which of the profiles saved in the Mods menu the game starts with.");
     }
 
     // One setting, two boxes: the first switches Keel's answer on (Auto), the second, only open while the first is on, widens it to
@@ -281,10 +299,11 @@ internal sealed class OptionsRows : IOptionsRows
     public void Slider(string label, float now, float min, float max, float step, Action<float> changed, Func<float, string> format, string tip)
     {
         Grid row = Row(label, tip);
+        // No MinWidth: the column is about 178 wide, and a wider slider loses its right end, the handle at full with it.
         var slider = new Noesis.Slider
         {
             Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true,
-            Value = Math.Max(min, Math.Min(max, now)), MinWidth = 200,
+            Value = Math.Max(min, Math.Min(max, now)),
         };
         Grid.SetColumn(slider, 1);
         var value = new TextBlock { Text = format(slider.Value), MinWidth = 64, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

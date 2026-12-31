@@ -11,6 +11,11 @@
 | `Loading.RemoveBrokenPatches` | `true` | For missing methods, fields or types, remove the mod's patches from the innermost failing method when the preflight findings and stack identify one owner and target; `false`: only name the mod. Other patches stay installed. |
 | `Loading.HoldOutCrashers` | `true` | Keep out a mod that took the game down, until it is updated; `false`: Keel only names it |
 | `Loading.KeepModList` | `true` | Workshop mods Steam has not finished downloading keep their place and tick in the game's mod list, and Keel offers to put the list back when most of it is gone ([Your mod list](features.md#your-mod-list)); `false`: Keel leaves the list to the game |
+| `Loading.DontAskForItems` | empty | Workshop ids of needed mods Keel does not ask about at the main menu, from *Don't ask again* ([Mods your mods need](features.md#mods-your-mods-need)); empty it to be asked again |
+| `Mods menu.KeelPage` | `true` | [Keel's page](features.md#the-mods-menu) in the game's Mods menu; `false`: the game's own. Applies when the menu is opened |
+| `Mods menu.SteamInfo` | `true` | That page reads titles, texts, pictures and change notes of your mods from Steam's public Workshop pages while it is open; `false`: only what the mods' folders say |
+| `Mod profiles.AtStart` | `Keep` | The [profiles saved in the Mods menu](features.md#mod-profiles). `Keep`: the game starts with your mod list as you left it; `Ask`: Keel asks at every start which profile to use; `Default`: every start uses the profile named below |
+| `Mod profiles.DefaultProfile` | empty | The profile for `Default`, by its name |
 | `Loading.DisabledPlugins` | empty | Plugin ids Keel does not start although their folder is on |
 | `Loading.TrustedCompatPacks` | empty | `CompatPackId=SHA-256` pairs of the [compat packs](for-mod-authors.md#compat-packs) Keel runs; one runs only while its file has that hash. Filled by **Trust** in the report |
 | `Loading.DisabledCompatPacks` | empty | Compat pack ids Keel does not run; a FailClosed one then holds the mods until it runs |
@@ -27,4 +32,3 @@
 | `Loading window.Opacity` | `0.92` | 0.4 to 1 |
 | `Loading window.SecondsAfterLastMod` | `2` | The full window stays this long after every mod has started, then glides to the corner |
 | `Loading window.LongestSeconds` | `300` | The full window is done after this many seconds of loading, counted from the start of the game process; time a question to you is open does not count |
-| `Loading window.ClickHides` | `true` | A click hides the full window; a click on the summary opens Keel's report, its x button collapses the summary to a Keel report button, which has its own x |

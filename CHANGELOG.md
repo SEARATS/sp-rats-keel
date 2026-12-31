@@ -2,10 +2,54 @@
 
 ## Unreleased
 
+### For players
+
+- **A mod your mods need is missing or too old? Keel says so and gets it**: a message at the main menu, one click on *Get it*
+  - why: such a mod just did not start, and one small line on the Keel card was all you saw
+  - Keel subscribes, shows how far the download is, switches the mod on and offers the restart
+  - names who needs it, and both versions when yours is too old
+  - also for mods without code, which said nothing at all before
+  - the same button on the Keel card, in the report and in the new Mods menu, where *Fix all* gets everything that is missing
+  - *Don't ask again* if you want to play without it
+- **Reload in the Mods menu also starts mods that were waiting for the one you just added**
+  - why: Keel only looked at the new mod, the one that needed it stayed out until a restart
+- **A new Mods menu**: the whole page shows your mods, made for finding, checking and repairing a long list
+  - why: the game's list says little about a mod, and what it needs you had to know yourself
+  - every row says whether the mod runs, what it needs, its version, date and size; search and filters on top
+  - open a row for pictures, change notes, the Workshop page, its files and settings, and who needs it
+  - *Fix all* switches on what is needed and moves it above; *Sort* only moves, also by the order mods declare as optional; both show first what they would do, *Undo* takes it back
+  - a load order warning in the report has a *Sort* button that opens it
+  - drag a mod by its grip, or use Top, Up, Down, Bottom; switching off a mod others need asks first
+  - says when two mods bring the same file, and whose the game uses
+  - *Folder* on every mod opens its folder; *Mods folder* and *Workshop folder* open the ones all mods are in
+  - do not like it? *Normal menu* on the page, or *Use Keel's mod manager* in Options > Keel, brings the game's own page back
+- **Start with a mod profile**: Keel uses the profiles you save in the game's Mods menu when the game starts
+  - why: the game can save and load them, but only by hand in that menu, after it has loaded your mods once
+  - Keel stays on without switching on a local mod that shares its Workshop number or its DLL folder name
+  - *Ask me which profile*: a window lists your profiles while the game loads, one click starts with it
+  - *Always: <profile>*: every start uses that one, without a question and without a second load
+  - choose it under Options > Keel or on the new Mods menu page; off until you do
+  - on that page, choosing a profile first shows what it switches on and off and which of its mods are not installed; *Rename* gives it another name
+  - after a Restart from the Mods menu the list you just made is kept for that start
+  - What's new does not call mods gone or new when you only switched the profile
+- **Sliders on Keel's Options tab show their handle at full**
+  - why: the slider was wider than its place, so its right end was cut off, and at 100 % the handle with it
+- **New sound extra: *Everything goes quiet in pause*** (Options > Keel > Sound extras, off until you tick it)
+  - no sound while the game is paused, and each goes on where it stopped
+  - why: the game's own *Mute Sound When Paused* leaves voice lines, radio calls and mod sounds playing
+- **The Audio section is now two**: *Mod volumes* has one slider per mod with its own sounds, *Sound extras* has Keel's extras
+  - why: "Audio" read like the game's own Audio tab, and a mod's slider looked like a second copy of it
+- **The tooltip of an added volume slider names the sound**, not the mod's DLL file
+- **Mods no longer stay off after a start on Linux**: now and then Keel's start stopped before the first mod, and nothing loaded
+  - why: Keel asked the system for the game's program name, and under Proton that can fail; it uses the name BepInEx already has
+- **A click no longer hides the loading window**: it stays until every mod has started
+  - its setting *ClickHides* is gone
+
 ### Under the hood
 
-- **Keel starts its parts by their manifests** ([docs/keel-parts.md](docs/keel-parts.md)): Keel Audio is the first one
-  - why: a part was named in the loader's code and used its internals, so none could be built or changed on its own
+- **No release without a clean virus scan**: GitHub checks the program files of a release on VirusTotal; if one is flagged or has no result, or there is no file to check, the release becomes a draft again and nothing goes to nuget.org
+- **Keel starts its parts by their manifests** ([docs/keel-parts.md](docs/keel-parts.md)): Keel Audio and the mod manager are the first two
+  - why: each part was named in the loader's code and used its internals, so none could be built or changed on its own
   - a part knows only the contract (`SeaPowerKeel.Contract.dll`), says what it requires, and starts after it
   - one that cannot start leaves Keel and the other parts running; the report lists the parts and says why
   - the Keel card turns amber and counts the parts that are off
@@ -525,7 +569,6 @@ Fixed after the first run in the game (2026-11-07):
 - The notice ran out during the start-up load screen; it now appears when the main menu is up.
 - The report window was tiny on 4K: scaled by screen height (`Report.Scale`).
 - Phase timings in the log; the summary counts failed and not started apart.
-
 
 - Stub 1.0.0 for `BepInEx\plugins`: finds `SeaPowerKeel.dll` in the enabled mod folders (newest wins) and starts it.
 - Loader: the game's mod list (or `usersettings.ini`), plugin discovery without loading (Mono.Cecil), game-version check

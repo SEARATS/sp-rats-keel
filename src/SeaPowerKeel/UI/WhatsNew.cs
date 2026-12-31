@@ -107,6 +107,27 @@ internal static class WhatsNew
         return mods;
     }
 
+    /// <summary>
+    /// With saved profiles, a mod that is off but still installed is only put aside, not gone: loading a profile also switches off mods
+    /// that are in none of them.
+    /// </summary>
+    public static HashSet<string> Parked(IEnumerable<ModFolder> installed, IEnumerable<ModFolder> on)
+    {
+        var keys = new HashSet<string>(installed.Select(KeyOf), StringComparer.OrdinalIgnoreCase);
+        keys.ExceptWith(on.Select(KeyOf));
+        return keys;
+    }
+
+    /// <summary>
+    /// The mods of the last start that are off now but still there (<paramref name="parked"/>) are remembered as they were, for a player
+    /// with mod profiles: switching between them is no news, an update made in the meantime is, once the mod is on again.
+    /// </summary>
+    public static void KeepParked(Dictionary<string, SeenMod> last, Dictionary<string, SeenMod> now, ICollection<string> parked)
+    {
+        foreach (SeenMod was in (last ?? new()).Values.Where(m => parked.Contains(m.Key) && !now.ContainsKey(m.Key)))
+            now[was.Key] = was;
+    }
+
     /// <summary>After the start: which plugins ran without a problem (a mod that breaks later is news next time).</summary>
     public static void MarkOk(Dictionary<string, SeenMod> now, IEnumerable<PluginEntry> plugins)
     {
@@ -376,23 +397,30 @@ internal static class WhatsNew
     public static List<NoteLine> WorkshopNotes(string html, long since, long until)
     {
         var lines = new List<NoteLine>();
-        var entries = new List<(long time, string text)>();
-        foreach (Match m in Regex.Matches(html ?? "", "<p id=\"(\\d{9,11})\"[^>]*>(.*?)</p>", RegexOptions.Singleline))
-            if (long.TryParse(m.Groups[1].Value, out long t))
-                entries.Add((t, m.Groups[2].Value));
-        entries = entries.OrderByDescending(e => e.time).ToList();
+        List<(long time, string text)> entries = WorkshopEntries(html);
         List<(long time, string text)> pick = (since <= 0
             ? entries.Take(1)
             : entries.Where(e => e.time > since && (until <= 0 || e.time <= until + 600))).ToList();
         foreach ((long time, string text) in pick)
         {
-            string plain = Regex.Replace(text, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase);
-            plain = Regex.Replace(plain, "<[^>]+>", "");
-            plain = WebUtility.HtmlDecode(plain);
             string day = DateTimeOffset.FromUnixTimeSeconds(time).UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            AddUpdate(lines, pick.Count > 1 ? day : "", plain.Trim().Split('\n'));
+            AddUpdate(lines, pick.Count > 1 ? day : "", text.Split('\n'));
         }
         return lines;
+    }
+
+    /// <summary>Every update on an item's changelog page as plain text with its time (unix seconds), newest first.</summary>
+    public static List<(long time, string text)> WorkshopEntries(string html)
+    {
+        var entries = new List<(long time, string text)>();
+        foreach (Match m in Regex.Matches(html ?? "", "<p id=\"(\\d{9,11})\"[^>]*>(.*?)</p>", RegexOptions.Singleline))
+        {
+            if (!long.TryParse(m.Groups[1].Value, out long time))
+                continue;
+            string plain = Regex.Replace(m.Groups[2].Value, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase);
+            entries.Add((time, WebUtility.HtmlDecode(Regex.Replace(plain, "<[^>]+>", "")).Trim()));
+        }
+        return entries.OrderByDescending(e => e.time).ToList();
     }
 
     /// <summary>
@@ -480,14 +508,7 @@ internal static class WhatsNew
     {
         try
         {
-            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var req = (HttpWebRequest)WebRequest.Create($"https://steamcommunity.com/sharedfiles/filedetails/changelog/{id}?l=english");
-            req.Timeout = timeoutMs;
-            req.ReadWriteTimeout = timeoutMs;
-            req.UserAgent = "RATS-Keel";
-            using var resp = (HttpWebResponse)req.GetResponse();
-            using var reader = new StreamReader(resp.GetResponseStream() ?? Stream.Null, Encoding.UTF8);
-            return reader.ReadToEnd();
+            return SteamWeb.ReadText($"https://steamcommunity.com/sharedfiles/filedetails/changelog/{id}?l=english", timeoutMs);
         }
         catch (WebException ex) when ((ex.Response as HttpWebResponse) is { } r && (int)r.StatusCode == 429)
         {

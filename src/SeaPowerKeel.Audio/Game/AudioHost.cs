@@ -52,7 +52,11 @@ internal sealed class AudioHost : MonoBehaviour
     private void Update()
     {
         if (Used() && stateMissing == null)
+        {
             Guard("state", state.Tick);
+            if (AudioExtras.QuietInPause || PauseSound.Held)
+                Guard("pause", () => PauseSound.Tick(AudioExtras.QuietInPause));
+        }
         if (Time.frameCount >= chooseAt)
         {
             chooseAt = Time.frameCount + 60;
@@ -64,7 +68,16 @@ internal sealed class AudioHost : MonoBehaviour
         if (player.Busy > 0)
             Guard("player", () => player.Tick(Time.deltaTime, KeelAudio.State.Paused));
         if (KeelAudio.Speech.Speaking || KeelAudio.Speech.Waiting > 0)
-            Guard("speech", () => KeelAudio.Speech.Tick(Time.unscaledTime));
+            Guard("speech", SpeechTick);
+    }
+
+    // The net's clock stands still with the held sounds: no line gets stale in a pause, and gaps and turns last as long as ever.
+    private static void SpeechTick()
+    {
+        if (PauseSound.Held)
+            KeelAudio.Speech.Stood += Time.unscaledDeltaTime;
+        else
+            KeelAudio.Speech.Tick(KeelAudio.Speech.Now);
     }
 
     // After every Update: the game has written its sources for this frame, so the mods' rules go on top of it.
@@ -76,7 +89,8 @@ internal sealed class AudioHost : MonoBehaviour
 
     // The game's state is read only while something depends on it: an observer, a game event handler, a sound playing.
     private bool Used() =>
-        KeelAudio.State.Watched || KeelAudio.Sounds.Count > 0 || SoundRules.Count > 0 || KeelAudio.Events.Handlers.Count > 0 || player.Busy > 0;
+        KeelAudio.State.Watched || KeelAudio.Sounds.Count > 0 || SoundRules.Count > 0 || KeelAudio.Events.Handlers.Count > 0 || player.Busy > 0
+        || AudioExtras.QuietInPause || PauseSound.Held;
 
     // One part failing (a game build that changed under a watcher) leaves the others running; the first error is logged.
     private void Guard(string part, Action step)

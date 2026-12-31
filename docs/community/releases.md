@@ -55,6 +55,7 @@ One release owner runs it on their own PC, start to finish.
 | 5 | Notes once | from the CHANGELOG bullets: GitHub release, Workshop change note, post with a picture |
 | 6 | Ship together | Workshop upload of the package built from the tag; GitHub release of the same tag right after |
 | 6b | NuGet | the GitHub release starts the *NuGet package* workflow; check that `Keel.ModLoader` x.y.z is on nuget.org |
+| 6c | Virus scan on GitHub | the *NuGet package* workflow checks release assets before publishing. The scan skips text and uses the program list for oversized files. A negative or inconclusive verdict requests a return to draft and blocks NuGet. Check the release state after any workflow failure. Use *Virus scan* for a manual draft check |
 | 7 | Tell people | the release owner posts (Discord `#announcements`, Reddit, Steam); replies to the issues it fixed; `main` gets a fresh empty `## Unreleased` |
 
 ## Which number

@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using SeaPowerKeel.Checks;
-using SeaPowerKeel.Reporting;
 
 namespace SeaPowerKeel.Discovery;
 
@@ -134,11 +133,4 @@ internal static class RequiredItems
         object id = entry.GetType().GetField("steamId", Any)?.GetValue(entry);
         return id?.GetType().GetField("m_PublishedFileId", Any)?.GetValue(id) is ulong u ? u : 0;
     }
-
-    /// <summary>The required items that keep mods out, each with how many mods wait for it (for the card).</summary>
-    public static List<(RequiredItem item, int mods)> Missing(IEnumerable<PluginEntry> all) =>
-        all.Where(p => p.MissingItem != null && ReportFormat.IsProblem(p.State))
-           .GroupBy(p => p.MissingItem.WorkshopId)
-           .Select(g => (g.First().MissingItem, g.Count()))
-           .ToList();
 }

@@ -48,6 +48,7 @@ dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 | `src/SeaPowerKeel/` | The loader (`SeaPowerKeel.dll`) |
 | `src/SeaPowerKeel/<Topic>/` | The loader's parts, one folder and namespace each (below) |
 | `external/keel-contract/` | What Keel and [its parts](keel-parts.md) build against (`SeaPowerKeel.Contract.dll`), its own repository |
+| `external/keel-mod-manager/` | A part: the mod manager (`SeaPowerKeel.ModManager.dll`), Keel's page for the game's Mods menu, [its own repository](https://github.com/SEARATS/keel-mod-manager) with its own tests |
 | `src/SeaPowerKeel.Audio/` | A part: [Keel Audio](audio.md) (`SeaPowerKeel.Audio.dll`): the model and services at the root, `Game/` every hook and lookup in the game, `Observing/`, `Playing/`, `Clips/` |
 | `src/SeaPowerKeel.Stub/` | The starter file for `BepInEx\plugins` |
 | `src/SeaPowerKeel.Patcher/` | The takeover patcher |
@@ -68,7 +69,7 @@ One folder per topic, its namespace named after it (`SeaPowerKeel.Crash` ...). `
 |---|---|
 | *(root)* | `Keel.cs` (public API, KeelHost's fields, Awake, Update), `KeelHost.<Topic>.cs` (its parts), `MenuCards.cs`, log, names, model, game state |
 | `Startup/` | Early start, load-screen gate and end, takeover, Mods menu restart |
-| `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, pack check |
+| `Discovery/` | Mod folders, the mod list and its guard, the scan, manifests, versions, required items, mod profiles, Steam's pages, pack check |
 | `Checks/` | Each DLL against the game build: preflight, method history, preparations |
 | `Running/` | Start order (planner, sequencer) and the runner |
 | `Parts/` | Keel's parts: their manifests, their order, their start, and what Keel lends them (`PartHost`) |

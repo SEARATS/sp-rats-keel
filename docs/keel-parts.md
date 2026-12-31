@@ -1,6 +1,6 @@
 # Writing a Keel part
 
-- A **part** is a DLL in Keel's own folder that adds something to the loader, like [Keel Audio](audio.md).
+- A **part** is a DLL in Keel's own folder that adds something to the loader, like [Keel Audio](audio.md) or the mod manager.
 - Keel names none of its parts: it finds their manifests, starts them in order and says in its report what became of each.
 - For something of a mod, write [a mod](for-mod-authors.md): players switch it on and off, and it gets its own Workshop item.
 
@@ -9,7 +9,7 @@
 - Only the contract, `SeaPowerKeel.Contract.dll` ([SEARATS/keel-contract](https://github.com/SEARATS/keel-contract)): interfaces, no code.
 - Keel's own classes are out of reach on purpose: a part has no reference to `SeaPowerKeel.dll`.
 - `IKeelHost` lends it: the log, a section in the report, rows on the Options tab, settings in Keel's config file, a call every frame, the
-  crash report's "what was going on", the game's state, the switched-on mods.
+  crash report's "what was going on", the game's state, the mods and their code, profiles, the Workshop.
 - Missing something there? It is added to the contract first: an interface Keel implements can grow, nothing in it is changed or taken away.
 
 ## Layout

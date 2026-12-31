@@ -14,6 +14,8 @@ internal sealed class Player(Transform host)
     private readonly List<Voice> busy = new();
     private int made;
 
+    private bool held;
+
     public int Busy => busy.Count;
 
     public int Made => made;
@@ -24,6 +26,7 @@ internal sealed class Player(Transform host)
         Voice voice = free.Count > 0 ? free.Pop() : New();
         busy.Add(voice);
         voice.Begin(handle, listener);
+        voice.Hold(held);
         return handle;
     }
 
@@ -32,6 +35,14 @@ internal sealed class Player(Transform host)
         // Backwards: a voice that ends leaves the list.
         for (int i = busy.Count - 1; i >= 0; i--)
             busy[i].Tick(seconds, paused);
+    }
+
+    /// <summary>Every sound stands still where it is, also one that plays through a pause, or goes on.</summary>
+    public void Hold(bool on)
+    {
+        held = on;
+        foreach (Voice v in busy)
+            v.Hold(on);
     }
 
     public void BusChanged(SoundBus bus)

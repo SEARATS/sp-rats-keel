@@ -17,6 +17,14 @@ internal static class ModListGuard
 
     private static readonly Regex ListLine = new(@"^\s*(Mod\d+Directory|NumberOfModFiles)\s*=", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    /// <summary>The list with these items switched on; one it does not have goes to the top, above the mods that need it.</summary>
+    internal static List<(string Dir, bool On, ulong Id)> WithItemsOn(IEnumerable<(string Dir, bool On, ulong Id)> mods, IList<ulong> items)
+    {
+        List<(string Dir, bool On, ulong Id)> list = mods.Select(m => (m.Dir, m.On || items.Contains(m.Id), m.Id)).ToList();
+        list.InsertRange(0, items.Where(id => !list.Exists(m => m.Id == id)).Select(id => (id.ToString(), true, id)));
+        return list;
+    }
+
     /// <summary>
     /// What the game wrote, with the mods of <paramref name="saved"/> it did not know put back: each below the mod that stood above it,
     /// with the tick it had. <paramref name="gone"/> names the mods that are really gone (unsubscribed and deleted), which stay out.
@@ -109,8 +117,8 @@ internal static class ModListGuard
         return string.Join(newline, lines);
     }
 
-    private static bool Has(IEnumerable<(string Dir, bool On, ulong Id)> list, (string Dir, bool On, ulong Id) mod) => list.Any(m => Same(m, mod));
+    internal static bool Has(IEnumerable<(string Dir, bool On, ulong Id)> list, (string Dir, bool On, ulong Id) mod) => list.Any(m => Same(m, mod));
 
     // A Workshop mod is its item id, a local one its folder name, as in the game.
-    private static bool Same((string Dir, bool On, ulong Id) a, (string Dir, bool On, ulong Id) b) => a.Id == b.Id && (a.Id != 0 || a.Dir == b.Dir);
+    internal static bool Same((string Dir, bool On, ulong Id) a, (string Dir, bool On, ulong Id) b) => a.Id == b.Id && (a.Id != 0 || a.Dir == b.Dir);
 }

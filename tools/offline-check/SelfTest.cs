@@ -758,15 +758,8 @@ internal static partial class SelfTest
         fine.RequiredItems.Add(lib);
         PluginEntry there = Ac("dev.x.lib", "1.0");
         Plan(new List<PluginEntry> { fine, there });
-        Check(fine.State == PluginState.Pending && fine.MissingItem == null && RequiredItems.Missing(new[] { fine, there }).Count == 0,
+        Check(fine.State == PluginState.Pending && fine.MissingItem == null,
               "required items: nothing is offered while the library is there");
-
-        PluginEntry second = Ac("m.second", "1.0");
-        second.Dependencies.Add(new Dependency { Guid = "dev.x.lib" });
-        second.RequiredItems.Add(lib);
-        Plan(new List<PluginEntry> { needs, second });
-        List<(RequiredItem item, int mods)> missing = RequiredItems.Missing(new[] { needs, second, plain });
-        Check(missing.Count == 1 && missing[0].item == lib && missing[0].mods == 2, "required items: two mods waiting for one item are one offer with a count");
 
         // An item that is installed but switched off is switched on when a mod that is on needs it.
         var modOn = new ModFolder { Path = "modOn", Name = "modOn", Enabled = true };

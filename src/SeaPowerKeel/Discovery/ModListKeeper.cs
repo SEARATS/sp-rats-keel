@@ -104,6 +104,23 @@ internal static class ModListKeeper
         return null;
     }
 
+    /// <summary>Items that arrived in this game, on in the list for the next start. Null when done, else why not.</summary>
+    public static string SwitchOn(IList<ulong> items)
+    {
+        try
+        {
+            List<(string Dir, bool On, ulong Id)> list = ModListGuard.WithItemsOn(Read(ModFolders.UserSettings) ?? new(), items);
+            Write(list);
+            if (!holdCopy)
+                SaveCopy(list);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return Reflected.Unwrap(ex).Message;
+        }
+    }
+
     /// <summary>The list as it is now is the right one.</summary>
     public static void KeepThisList()
     {
@@ -159,11 +176,14 @@ internal static class ModListKeeper
 
     // The game keeps one copy of the file in memory for all its settings, and the next saved option writes that copy's list over the
     // file: after a change the game has to read the file again, or the change is lost.
-    private static void Write(List<(string Dir, bool On, ulong Id)> mods)
+    internal static void Write(List<(string Dir, bool On, ulong Id)> mods)
     {
         File.WriteAllText(ModFolders.UserSettings, ModListGuard.WithList(File.ReadAllText(ModFolders.UserSettings), mods));
-        Reopen.Invoke(null, new object[] { "", Settings, true, false });
+        OpenSettings();
     }
+
+    /// <summary>The game's own handler of usersettings.ini, freshly read from the file.</summary>
+    internal static object OpenSettings() => Reopen.Invoke(null, new object[] { "", Settings, true, false });
 
     private static MethodInfo Reopen => AccessTools.Method(AccessTools.TypeByName("SeaPower.Utils"), "openPersistentIniFile",
         new[] { typeof(string), typeof(string), typeof(bool), typeof(bool) });

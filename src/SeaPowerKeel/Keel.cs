@@ -212,7 +212,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         InstallCrashCatchers();
         // Before any mod starts: mods use such a part from their first line.
         KeelParts.Find(Path.GetDirectoryName(typeof(Keel).Assembly.Location));
-        KeelParts.Start(PartMoment.BeforeMods, config, Warn);
+        KeelParts.Start(PartMoment.BeforeMods, config, Warn, StartChoice);
         string compat = CompatDialog.Install(versionQuestion.Value);
         if (compat != null)
             log.LogInfo($"Game version dialog stays the game's own: {compat}");
@@ -220,6 +220,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         if (loadEnd != null)
             log.LogInfo($"Keel cannot tell mods that wait for the load screen's end: {loadEnd}");
         // Here, in Awake: the game has not read its mod list yet.
+        PrepareProfile();
         SwitchPackOff();
         KeepModList();
         StartTimedLog();
@@ -269,6 +270,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         keepModList = config.Bind(Takeover.ConfigSection, "KeepModList", true,
             "Keep Workshop mods in the game's mod list, with their place and tick, while Steam has not finished downloading them (the game drops them " +
             "when it saves the list), and offer to put the list back when most of it is gone. Off: Keel leaves the list to the game.");
+        BindMissingModSettings(config);
+        BindProfileSettings(config);
         disabled = config.Bind(Takeover.ConfigSection, "DisabledPlugins", "",
             "Plugin ids (comma separated) Keel does not start, even though their mod folder is on.");
         trustedCompatPacks = config.Bind(Takeover.ConfigSection, "TrustedCompatPacks", "",
@@ -342,6 +345,8 @@ internal sealed partial class KeelHost : MonoBehaviour
         string why = keepModList.Value ? ModListKeeper.Install() : null;
         if (why != null)
             log.LogWarning($"Keel does not look after the mod list this session: {why}");
+        else if (profileSwitched && keepModList.Value)
+            ModListKeeper.KeepThisList();       // else the smaller profile looks like a list that lost its mods
     }
 
     private void StartTimedLog()
@@ -397,6 +402,7 @@ internal sealed partial class KeelHost : MonoBehaviour
         {
             nextQuestionLook = Time.unscaledTime + PollSeconds;
             LookForQuestion();
+            ItemGet.LookAtAll(Time.realtimeSinceStartup);
         }
         if (Loading.LoadingWindow.ReportRequested)      // a click on the loading window's summary
         {
@@ -435,18 +441,18 @@ internal sealed partial class KeelHost : MonoBehaviour
         if (modMenuHooked || !done || !GameState.StartupDone() || !GameState.MenuUp())
             return;
         modMenuHooked = true;
-        ModMenuRestart.Restart = RestartGame;
+        ModMenuRestart.Restart = () => RestartGame(keepList: true);
         string why = ModMenuRestart.Install();
         if (why != null)
             log.LogWarning($"No Restart button in the Mods menu: {why}");
         else
             log.LogInfo("Mods menu: Restart button and Reload follow-up ready.");
-        if (KeelParts.Start(PartMoment.MainMenu, config, Warn))
+        if (KeelParts.Start(PartMoment.MainMenu, config, Warn, StartChoice))
         {
             Window?.SetPartsOff(KeelParts.PartsOff);
             WriteReport();
         }
-        string options = KeelOptions.Install(config);
+        string options = KeelOptions.Install(config, StartChoice);
         if (options != null)
             log.LogWarning($"No Keel tab in the Options menu, the settings are only in the config file: {options}");
     }

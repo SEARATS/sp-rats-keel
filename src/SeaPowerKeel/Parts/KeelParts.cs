@@ -7,6 +7,7 @@ using System.Text;
 using BepInEx.Configuration;
 using SeaPowerKeel.Checks;
 using SeaPowerKeel.Contract;
+using SeaPowerKeel.Discovery;
 
 namespace SeaPowerKeel.Parts;
 
@@ -17,9 +18,12 @@ namespace SeaPowerKeel.Parts;
 internal static class KeelParts
 {
     private static readonly List<Func<string>> reports = new();
-    private static readonly List<Action<IOptionsRows>> options = new();
+    private static readonly List<(string heading, Action<IOptionsRows> rows)> options = new();
     private static readonly List<Action> updates = new();
     private static List<PartManifest> parts = new();
+
+    /// <summary>What the Sort button of a load order warning opens, when a part offered it.</summary>
+    internal static (Func<bool> ready, Action open)? Sort;
 
     /// <summary>The version of the contract Keel was built with. Its assembly version never changes.</summary>
     internal static readonly Version ContractVersion = Version.Parse(
@@ -35,11 +39,12 @@ internal static class KeelParts
         reports.Clear();
         options.Clear();
         updates.Clear();
+        Sort = null;
     }
 
     /// <summary>Starts the parts of this moment, each after the ones it requires. Every one that does not start goes to <paramref name="warn"/>.</summary>
     /// <returns>Whether this phase had any parts to report, including failures.</returns>
-    internal static bool Start(PartMoment moment, ConfigFile config, Action<string> warn)
+    internal static bool Start(PartMoment moment, ConfigFile config, Action<string> warn, Func<IEnumerable<string>, ProfileStart> startChoice = null)
     {
         bool any = false;
         foreach (PartManifest part in parts.Where(p => p.Start == moment))
@@ -49,7 +54,7 @@ internal static class KeelParts
             if (failed != null)
                 part.Problem ??= $"it needs {failed.Id}, which did not start";
             if (part.Problem == null)
-                Start(part, config);
+                Start(part, config, startChoice);
             if (part.Problem != null)
                 warn($"Keel's part {part.Id} is off: {part.Problem}.");
         }
@@ -58,7 +63,7 @@ internal static class KeelParts
 
     private static bool SameId(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    private static void Start(PartManifest manifest, ConfigFile config)
+    private static void Start(PartManifest manifest, ConfigFile config, Func<IEnumerable<string>, ProfileStart> startChoice)
     {
         try
         {
@@ -67,7 +72,7 @@ internal static class KeelParts
                 throw new InvalidCastException($"{manifest.Type} is no IKeelPart");
             if (!SameId(part.Id, manifest.Id) || part.Version != manifest.Version)
                 throw new InvalidDataException($"the manifest says {manifest.Id} {manifest.Version}, the DLL {part.Id} {part.Version}");
-            PartHost.Start(part, config);
+            PartHost.Start(part, config, startChoice);
             manifest.Running = true;
         }
         catch (Exception ex)
@@ -87,11 +92,11 @@ internal static class KeelParts
         reports.Add(section);
     }
 
-    internal static void AddOptions(Action<IOptionsRows> rows)
+    internal static void AddOptions(string heading, Action<IOptionsRows> rows)
     {
         if (buildingOptions)
             throw new InvalidOperationException("Cannot add Options callbacks while building the page.");
-        options.Add(rows);
+        options.Add((heading, rows));
     }
 
     internal static void AddUpdate(Action update) => updates.Add(update);
@@ -113,15 +118,15 @@ internal static class KeelParts
         }
     }
 
-    /// <summary>The parts' rows, at the end of Keel's Options tab.</summary>
-    internal static void OptionRows(IOptionsRows rows)
+    /// <summary>The rows parts have for one of Keel's own headings, or with null the ones for the end of the tab.</summary>
+    internal static void OptionRows(string heading, IOptionsRows rows)
     {
         if (buildingOptions)
             return;
         buildingOptions = true;
         try
         {
-            foreach (Action<IOptionsRows> add in options)
+            foreach ((_, Action<IOptionsRows> add) in options.Where(o => o.heading == heading))
             {
                 try
                 {

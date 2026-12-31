@@ -53,6 +53,11 @@ internal static class ModListText
         return string.Join(" ", parts);
     }
 
+    /// <summary>The profile this start uses. <paramref name="left"/>: mods that were on and that it does not know, off now.</summary>
+    public static string ProfileNote(string profile, int on, IList<string> left) =>
+        $"Mod profile \"{profile}\": {on} mods on." +
+        (left.Count > 0 ? $" Not in the profile, so switched off: {Names(left)}. To add them: Mods menu, tick them, save the profile again." : "");
+
     private static string Names(IList<string> names) =>
         string.Join(", ", names.Take(NamesInNote)) + (names.Count > NamesInNote ? $" and {names.Count - NamesInNote} more" : "");
 

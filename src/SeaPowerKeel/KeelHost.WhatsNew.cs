@@ -34,6 +34,7 @@ internal sealed partial class KeelHost
         // A mod the player switched off in this very start still counts as there: it is not gone now, nor new once it is on again, and
         // an update that broke the last start is still named.
         List<ModFolder> known = enabled.Concat(justSwitchedOff).ToList();
+        HashSet<string> parked = ParkedMods(known);
         List<PluginEntry> plugins = Keel.Plugins.ToList();
         string workshopRoot = ModFolders.WorkshopRoot;
         bool fetch = workshopNotes.Value;
@@ -44,6 +45,7 @@ internal sealed partial class KeelHost
             {
                 seenLast = WhatsNew.Read(path);
                 seenNow = WhatsNew.Look(known, plugins, workshopRoot, ownPath, Keel.Guid, Keel.Version);
+                WhatsNew.KeepParked(seenLast, seenNow, parked);
                 List<NewsItem> found = WhatsNew.Compare(seenLast, seenNow, known);
                 WhatsNew.AddNotes(found, fetch ? id => WhatsNew.FetchWorkshopPage(id, 6000) : null);
                 newsFound = found;

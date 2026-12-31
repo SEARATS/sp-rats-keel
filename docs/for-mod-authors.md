@@ -62,6 +62,28 @@ Write it as Anchor Chain describes: `[ACPlugin]` on an `IAnchorChainMod`, with `
 - A DLL with both `[ACPlugin]` and `[BepInPlugin]` runs through its Anchor Chain entry only
 - The report lists the DLLs Keel left out on purpose (its own and Anchor Chain's `AnchorChain.dll` / `AnchorChain.Preloader.dll`)
 
+## An optional order
+
+Your mod works without the other one, but has to come after (or before) it when both are on:
+
+| Your mod is | After another mod | Before another mod |
+|---|---|---|
+| a BepInEx plugin | `[BepInDependency("com.someone.extras", BepInDependency.DependencyFlags.SoftDependency)]` | not possible: the other mod has to declare it |
+| an Anchor Chain mod | `after` in `[ACPlugin]` | `before` in `[ACPlugin]` |
+
+```csharp
+[ACPlugin("com.you.mymod", "My Mod", "1.2.0", before: new[] { "com.someone.addon" }, after: new[] { "com.someone.extras" })]
+public class MyMod : IAnchorChainMod
+{
+    public void TriggerEntryPoint() { /* ... */ }
+}
+```
+
+- Keel starts the mods in that order, whatever the player's list says, and ignores a named plugin that is not there
+- When the list stands the other way round, the report says so with a **Sort** button; *Sort* on Keel's Mods menu page puts it right
+- A needed mod always wins over an optional order, and an order that runs in a circle is left alone
+- Under Anchor Chain itself `before` and `after` are hard: your mod does not start when the named plugin is missing
+
 ## Build your mod in CI
 
 [`Keel.ModLoader`](https://www.nuget.org/packages/Keel.ModLoader) on nuget.org brings what a mod compiles against (since Keel 0.9.1):
@@ -309,10 +331,12 @@ Requires=3840000000, com.you.library, My Library
 - **Steam gives a new required item to new subscribers only**, and a newly subscribed item is not switched on in the game's mod list.
   Keel closes that gap for any mod:
   - **Switched on at a start:** an item that is installed but off in the mod list is switched on when a mod that is on names it (the
-    log says so). The item must be subscribed and downloaded; Keel does not subscribe for the player.
-  - **"Get it" on the card:** a mod kept out because that plugin is missing or too old puts the item's name on the card's last line
-    at the main menu, with a **Get it** button that opens the item's Workshop page; the report window has the same button in the
-    mod's row. The mod's reason names the item and the plugin id.
+    log says so).
+  - **Asked at the main menu:** an item that is not there, or too old for your dependency, is named in a message box with the mods
+    that need it. **Get it** subscribes, downloads it, switches it on and offers the restart. The Keel card, the report and Keel's
+    Mods menu page have the same button.
+  - **Also without code:** a mod that only brings data and names an item gets the box too. The game still loads the mod.
+- A copy of the plugin that comes inside another mod counts as there, as long as it is new enough.
 - A mod that names no item gets the plain reason and no button.
 - The dependency itself is still what keeps the mod out or lets it start; `Requires` only adds the offer.
 
