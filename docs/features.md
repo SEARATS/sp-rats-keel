@@ -92,6 +92,7 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 - **Off**: *Normal menu* on the page, or Options > Keel, *Use Keel's mod manager*. The game's own page is also shown when a game update
   changed the menu so that Keel's page cannot be drawn.
 - **The list**: state, what each mod needs, version, last update, size. Filters: all, on, off, problems, updated in the last 7 days.
+- **Folders**: *Folder* in each row opens that mod's folder, *Mods folder* and *Workshop folder* at the bottom the ones all mods are in.
 - **An open row**:
   - *Overview*: picture, description, needs (with *Switch on*, *Move above*, *Get it* or *Update*), needed by, same files, the last change notes
   - *Change notes*: all of them, from the Workshop, else from the mod's CHANGELOG
