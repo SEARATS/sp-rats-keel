@@ -3,8 +3,8 @@
     Builds the NuGet package Keel.ModLoader into dist\nuget and proves it with a sample mod.
 
 .DESCRIPTION
-    Keel is built against the public, hash-pinned references (tools\refs.ps1), so it needs no game files. The package gets Keel's
-    reference assembly (its public API without code). Then nuget\sample is built against the fresh package; its output
+    Keel is built against the public, hash-pinned references (tools\refs.ps1), so it needs no game files. The package gets the
+    reference assemblies of Keel and Keel Audio (their public API without code). Then nuget\sample is built against the fresh package; its output
     may hold nothing but its own DLL. This is what .github\workflows\nuget.yml runs. It publishes nothing.
 #>
 $ErrorActionPreference = 'Stop'
@@ -19,6 +19,10 @@ $harmony = [Reflection.AssemblyName]::GetAssemblyName((Join-Path $refs.BepInExCo
 dotnet build (Join-Path $loader 'SeaPowerKeel.csproj') -c Release -p:Deploy=false -p:ProduceReferenceAssembly=true `
     "-p:ManagedDir=$($refs.ManagedDir)" "-p:BepInExCore=$($refs.BepInExCore)"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed: SeaPowerKeel' }
+$audio = Join-Path $root 'src/SeaPowerKeel.Audio'
+dotnet build (Join-Path $audio 'SeaPowerKeel.Audio.csproj') -c Release -p:Deploy=false -p:ProduceReferenceAssembly=true `
+    "-p:ManagedDir=$($refs.ManagedDir)" "-p:BepInExCore=$($refs.BepInExCore)"
+if ($LASTEXITCODE -ne 0) { throw 'Build failed: SeaPowerKeel.Audio' }
 
 $out = Join-Path $root 'dist/nuget'
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
@@ -28,7 +32,9 @@ New-Item -ItemType Directory -Force (Split-Path -Parent $anchorChain) | Out-Null
 Copy-Item (Join-Path $root 'lib/AnchorChain.keel.bin') $anchorChain -Force
 
 dotnet pack (Join-Path $root 'nuget/Keel.ModLoader.csproj') -c Release "-p:KeelVersion=$version" "-p:HarmonyXVersion=$harmony" `
-    "-p:KeelReference=$(Join-Path $loader 'obj/Release/netstandard2.1/ref/SeaPowerKeel.dll')" "-p:AnchorChainReference=$anchorChain"
+    "-p:KeelReference=$(Join-Path $loader 'obj/Release/netstandard2.1/ref/SeaPowerKeel.dll')" `
+    "-p:AudioReference=$(Join-Path $audio 'obj/Release/netstandard2.1/ref/SeaPowerKeel.Audio.dll')" `
+    "-p:AudioTexts=$(Join-Path $audio 'obj/Release/netstandard2.1/SeaPowerKeel.Audio.xml')" "-p:AnchorChainReference=$anchorChain"
 if ($LASTEXITCODE -ne 0) { throw 'Pack failed: Keel.ModLoader' }
 
 # Its own package folder: NuGet keeps a version it has seen, and would test yesterday's package again.

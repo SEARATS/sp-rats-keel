@@ -1,19 +1,20 @@
 using AnchorChain;
 using HarmonyLib;
 using SeaPowerKeel;
+using SeaPowerKeel.Audio;
 using SeaPower;
 using UnityEngine;
 
 namespace SampleMod;
 
-// Uses one thing from each package a mod needs: Anchor Chain's entry point, Harmony, Keel's API, Unity and the game itself.
+// Uses one thing from each package a mod needs: Anchor Chain's entry point, Harmony, Keel's API, Keel Audio, Unity and the game itself.
 [ACPlugin("dev.sewerlabs.samplemod", "Sample Mod", "1.0.0")]
 public class Plugin : MonoBehaviour, IAnchorChainMod
 {
     public void TriggerEntryPoint()
     {
         new Harmony("dev.sewerlabs.samplemod").PatchAll(typeof(Plugin).Assembly);
-        Debug.Log($"Sample Mod started under Keel {Keel.Version}");
+        Debug.Log($"Sample Mod started under Keel {Keel.Version}, Keel Audio {(KeelAudio.Running ? "runs" : "is off")}");
     }
 }
 

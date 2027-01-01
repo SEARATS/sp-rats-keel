@@ -1,13 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--The NuGet package mod authors reference. It compiles nothing itself: tools\pack-nuget.ps1 builds Keel first and hands over
-      its version, its reference assembly and Anchor Chain's library.-->
+      its version, its reference assemblies and Anchor Chain's library.-->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <PackageId>Keel.ModLoader</PackageId>
     <Version>$(KeelVersion)</Version>
     <Authors>Ratte</Authors>
-    <Description>Build Sea Power mods for Keel without copying DLLs around: Anchor Chain's library ([ACPlugin], IAnchorChainMod), Keel's public API and the matching HarmonyX. Compile-only, nothing ends up in your mod's build.</Description>
+    <Description>Build Sea Power mods for Keel without copying DLLs around: Anchor Chain's library ([ACPlugin], IAnchorChainMod), Keel's public API, Keel Audio and the matching HarmonyX. Compile-only, nothing ends up in your mod's build.</Description>
     <PackageTags>seapower modding keel anchorchain harmony</PackageTags>
     <PackageProjectUrl>https://github.com/SEARATS/sp-rats-keel</PackageProjectUrl>
     <RepositoryUrl>https://github.com/SEARATS/sp-rats-keel</RepositoryUrl>
@@ -28,6 +28,9 @@
 
   <ItemGroup>
     <None Include="$(KeelReference)" Pack="true" PackagePath="ref\netstandard2.1" />
+    <None Include="$(AudioReference)" Pack="true" PackagePath="ref\netstandard2.1" />
+    <!--What the editor shows while an author types-->
+    <None Include="$(AudioTexts)" Pack="true" PackagePath="ref\netstandard2.1" />
     <None Include="$(AnchorChainReference)" Pack="true" PackagePath="ref\netstandard2.1" />
     <None Include="..\LICENSE" Pack="true" PackagePath="" />
     <None Include="..\lib\THIRD-PARTY.txt" Pack="true" PackagePath="THIRD-PARTY.txt" />
