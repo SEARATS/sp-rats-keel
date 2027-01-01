@@ -24,8 +24,8 @@ Mods made for [Anchor Chain](https://steamcommunity.com/sharedfiles/filedetails/
 
 - Loads the plugin DLLs of the mods switched on in Mods, in dependency order; a mod that throws is marked and the next one starts.
 - Runs plain BepInEx plugins and Anchor Chain mods as they are; one DLL for the game's current main version.
-- A mod can name the Workshop items it needs: Keel asks and gets a missing or outdated one with one click, an installed one that is off is switched on ([for mod authors](docs/for-mod-authors.md)).
-- [Prepare mod data during the splash](docs/for-mod-authors.md#prepare-startup-data).
+- A mod can name the Workshop items it needs: Keel asks and gets a missing or outdated one with one click, an installed one that is off is switched on ([how](docs/modding/how-to.md#need-another-mod)).
+- [Prepare mod data during the splash](docs/modding/how-to.md#read-files-during-the-splash).
 - Checks every DLL against the game's `Managed` assemblies and leaves out one that could stop missions from loading, saying why.
 - For out-of-date mods, flags Harmony targets and method lookups affected by changes in the game ([method history](docs/method-history.md)).
 - Report window (Ctrl+Shift+K): every mod running, with errors, or not started and why; the same in `BepInEx\Keel-report.txt`.
@@ -60,7 +60,9 @@ Full detail: [docs/features.md](docs/features.md). How it works and where it dif
 
 ## For mod authors
 
-- Your mod loads as built; list Keel as the required item (3835527459). Guide: [docs/for-mod-authors.md](docs/for-mod-authors.md).
+- Your mod loads as built; list Keel as the required item (3835527459).
+- Start here: [docs/for-mod-authors.md](docs/for-mod-authors.md): your first mod, recipes, interfaces, when something breaks.
+- Two small mods to copy: [examples](examples).
 
 ## Building
 

@@ -45,8 +45,18 @@
 - **A click no longer hides the loading window**: it stays until every mod has started
   - its setting *ClickHides* is gone
 
+### For mod authors
+
+- **New guides for mod authors** ([start here](docs/for-mod-authors.md)): your first mod step by step, recipes, every interface, moving a mod to Keel, when something breaks
+  - why: there was one long page, and nothing that took you from an empty folder to a mod in the game
+  - what is planned and not there yet says so
+- **Two example mods to copy**: [Play Clock](examples/play-clock), a BepInEx plugin, and [Missile Bell](examples/missile-bell), an Anchor Chain mod on Keel Audio
+- **Keel Audio is in the NuGet package**: a mod that uses it builds without a copied DLL, on GitHub too
+  - with the texts your editor shows while you type
+
 ### Under the hood
 
+- **The guides cannot show code that no longer builds**: every pull request builds the example mods and compares the guides' code and links
 - **No release without a clean virus scan**: GitHub checks the program files of a release on VirusTotal; if one is flagged or has no result, or there is no file to check, the release becomes a draft again and nothing goes to nuget.org
 - **Keel starts its parts by their manifests** ([docs/keel-parts.md](docs/keel-parts.md)): Keel Audio and the mod manager are the first two
   - why: each part was named in the loader's code and used its internals, so none could be built or changed on its own

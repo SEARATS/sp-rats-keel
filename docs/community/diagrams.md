@@ -2,7 +2,7 @@
 
 - Mods call only the stable Keel API; Keel talks to the game
 - Small game change: permanent adapter, stays for years
-- Crazy game change: timed adapter, about 1 year, then retired (Keel warns the modder)
+- Crazy game change: timed adapter, for at least two more game updates, then retired (Keel warns the modder)
 - Keel extras: features the game lacks, built by Keel from game parts
 - Compat pack slot: for mods that do not use the Keel API; a pack (trusted by the player) hands Keel a modified copy of a DLL before
   it loads, Keel checks the copy (same plugins, references, game build, hash); a caution box says while modified copies run
@@ -33,7 +33,7 @@ flowchart LR
         subgraph Adapters["Adapter layer: at every call"]
             direction LR
             Perm["<b>Permanent adapter</b><br/>small change, no expiry"]
-            Timed["<b>Timed adapter</b><br/>crazy change, 1 year expiry"]
+            Timed["<b>Timed adapter</b><br/>crazy change, two more game updates"]
         end
         Extras["<b>Extras module</b><br/>features the game lacks"]
         subgraph Prep["Compat pack slot: before loading"]
@@ -105,7 +105,7 @@ sequenceDiagram
     else 3. crazy change: timed adapter
         M->>K: Foo()
         rect rgb(250, 236, 231)
-            Note over K: Timed adapter<br/>Foo() runs on Baz()<br/>expires after 1 year
+            Note over K: Timed adapter<br/>Foo() runs on Baz()<br/>expires two game updates later
         end
         K-->>M: warning: Foo() retired in 247 days
         K->>G: Baz()
@@ -152,7 +152,7 @@ stateDiagram-v2
     Timed: Timed adapter
     Timed: Foo() runs on Baz(), Keel card warns the modder
 
-    Timed --> Retired: 1 year passed
+    Timed --> Retired: two game updates later
     Retired: Retired
     Retired: Foo() refused, use Baz()
     Retired --> [*]

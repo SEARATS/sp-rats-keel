@@ -16,7 +16,6 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   - `AnchorChainLoader.FindFile` works for mods that call it
 - Gives mods that wait for the end of the start-up load screen (to add menu entries) that signal once after Keel started them.
 - Uses no game assembly: one DLL for the game's current main version.
-- Works on the globe beta, where Anchor Chain's own preloader does not start.
 - The hand-installed part never changes: the starter file in `BepInEx\plugins` only finds and starts Keel, and updates come through the Workshop.
 
 ## Checks before loading
@@ -79,7 +78,7 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
   - *Don't ask again*: only the card, the report and the Mods menu name it from then on (`Loading.DontAskForItems`)
   - Steam offline, or no newer version yet: the box says which, and what to do
 - **Same button** on the Keel card, in the report and on Keel's Mods menu page.
-- **What Keel knows at the main menu**: what a mod names in its `_info.ini` ([for mod authors](for-mod-authors.md#required-workshop-items)).
+- **What Keel knows at the main menu**: what a mod names in its `_info.ini` ([for mod authors](modding/how-to.md#need-another-mod)).
   A needed mod named only on the Workshop page shows in the Mods menu.
 - Keel subscribes to nothing without your click.
 
@@ -101,7 +100,7 @@ Everything Keel does, in full. The short list is in the [README](../README.md).
 - **What a mod needs** comes from its Workshop page's required items, its `_info.ini` and its code.
 - **Fix all**: switches on needed mods that are off and moves them above the mods that need them. What is missing or too old it
   gets from the Workshop.
-  **Sort**: only moves. It also follows an optional order a mod's code declares ([for mod authors](for-mod-authors.md#an-optional-order)).
+  **Sort**: only moves. It also follows an optional order a mod's code declares ([for mod authors](modding/how-to.md#set-an-optional-order)).
   All other mods keep their order; a card shows every step first, *Undo* takes the last change back.
 - **Same files**: when two mods that are on bring the same file, the game uses the one higher up. Files that only add to another
   (`#!append` and the like) do not count. Keel only says it: which one should win is your choice.
@@ -176,7 +175,7 @@ it was started, "Waiting 19 s after Dynamic Campaign Mod").
 | | Status |
 |---|---|
 | Game versions | `_info.ini`: 0.9.0 up to but not including 0.10.0 |
-| Run in the game | the 3D globe build, every release on the then current build |
+| Run in the game | every release, on the game build that was current then |
 | Last full run | 0.6.0 in the test VM on game 0.9.3, public and beta (2026-11-18): setup and Restore, cards, report, What's new, two missions, a game ended from outside and the start after it; every row green |
 | Loaders | Keel runs Anchor Chain mods and BepInEx plugins; while it is on, Anchor Chain's and Alpine's preloaders do not start |
 | Linux | one player's report (2026-11-10); not run by us |
