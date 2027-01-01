@@ -12,9 +12,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
+      - uses: SEARATS/sp-actions/setup-dotnet@419c6abd084efcdcc35c80bcad4cc03635122479 # v1.1.0
       - name: Build KeelWatcher.exe and KeelSetup.exe from source
         shell: pwsh
         run: ./tools/ci-build.ps1

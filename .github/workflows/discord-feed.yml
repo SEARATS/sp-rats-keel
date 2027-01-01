@@ -18,22 +18,7 @@ jobs:
   post:
     runs-on: ubuntu-latest
     steps:
-      - name: Post to Discord
-        env:
-          WEBHOOK: ${{ secrets.DISCORD_FEED_WEBHOOK }}
-          REPO: ${{ github.repository }}
-          KIND: ${{ github.event_name == 'issues' && 'Issue' || 'Pull request' }}
-          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
-          TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
-          LINK: ${{ github.event.pull_request.html_url || github.event.issue.html_url }}
-          AUTHOR: ${{ github.event.sender.login }}
-          AVATAR: ${{ github.event.sender.avatar_url }}
-          COLOR: ${{ github.event_name == 'issues' && '15426592' || '38912' }}
-        run: |
-          # jq builds the JSON so titles with quotes cannot break it
-          jq -n '{username: "GitHub", embeds: [{
-              title: ("[" + env.REPO + "] " + env.KIND + " opened: #" + env.NUMBER + " " + env.TITLE)[0:256],
-              url: env.LINK,
-              color: (env.COLOR | tonumber),
-              author: {name: env.AUTHOR, icon_url: env.AVATAR}}]}' \
-          | curl -sf -H "Content-Type: application/json" -d @- "$WEBHOOK"
+      - uses: SEARATS/sp-actions/discord@419c6abd084efcdcc35c80bcad4cc03635122479 # v1.1.0
+        with:
+          kind: feed
+          webhook: ${{ secrets.DISCORD_FEED_WEBHOOK }}
