@@ -22,6 +22,7 @@ Start with Keel's report: Ctrl+Shift+K in the game, or `BepInEx\Keel-report.txt`
 | File in `BepInEx` | What |
 |---|---|
 | `Keel-log.txt` | every line of the game, BepInEx and all mods, with the time and the seconds since the start; `Keel-log.1.txt` is the session before |
+| `LogOutput.log` | BepInEx's own log, without times. Lines from Unity's `Debug.Log` may be missing there: look for those in `Keel-log.txt` |
 | `Keel-report.txt` | the report |
 | `Keel-crash.txt` | after a crash: what ran, and which mod it points to |
 
