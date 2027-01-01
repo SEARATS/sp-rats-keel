@@ -50,9 +50,9 @@ get everything, as today. The plan and its decisions: [#63](https://github.com/S
 
 **Foundation**, in this order:
 
-- [ ] The part contract, `keel-contract`: the only thing parts build against ([#67](https://github.com/SEARATS/sp-rats-keel/issues/67))
-- [ ] Keel finds and starts parts by manifest, with dependencies between parts, and holds a part whose dependency is missing ([#68](https://github.com/SEARATS/sp-rats-keel/issues/68))
-- [ ] One Workshop item built from the core and every pinned part; "Writing a Keel part" guide ([#69](https://github.com/SEARATS/sp-rats-keel/issues/69))
+- [x] The part contract, `keel-contract`: the only thing parts build against ([#67](https://github.com/SEARATS/sp-rats-keel/issues/67))
+- [x] Keel finds and starts parts by manifest, with dependencies between parts, and holds a part whose dependency is missing ([#68](https://github.com/SEARATS/sp-rats-keel/issues/68))
+- [x] One Workshop item built from the core and every pinned part; ["Writing a Keel part"](../keel-parts.md) guide ([#69](https://github.com/SEARATS/sp-rats-keel/issues/69))
 
 **Out of the core**:
 
@@ -61,9 +61,9 @@ get everything, as today. The plan and its decisions: [#63](https://github.com/S
 
 **Interfaces for mods**, one part each:
 
-- [ ] Audio: every sound point and game event, buses, speech net ([#72](https://github.com/SEARATS/sp-rats-keel/issues/72), waits for the in-game test of #57)
+- [ ] Audio: every sound point and game event, buses, speech net ([#72](https://github.com/SEARATS/sp-rats-keel/issues/72))
   - Keel Audio ([audio.md](../audio.md)): the same verbs on every sound (observe, replace, mute, shape, layer, take over), for every sound mod
-  - stages 1 to 4 built in #57 (not released; a first round in the game is done, the listening test is open):
+  - stages 1 to 4, out since Keel 0.10.0:
     - stage 1: the names, the services (buses with their own sliders, game state, clips, playing) and observe on every sound
     - stage 2: voice lines and radio sequences on one speech net; R.A.T.S. Radio Net runs on it
     - stage 3: units, weapons, effects, environment; for sound overhauls such as VOPSound
@@ -92,7 +92,7 @@ get everything, as today. The plan and its decisions: [#63](https://github.com/S
 **For mod authors**:
 
 - [ ] API promise: a versioned API; a part marked old keeps working for at least two game updates, announced ahead
-- [ ] "Build on Keel" guide and one example mod; a porting checklist for moving a mod from game internals onto Keel's events
+- [x] [Guides for mod authors](../for-mod-authors.md), two example mods and a [checklist for moving a mod to Keel](../modding/move-to-keel.md); each new interface adds its page
 - [ ] Crash reports routed to the author, for mods that build on the API
 
 After Wave 3 a game update only needs a Keel update; the mods on its API keep running. The model is

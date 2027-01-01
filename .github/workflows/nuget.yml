@@ -46,6 +46,28 @@ jobs:
           path: dist/nuget/*.nupkg
           if-no-files-found: error
 
+  # Not a step of pack: the BepInEx example needs a second package source, and no release should wait for that one.
+  examples:
+    if: github.event_name == 'pull_request'
+    needs: pack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: keel-nuget
+          path: dist/nuget
+      - name: Build the example mods against the package
+        shell: pwsh
+        run: ./tools/build-examples.ps1
+      - name: Check the guides' links and code
+        if: success() || failure()
+        shell: pwsh
+        run: ./tools/check-guides.ps1
+
   # nuget.org versions cannot be replaced, so nothing goes there before the release's files are clean.
   scan:
     if: github.event_name != 'pull_request'

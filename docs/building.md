@@ -58,7 +58,8 @@ dotnet run -c Release --project tools/offline-check -- --audiocheck "<Managed>"
 | `nuget/` | The NuGet package for mod authors and its sample mod |
 | `tests/SeaPowerKeel.Tests/` | Unit tests (xUnit) for the pure logic, folders as in `src/SeaPowerKeel/`; `dotnet test tests/SeaPowerKeel.Tests` |
 | `tools/` | Packaging, BepInEx download, offline check, loading-window preview |
-| `docs/` | Test plans and notes, loading window, code signing policy, [for mod authors](for-mod-authors.md) |
+| `examples/` | Small mods to copy; `docs/modding/` takes its code from them. `tools/build-examples.ps1` builds them against the package, `tools/check-guides.ps1` checks the guides' links and code |
+| `docs/` | Loading window, code signing policy, [for mod authors](for-mod-authors.md) |
 | `workshop/` | Workshop page text and pictures |
 
 ## The loader's folders

@@ -2,7 +2,7 @@
 
 - A **part** is a DLL in Keel's own folder that adds something to the loader, like [Keel Audio](audio.md) or the mod manager.
 - Keel names none of its parts: it finds their manifests, starts them in order and says in its report what became of each.
-- For something of a mod, write [a mod](for-mod-authors.md): players switch it on and off, and it gets its own Workshop item.
+- For something of a mod, write [a mod](modding/first-mod.md): players switch it on and off, and it gets its own Workshop item.
 
 ## What a part knows
 

@@ -13,7 +13,9 @@ The game's whole sound for mods, by name, through Keel: one interface for every 
 
 ## Use it
 
-- Reference `SeaPowerKeel.Audio.dll` from Keel's folder with `<Private>false</Private>` (never ship a copy)
+- Build against the NuGet package [`Keel.ModLoader`](modding/how-to.md#build-on-github), which has Keel Audio from the first version after 0.10.0.
+  With 0.10.0: reference `SeaPowerKeel.Audio.dll` from Keel's folder with `<Private>false</Private>`. Never ship a copy
+- A whole small mod on it: [examples/missile-bell](../examples/missile-bell)
 - List Keel as your Workshop item's required item ([for mod authors](for-mod-authors.md))
 - Subscribe in your mod's start: Keel hooks the game parts a name needs only then, and sounds that started before are not reported
 - Call it from the main thread

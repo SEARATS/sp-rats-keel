@@ -17,7 +17,7 @@
 | `Mod profiles.AtStart` | `Keep` | The [profiles saved in the Mods menu](features.md#mod-profiles). `Keep`: the game starts with your mod list as you left it; `Ask`: Keel asks at every start which profile to use; `Default`: every start uses the profile named below |
 | `Mod profiles.DefaultProfile` | empty | The profile for `Default`, by its name |
 | `Loading.DisabledPlugins` | empty | Plugin ids Keel does not start although their folder is on |
-| `Loading.TrustedCompatPacks` | empty | `CompatPackId=SHA-256` pairs of the [compat packs](for-mod-authors.md#compat-packs) Keel runs; one runs only while its file has that hash. Filled by **Trust** in the report |
+| `Loading.TrustedCompatPacks` | empty | `CompatPackId=SHA-256` pairs of the [compat packs](modding/compat-packs.md) Keel runs; one runs only while its file has that hash. Filled by **Trust** in the report |
 | `Loading.DisabledCompatPacks` | empty | Compat pack ids Keel does not run; a FailClosed one then holds the mods until it runs |
 | `Logging.TimestampedLog` | `true` | Write `BepInEx\Keel-log.txt` with times and the mod each exception came from |
 | `Logging.KeepSessions` | `3` | Earlier sessions' logs to keep |

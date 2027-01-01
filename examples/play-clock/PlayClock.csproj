@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <!--Keel, and the game you build for: raise them when a new one is out-->
+    <KeelVersion Condition="'$(KeelVersion)' == ''">0.10.0</KeelVersion>
+    <GameVersion Condition="'$(GameVersion)' == ''">0.9.3</GameVersion>
+  </PropertyGroup>
+
+  <!--Same source, same DLL in every folder and at every commit-->
+  <PropertyGroup>
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Keel.ModLoader" Version="$(KeelVersion)" />
+    <PackageReference Include="SeaPower.GameLibs" Version="$(GameVersion)" />
+    <!--Only for a BepInEx plugin. Both: BepInEx.Core alone brings an older BepInEx.dll-->
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" ExcludeAssets="runtime" />
+    <PackageReference Include="BepInEx.BaseLib" Version="5.4.21" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!--dist\PlayClock is the finished mod folder. With -p:SeaPowerDir="...\Sea Power" it also goes into the game-->
+  <Target Name="ModFolder" AfterTargets="Build">
+    <ItemGroup>
+      <ModFile Include="$(TargetPath);mod\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModFile)" DestinationFolder="dist\$(AssemblyName)\%(RecursiveDir)" />
+    <Copy Condition="'$(SeaPowerDir)' != ''" SourceFiles="@(ModFile)"
+          DestinationFolder="$(SeaPowerDir)\Sea Power_Data\StreamingAssets\$(AssemblyName)\%(RecursiveDir)" />
+  </Target>
+
+</Project>
