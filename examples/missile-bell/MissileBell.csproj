@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <KeelVersion Condition="'$(KeelVersion)' == ''">0.10.0</KeelVersion>
+    <GameVersion Condition="'$(GameVersion)' == ''">0.9.3</GameVersion>
+    <PathMap>$(MSBuildProjectDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Keel.ModLoader" Version="$(KeelVersion)" />
+    <PackageReference Include="SeaPower.GameLibs" Version="$(GameVersion)" />
+  </ItemGroup>
+
+  <!--The package of Keel 0.10.0 has no Keel Audio yet, later ones do. For 0.10.0: -p:KeelDir="...\workshop\content\1286220\3835527459"-->
+  <ItemGroup Condition="'$(KeelDir)' != ''">
+    <Reference Include="SeaPowerKeel.Audio" HintPath="$(KeelDir)\SeaPowerKeel.Audio.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="ModFolder" AfterTargets="Build">
+    <ItemGroup>
+      <ModFile Include="$(TargetPath);mod\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModFile)" DestinationFolder="dist\$(AssemblyName)\%(RecursiveDir)" />
+    <Copy Condition="'$(SeaPowerDir)' != ''" SourceFiles="@(ModFile)"
+          DestinationFolder="$(SeaPowerDir)\Sea Power_Data\StreamingAssets\$(AssemblyName)\%(RecursiveDir)" />
+  </Target>
+
+</Project>
