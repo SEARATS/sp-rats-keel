@@ -18,7 +18,7 @@ jobs:
   post:
     runs-on: ubuntu-latest
     steps:
-      - uses: SEARATS/sp-actions/discord@419c6abd084efcdcc35c80bcad4cc03635122479 # v1.1.0
+      - uses: SEARATS/sp-actions/discord@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
         with:
           kind: feed
           webhook: ${{ secrets.DISCORD_FEED_WEBHOOK }}
