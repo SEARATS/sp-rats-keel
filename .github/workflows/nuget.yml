@@ -25,7 +25,7 @@ jobs:
           # refs/tags/: a branch with the same name as the tag must not be built instead
           submodules: true
           ref: ${{ github.event_name == 'pull_request' && github.sha || format('refs/tags/{0}', github.event.release.tag_name || inputs.tag) }}
-      - uses: SEARATS/sp-actions/setup-dotnet@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
+      - uses: SEARATS/sp-actions/setup-dotnet@83ce5e0fa5cfc103e17270a70bfac2ae4be72801 # v1.1.2
       - name: Build the package and a sample mod against it
         shell: pwsh
         run: ./tools/pack-nuget.ps1
@@ -71,7 +71,7 @@ jobs:
     if: github.event_name != 'pull_request'
     permissions:
       contents: write            # sees drafts, saves the result as virus-scan.json, turns the release back into a draft
-    uses: SEARATS/sp-actions/.github/workflows/scan-release.yml@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
+    uses: SEARATS/sp-actions/.github/workflows/scan-release.yml@83ce5e0fa5cfc103e17270a70bfac2ae4be72801 # v1.1.2
     with:
       tag: ${{ github.event.release.tag_name || inputs.tag }}
       pull-back: true
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: keel-nuget
-      - uses: SEARATS/sp-actions/setup-dotnet@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
+      - uses: SEARATS/sp-actions/setup-dotnet@83ce5e0fa5cfc103e17270a70bfac2ae4be72801 # v1.1.2
         with:
           version: 8.0.x
       - name: Require a published release for this tag
