@@ -29,7 +29,7 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag || github.sha }}
           submodules: true
-      - uses: SEARATS/sp-actions/setup-dotnet@419c6abd084efcdcc35c80bcad4cc03635122479 # v1.1.0
+      - uses: SEARATS/sp-actions/setup-dotnet@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
       - name: Build the release folder from the public source
         shell: pwsh
         run: ./tools/package.ps1

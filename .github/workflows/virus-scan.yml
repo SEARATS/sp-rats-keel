@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   scan:
-    uses: SEARATS/sp-actions/.github/workflows/scan-release.yml@419c6abd084efcdcc35c80bcad4cc03635122479 # v1.1.0
+    uses: SEARATS/sp-actions/.github/workflows/scan-release.yml@46c1536f0fafcf8773e221814813fa5a1ad36937 # v1.1.1
     with:
       tag: ${{ inputs.tag }}
       pull-back: true
